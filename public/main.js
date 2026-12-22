@@ -1,6 +1,6 @@
 /* Starts everything: the passcode the first time, then straight to the app, even with no signal. */
 {
-  const into = document.getElementById('app'), IN = 'scoreboard-in';
+  const into = document.getElementById('app'), IN = Net.name('scoreboard-in');
   const flag = (v) => { try { if (v === undefined) return localStorage.getItem(IN) === '1'; if (v) localStorage.setItem(IN, '1'); else localStorage.removeItem(IN); } catch (e) { /* private mode: asks each time */ } return false; };
   const fresh = () => { into.textContent = ''; const d = document.createElement('div'); into.append(d); return d; };
   let app = null, newer = false;

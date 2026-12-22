@@ -5,7 +5,7 @@ class Gate extends Motion {
   componentDidMount() {
     this.q = matchMedia('(prefers-reduced-motion: reduce)');
     this.onKey = (e) => { if (!this.isPad() || e.metaKey || e.ctrlKey) return; if (/^\d$/.test(e.key)) this.digit(e.key); else if (e.key === 'Backspace') this.back(); };
-    window.addEventListener('keydown', this.onKey); this.onSize = () => this.setState({}); window.addEventListener('resize', this.onSize);
+    window.addEventListener('keydown', this.onKey); this.onSize = () => this.setState({}); window.addEventListener('resize', this.onSize); Screen.onChange(this.onSize);
     this.hello();
   }
   componentWillUnmount() { window.removeEventListener('keydown', this.onKey); window.removeEventListener('resize', this.onSize); clearInterval(this.tick); }
@@ -13,12 +13,12 @@ class Gate extends Motion {
   step(step, more) { this.setState({ step, code: '', say: '', text: '', box: false, busy: false, ...more }, () => { const t = this.$('gT'); if (t) this.move(t, [{ transform: 'translateX(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.1,.3,1)' }); }); }
   async hello() {
     this.setState({ busy: true });
-    try { const h = await Net.get('hello'); if (h.in) { await this.inside(h); return; } this.step(h.set ? 'enter' : 'new'); } catch (e) { this.step('off', { say: e.code === 'offline' ? '' : e.say }); }
+    try { const h = await Net.get('hello'); if (h.in) { await this.inside(h); return; } this.step(h.set ? 'enter' : 'new'); } catch (e) { this.step(e.code === 'gone' ? 'gone' : 'off', { say: e.code === 'offline' || e.code === 'gone' ? '' : e.say }); }
   }
   async inside(h) {
-    if (!h.key && !this.later1) { this.step('key'); return; }
+    if (!h.guest && !h.key && !this.later1)   /* a friend goes straight in; food estimates can be turned on later */ { this.step('key'); return; }
     await Store.start(() => {});
-    if (Store.empty() && !this.later2) { this.step('bring'); return; }
+    if (!h.guest && Store.empty() && !this.later2) { this.step('bring'); return; }
     this.finish();
   }
   finish() { clearInterval(this.tick); this.props.done(); }
@@ -55,7 +55,7 @@ class Gate extends Motion {
   async go() {
     const s = this.state;
     if (s.busy) return;
-    if (s.step === 'off') { this.hello(); return; }
+    if (s.step === 'off' || s.step === 'gone') { this.hello(); return; }
     if (s.note) { this.finish(); return; }
     let text = s.text.trim();
     if (!text) { try { text = (await navigator.clipboard.readText()).trim(); } catch (e) { text = ''; } }
@@ -73,15 +73,16 @@ class Gate extends Motion {
   skip() { if (this.state.busy) return; if (this.state.step === 'key') { this.later1 = true; this.setState({ busy: true }); Net.get('hello').then((h) => this.inside({ ...h, key: 'later' }), (e) => this.setState({ busy: false, say: e.say })); } else { this.later2 = true; this.finish(); } }
 
   renderVals() {
-    const s = this.state, cs = getComputedStyle(document.getElementById('safe')), st = parseFloat(cs.paddingTop) || 0, under = Math.max(0, (parseFloat(cs.paddingBottom) || 0) - 14), w = innerWidth, phone = w <= 520, W = phone ? w : 390, H = phone ? innerHeight - st - under : Math.min(844, innerHeight), t = {
+    const s = this.state, { top: st, under, h: tall } = Screen.size(), w = innerWidth, phone = w <= 520, W = phone ? w : 390, H = phone ? tall - under : Math.min(844, innerHeight), t = {
       wait: ['Scoreboard', ''], new: ['Pick a\npasscode', ''], again: ['Once\nmore', ''], enter: ['Passcode', ''], off: ['No\nsignal', 'Scoreboard needs a connection the first time you open it.'],
+      gone: ['Link\nexpired', 'This invite was removed, or the address has a typo. Ask your friend to send it again.'],
       key: ['Connect\nClaude', 'Copy your key from the Claude Console, then paste it here. It goes to your own server and stays there.'], bring: ['Bring your\nlog over', 'In the Scoreboard you\u2019ve been using, open Trends and tap Copy everything. Then come back and paste.']
     }[s.step];
     const keys = Object.fromEntries(Array.from({ length: 10 }, (_, n) => ['k' + n, () => this.digit(String(n))]));
     return { root: this.root, fL: Math.max(0, (w - W) / 2) + 'px', fT: st + (phone ? 0 : Math.max(0, (innerHeight - H) / 2)) + 'px', fW: W + 'px', fH: H + 'px', ...keys, kb: () => this.back(),
       pad: this.isPad(), form: !this.isPad(), title: s.note ? 'All\nhere' : t[0], about: s.note || t[1], say: s.say, many: s.code.length + ' of 6 digits', cells: Array.from({ length: 6 }, (_, i) => (i < s.code.length ? '#FFE500' : '#333')), keyH: Math.max(50, Math.min(84, Math.round((H - 330) / 4 - 3))) + 'px',
       box: s.box, boxType: s.step === 'key' ? 'password' : 'text', boxSay: s.step === 'key' ? 'sk-ant-' : 'Paste here', text: s.text, textSet: (e) => this.setState({ text: e.target.value, say: '' }), textKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.go(); } },
-      go: () => this.go(), off: s.busy, goT: s.busy ? (s.step === 'key' ? 'Checking it with Claude' : 'One moment') : s.note ? 'Open Scoreboard' : s.step === 'off' ? 'Try again' : s.box && s.text ? (s.step === 'key' ? 'Check the key' : 'Bring it over') : 'Paste',
+      go: () => this.go(), off: s.busy, goT: s.busy ? (s.step === 'key' ? 'Checking it with Claude' : 'One moment') : s.note ? 'Open Scoreboard' : s.step === 'off' || s.step === 'gone' ? 'Try again' : s.box && s.text ? (s.step === 'key' ? 'Check the key' : 'Bring it over') : 'Paste',
       skip: !s.busy && !s.note && (s.step === 'key' || s.step === 'bring'), skipT: s.step === 'key' ? 'Do this later' : 'Start fresh', skipGo: () => this.skip() };
   }
 }

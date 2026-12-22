@@ -23,6 +23,10 @@ Cloudflare deploys this again every time the `main` branch changes.
 2. `npm install`, then `npm run dev` runs it on your computer.
 3. `node test/sleep.test.js` checks the sleep reader.
 
+## Friends
+
+Under Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day.
+
 ## Settings you can add in Cloudflare
 
 These are optional, under Settings, Variables and Secrets.

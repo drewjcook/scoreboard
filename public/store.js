@@ -5,7 +5,7 @@
      app/main          meals, exercise lists, goals, sent field by field
    The server numbers every change. This phone remembers the last number it saw and asks only for what came after. */
 const Store = (() => {
-  const KEY = 'scoreboard-v2', data = { days: {}, works: {}, app: {} };
+  const KEY = Net.name('scoreboard-v2'), data = { days: {}, works: {}, app: {} };
   let dirty = {}, seen = 0, sleep = null, tick = 0, listen = () => {}, on = false, heard = false, busy = false, again = false, timer = 0, wait = 0, asked = 0;
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const split = (path) => { const i = path.indexOf('/'); return [path.slice(0, i), path.slice(i + 1)]; };
@@ -71,6 +71,7 @@ const Store = (() => {
   const setWork = (w) => { data.works[w.id] = w; touch('works/' + w.id); };
   return {
     data, setDay, setApp, setWork, sync,
+    forget: () => { try { localStorage.removeItem(KEY); } catch (e) { /* nothing kept here */ } },
     start: (onChange) => { listen = onChange; on = true; return sync(); },
     stop: () => { on = false; clearTimeout(timer); },
     day: (id) => data.days[id] || {},

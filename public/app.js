@@ -32,7 +32,7 @@ class App extends Lifting {
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
       page: 0, back: 0, near: 0, cback: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
-      sheet: null, muscle: 'chest', fresh: '', meal: null, act: { k: 'Climbing', min: 60 }, scan: null, amtT: null, cam: null, link: '', acct: null, keyV: '', keyS: '', fill: '', lift: '', rng: 0, scrub: null, wsc: null, said: ''
+      sheet: null, muscle: 'chest', fresh: '', meal: null, act: { k: 'Climbing', min: 60 }, scan: null, amtT: null, cam: null, link: '', acct: null, pals: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', fill: '', lift: '', rng: 0, scrub: null, wsc: null, said: ''
     };
     this.tf = this.tt = Array(POINTS).fill(0);
     this.fit(); this.now = this.dayKey(); this.sort();
@@ -43,7 +43,7 @@ class App extends Lifting {
     this.q = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.clock = setInterval(() => this.tick(), 200);
     this.onSize = () => { if (this.fit()) this.setState({}); };
-    window.addEventListener('resize', this.onSize);
+    window.addEventListener('resize', this.onSize); Screen.onChange(this.onSize);
     // a photo chosen from the library, or taken with the iPhone's own camera when the live one is blocked
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f) this.photoFile(f); });
     this.resume(); this.line();
@@ -57,8 +57,7 @@ class App extends Lifting {
 
   // ================= size: fills any phone; on a computer it sits in a phone-sized frame
   fit() {
-    const safe = getComputedStyle(document.getElementById('safe')), st = parseFloat(safe.paddingTop) || 0, under = Math.max(0, (parseFloat(safe.paddingBottom) || 0) - 14);
-    const w = window.innerWidth, h = window.innerHeight - st, typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+    const { top: st, under, h } = Screen.size(), w = window.innerWidth, typing = document.activeElement && document.activeElement.tagName === 'INPUT';
     if (this.W && typing && w === this.iw) return false;   // the keyboard opened: leave the layout alone
     this.iw = w;
     const phone = w <= 520, W = phone ? Math.max(350, w) : 390, k = phone ? w / W : Math.max(0.6, Math.min(1.1, h / 800)), H = Math.max(600, Math.round(phone ? h / k : Math.min(844, h / k)));
@@ -349,8 +348,9 @@ class App extends Lifting {
   clear(what) {
     if (this.noClick) return;
     this.stopRoll();
-    this.check(what === 'bw' ? { bw: undefined } : { bed: undefined, wake: undefined, st: undefined, seg: undefined, src: Store.day(this.ck()).src ? 'me' : undefined });
+    this.check(what === 'bw' ? { bw: undefined } : what === 'five' ? { five: undefined } : { bed: undefined, wake: undefined, st: undefined, seg: undefined, src: Store.day(this.ck()).src ? 'me' : undefined });
   }
+  clearFive() { this.clear('five'); this.to('five', 0, { k: 380, c: 34 }); }
   goal() { const t = this.state.tmp; return t && t.key === 'goal' ? t.v : Store.data.app.goal || 160; }
   level() { const five = this.state.fv || Store.day(this.ck()).five || 0; this.to('five', five, { k: 120, c: 17 }); this.to('pb', (Stats.prot(Store.day(this.ck())) || 0) / this.goal(), { k: 90, c: 15 }); }
   // the bar runs from 6 pm to noon; minutes count from midnight, so 6 pm is -360
@@ -374,7 +374,7 @@ class App extends Lifting {
   }
   fiveG() {   // tapping the number that's lit turns it off
     const go = (g) => { const x = Math.min(5, Math.max(0.12, g.x / 50)), fv = Math.min(5, Math.max(1, Math.ceil(x))); this.to('five', g.trail.length ? x : fv, { k: 700, c: 48 }); if (fv !== this.state.fv) this.setState({ fv }); };
-    return { now: true, start: (a, g) => go(g), move: go, end: (g, v) => { const five = this.state.fv; if (five && !v.cancel) { const same = Math.hypot(g.dx, g.dy) < 7 && five === Store.day(this.ck()).five; Store.setDay(this.ck(), { five: same ? undefined : five }); this.changed(); } this.setState({ fv: null }); this.to('five', Store.day(this.ck()).five || 0, { k: 380, c: 26 }); } };
+    return { now: true, start: (a, g) => go(g), move: go, end: (g, v) => { const five = this.state.fv; if (five && !v.cancel) { const same = Math.hypot(g.dx, g.dy) < 7 && five === Store.day(this.ck()).five; Store.setDay(this.ck(), { five: same ? undefined : five }); this.changed(); this.rated = performance.now(); } this.setState({ fv: null }); this.to('five', Store.day(this.ck()).five || 0, { k: 380, c: 26 }); } };
   }
   meals() {   // saved meals first, then anything eaten today that isn't saved
     const saved = Store.data.app.meals || [], eaten = Store.day(this.ck()).eat || [];
@@ -507,6 +507,20 @@ class App extends Lifting {
   }
   copyText(text, tag) { navigator.clipboard.writeText(text).then(() => this.setState({ said: tag }), () => this.setState({ said: 'no copy' })); this.later(() => this.setState({ said: '' }), 2500); }
 
+  // ----------------- friends: each gets their own address, passcode and log on your server
+  async openPals() { this.openSheet('pals', { palN: '', palS: '', palX: '' }); await this.palCall(() => Net.get('friends')); }
+  async palCall(f) { if (this.palBusy) return; this.palBusy = true; try { this.setState({ pals: (await f()).friends, palS: '' }); } catch (e) { this.setState({ palS: e.say }); } this.palBusy = false; }
+  palAdd() { const name = this.state.palN.trim(); if (!name) return; if (document.activeElement) document.activeElement.blur(); this.setState({ palN: '' }); this.palCall(() => Net.post('friends', { name })); }
+  palSend(f) {
+    const text = 'Here\u2019s your Scoreboard. Open it in Safari, tap Share, then Add to Home Screen, and open it from there.';
+    if (navigator.share) navigator.share({ title: 'Scoreboard', text, url: f.url }).catch(() => {}); else navigator.clipboard.writeText(text + ' ' + f.url).then(() => this.setState({ palS: 'Copied the link for ' + f.name + '.' }), () => this.setState({ palS: f.url }));
+  }
+  palGone(f) {   // the first tap asks, the second does it
+    clearTimeout(this.palT);
+    if (this.state.palX !== f.slug) { this.setState({ palX: f.slug }); this.palT = setTimeout(() => this.setState({ palX: '' }), 4000); return; }
+    this.setState({ palX: '' }); this.palCall(() => Net.post('friends', { slug: f.slug, gone: true }));
+  }
+
   // ----------------- Claude: which model, what it has cost, and the key
   async openSet() { this.openSheet('set', { keyV: '', keyS: '' }); try { this.setState({ acct: await Net.get('hello') }); } catch (e) { this.setState({ keyS: e.say }); } }
   async saveKey() {
@@ -515,7 +529,7 @@ class App extends Lifting {
     try { this.setState({ acct: await Net.post('key', { key: this.state.keyV.trim() }), keyV: '', keyS: 'Claude is ready.' }); } catch (e) { this.setState({ keyS: e.code === 'shape' ? 'A Claude key starts with sk-ant-. Copy the whole thing.' : e.say }); }
   }
   async setModel(id) { const was = this.state.acct; this.setState({ acct: { ...was, model: id } }); try { this.setState({ acct: await Net.post('model', { model: id }) }); } catch (e) { this.setState({ acct: was, keyS: e.say }); } }
-  async leave() { if (Store.pending()) { this.setState({ keyS: 'Some of this hasn\u2019t reached your server yet. Try again when you have signal.' }); return; } try { await Net.post('leave'); } catch (e) { this.setState({ keyS: e.say }); return; } Store.stop(); try { localStorage.clear(); } catch (e) { /* nothing kept here */ } location.reload(); }
+  async leave() { if (Store.pending()) { this.setState({ keyS: 'Some of this hasn\u2019t reached your server yet. Try again when you have signal.' }); return; } try { await Net.post('leave'); } catch (e) { this.setState({ keyS: e.say }); return; } Store.stop(); Store.forget(); try { localStorage.removeItem(Net.name('scoreboard-in')); } catch (e) { /* nothing kept here */ } location.reload(); }
 
   keepNights(nights) {
     let n = 0;
@@ -821,10 +835,10 @@ class App extends Lifting {
       bwA: reel(Math.floor(bw.v + 0.001), 3), bwB: reel(Math.round(bw.v * 10) % 10, 1, true), bwC: bw.on ? '#000' : '#A3A3A3', bwOp: key === 'bw' || s.bwT !== null ? 0 : 1, onBw: key === 'bw', asideB: key === 'bw' ? 0 : 1, asideOn: key === 'bw' ? 'none' : 'auto',
       bwVal: s.bwT === null ? bw.v.toFixed(1) : s.bwT, bwInk: s.bwT === null ? 'transparent' : '#000', bwType: (e) => { const t = e.target.value.replace(/[^0-9.]/g, ''); if (+t >= 80 && +t <= 400) { Store.setDay(ck, { bw: Math.round(+t * 10) / 10 }); this.changed(); } this.setState({ bwT: t }); },
       bwFocus: (e) => { e.target.select(); }, bwBlur: () => this.setState({ bwT: null }), bwKeys: this.arrows(() => this.check({ bw: Math.round((this.bw().v + 0.1) * 10) / 10 }), () => this.check({ bw: Math.round((this.bw().v - 0.1) * 10) / 10 })),
-      bwSame: !bw.on, bwHas: !!D.bw, bwClear: () => this.clear('bw'), slHas: D.wake !== undefined, slClear: () => this.clear('sleep'), bwLog: () => this.check({ bw: bw.v }), bwSay: bw.k ? 'Same as ' + words(bw.k, { weekday: 'short' }) + ', log ' + bw.v.toFixed(1) : 'Log ' + bw.v.toFixed(1), bwNote: (() => { const k = this.before('bw'); if (!bw.on) return ''; if (!k) return 'Logged'; const d = Math.round((bw.v - Store.day(k).bw) * 10) / 10; return d ? sign(d, 1) + ' lb since ' + words(k, { weekday: 'long' }) : 'Same as ' + words(k, { weekday: 'long' }); })(),
+      bwSame: !bw.on, bwHas: !!D.bw, bwClear: () => this.clear('bw'), slHas: D.wake !== undefined, slClear: () => this.clear('sleep'), fvHas: !!D.five, fvUp: D.five ? 'translateY(-9px)' : 'none', fvClear: () => this.clearFive(), bwLog: () => this.check({ bw: bw.v }), bwSay: bw.k ? 'Same as ' + words(bw.k, { weekday: 'short' }) + ', log ' + bw.v.toFixed(1) : 'Log ' + bw.v.toFixed(1), bwNote: (() => { const k = this.before('bw'); if (!bw.on) return ''; if (!k) return 'Logged'; const d = Math.round((bw.v - Store.day(k).bw) * 10) / 10; return d ? sign(d, 1) + ' lb since ' + words(k, { weekday: 'long' }) : 'Same as ' + words(k, { weekday: 'long' }); })(),
       slH: reel(Math.floor(slept / 60), 2), slM: reel(slept % 60, 2, true), slC: sl.on ? '#fff' : '#6E6E6E', slBar: !sl.on ? '#6E6E6E' : sl.seg ? this.nightBar(sl) : '#fff', staged: Stats.staged(sl), stages: sl.st ? STAGES.map(([k, n, c]) => ({ n, c, v: hm(sl.st[k]) })) : [], slT: sl.on ? 'Slept' : 'Slept?', slX: ((sl.bed + 360) / 10.8).toFixed(3) + '%', slW: (span / 10.8).toFixed(3) + '%', gripL: 'scaleY(' + (sl.part === 'l' || sl.part === 'm' ? 1.7 : 1) + ')', gripR: 'scaleY(' + (sl.part === 'r' || sl.part === 'm' ? 1.7 : 1) + ')',
       ticks: [-180, 0, 180, 360, 540].map((t) => ({ x: ((t + 360) / 10.8).toFixed(2) + '%' })), bedV: clock(sl.bed), wakeV: clock(sl.wake), bedSet: (e) => { let t = mins(e); if (t === null) return; if (t >= 720) t -= 1440; this.check(this.mine(Math.max(-360, Math.min(sl.wake - 60, t)), sl.wake)); }, wakeSet: (e) => { const t = mins(e); if (t !== null) this.check(this.mine(sl.bed, Math.min(720, Math.max(sl.bed + 60, t)))); },
-      fives: [1, 2, 3, 4, 5].map((n) => ({ n, on: D.five === n, say: 'Rested ' + n + ' of 5', line: n > 1 ? '2px solid #000' : '0', pick: (e) => { if (e.detail === 0) { const off = D.five === n; this.check({ five: off ? undefined : n }); this.to('five', off ? 0 : n); } } })),
+      fives: [1, 2, 3, 4, 5].map((n) => ({ n, on: D.five === n, say: 'Rested ' + n + ' of 5', line: n > 1 ? '2px solid #000' : '0', pick: (e) => { if (e.detail === 0 && performance.now() - (this.rated || -1e4) > 700) { const off = D.five === n; this.check({ five: off ? undefined : n }); this.to('five', off ? 0 : n); } } })),
       prR: reel(prot, 3), goalT: 'of ' + this.goal() + ' g', goalOp: key === 'goal' ? 0 : 1, onGoal: key === 'goal', calK: reel(Math.floor(cal / 1000), 2).map((q) => (cal >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), calC: cal >= 1000 ? '.2em' : '0em', calR: reel(cal % 1000, 3, cal >= 1000), kR: reel(sum3('k'), 3), uR: reel(sum3('u'), 3), sR: reel(sum3('s'), 3),
       gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : 'Fill in carbs and fat for ' + (gaps.length === 1 ? gaps[0].n : gaps.length + ' foods'), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
       meals: this.meals().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + comma(x.c * (q || 1)) + ' cal, ' + Math.round(x.p * (q || 1)) + ' g protein', say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-28px' : '0px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove',
@@ -837,7 +851,7 @@ class App extends Lifting {
       ready: LK.ready.length > 0, wait: !LK.ready.length, linkT: LK.top ? 'Good days follow ' + good[LK.top.k][LK.top.r > 0 ? 0 : 1] : 'Nothing stands out yet', linkN: LK.top ? 'How closely each tracks a strong workout. 1.00 is perfect.' : 'These are all small enough to be luck. Keep logging.', bars: LK.ready.map((x) => ({ n: NAME[x.k], w: (Math.abs(x.r) / max * 100).toFixed(1) + '%', v: (x.r < 0 ? '\u2212' : '') + Math.abs(x.r).toFixed(2), c: LK.top && x.k === LK.top.k ? '#FFE500' : '#fff' })), waitW: Math.min(100, LK.most / LK.need * 100) + '%', waitN: LK.most + ' of ' + LK.need + ' workouts. Then you\u2019ll see what your best days have in common.',
       plotOn: !!plot, dots: plot ? plot.dots : [], fit: plot ? plot.fit : 'M0 0', plotLo: plot ? plot.lo : '', plotHi: plot ? plot.hi : '', plotBox: '0 0 ' + (W - 40) + ' 126', saveLifts: () => this.save('lifts'), saveDays: () => this.save('days'), said: s.said || 'Spreadsheet files of everything you\u2019ve logged',
       // sheets
-      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), sheetT: s.sheet === 'watch' ? 'Apple Watch sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the list' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? 'Something else' : s.inWork ? 'Today\u2019s exercises' : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
+      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), sheetT: s.sheet === 'watch' ? 'Apple Watch sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'pals' ? 'Friends' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the list' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? 'Something else' : s.inWork ? 'Today\u2019s exercises' : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
       exList: list.map((x, i) => ({ id: x.n, i, n: x.n, c: COLOR[x.m], sets: this.setsOf(i) ? plural(this.setsOf(i), 'set') : '', can: !this.setsOf(i) && (list.length > 1 || !s.inWork), say: 'Remove ' + x.n, cut: () => this.arrange(list.map((_, k) => k).filter((k) => k !== i)) })), muscles: Object.keys(MUSCLE).map((k) => ({ n: MUSCLE[k], c: k === s.muscle ? COLOR[k] : '#E4E4E4', on: k === s.muscle, go: () => this.setState({ muscle: k }) })), muscleC: COLOR[s.muscle],
       options: LIBRARY.concat(Store.data.app.custom || []).filter((x) => x.m === s.muscle && !names.includes(x.n)).map((x) => ({ id: x.n, n: x.n, add: () => this.addEx(x.n) })), freshV: s.fresh, freshSet: (e) => this.setState({ fresh: e.target.value }), freshKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.newEx(); } }, freshAdd: () => this.newEx(), freshHint: 'New ' + MUSCLE[s.muscle].toLowerCase() + ' exercise',
       meal: s.meal || EMPTY, mealN: (e) => this.setState({ meal: { ...s.meal, n: e.target.value } }), mealT: Object.fromEntries(FIELDS.map((f) => [f, (e) => this.setState({ meal: { ...this.state.meal, [f]: e.target.value.replace(/[^0-9.]/g, '') } })])), mealSave: () => this.saveMeal(), mealBtn: s.meal && s.meal.was ? 'Save' : 'Next', mealOld: !!(s.meal && s.meal.was), mealGone: () => { this.forget(s.meal.was); this.closeSheet(); },
@@ -856,8 +870,10 @@ class App extends Lifting {
       nightOn: !!NT, nightT: NT ? hm(NT.d + NT.r + NT.c + NT.u) + ' asleep, over your last ' + NT.n + ' nights with the watch' : '', night: NT ? STAGES.map(([k, n, c]) => ({ n, c, v: hm(NT[k]), w: (NT[k] / (NT.d + NT.r + NT.c + NT.a) * 100).toFixed(2) + '%' })) : [],
       watchCopy: () => this.copyText(RECIPE(s.link), 'copied'), watchCopied: !s.link ? 'Getting your link' : s.said === 'copied' ? 'Copied' : s.said === 'no copy' ? 'Couldn\u2019t copy' : 'Copy the setup text', linkCopy: () => this.copyText(s.link, 'linked'), linkCopied: s.said === 'linked' ? 'Copied' : 'Copy just the link', noLink: !s.link,
       shWatch: s.sheet === 'watch', watchOpen: () => this.openWatch(), watchT: !at ? 'Nothing has arrived yet. Once this is set up, last night\u2019s sleep and its stages fill in by themselves.' : sp.n ? 'Working. Last arrived ' + when + '.' : 'Something arrived ' + when + ', but there was no sleep in it. Check step 2.',
-      shSet: s.sheet === 'set', setOpen: () => this.openSet(), models: (ac.models || []).map((m) => ({ n: m.name, on: m.id === ac.model, bg: m.id === ac.model ? '#000' : '#E4E4E4', fg: m.id === ac.model ? '#fff' : '#000', go: () => { if (m.id !== ac.model) this.setModel(m.id); } })),
-      setT: s.keyS && s.keyS !== 'busy' ? s.keyS : !s.acct ? 'One moment' : !ac.key ? 'Add a key to turn on food estimates and photos.' : 'About $' + (ac.cost || 0).toFixed(2) + ' so far this month.', keyT: ac.key ? 'Key ending in ' + ac.key + '. Paste a new one to replace it' : 'Your Claude key', keyV: s.keyV, keySet: (e) => this.setState({ keyV: e.target.value, keyS: '' }), keyGo: () => this.saveKey(), keyOff: s.keyS === 'busy' || !s.keyV.trim(), keyB: s.keyS === 'busy' ? 'Checking it with Claude' : 'Save the key', leave: () => this.leave(),
+      owner: Net.own, shPal: s.sheet === 'pals', palOpen: () => this.openPals(), palT: s.palS || 'A friend gets their own Scoreboard with their own passcode. You won\u2019t see each other\u2019s logs.', palN: s.palN, palSet: (e) => this.setState({ palN: e.target.value.slice(0, 24) }), palKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.palAdd(); } }, palAdd: () => this.palAdd(),
+      pals: s.pals.map((f) => ({ id: f.slug, n: f.name, send: () => this.palSend(f), gone: () => this.palGone(f), goneT: s.palX === f.slug ? 'Delete their log?' : 'Remove', share: () => this.palCall(() => Net.post('friends', { slug: f.slug, share: !f.share })), on: f.share, bg: f.share ? '#000' : '#E4E4E4', fg: f.share ? '#fff' : '#000', shareT: f.share ? 'Using your key' : 'Share your key' })),
+      shSet: s.sheet === 'set', setOpen: () => this.openSet(), hasModels: !(ac.lent && !ac.key), models: (ac.models || []).map((m) => ({ n: m.name, on: m.id === ac.model, bg: m.id === ac.model ? '#000' : '#E4E4E4', fg: m.id === ac.model ? '#fff' : '#000', go: () => { if (m.id !== ac.model) this.setModel(m.id); } })),
+      setT: s.keyS && s.keyS !== 'busy' ? s.keyS : !s.acct ? 'One moment' : !ac.key && ac.lent ? 'Food estimates and photos are on, using your friend\u2019s Claude key.' : !ac.key ? 'Add a key to turn on food estimates and photos.' : 'About $' + (ac.cost || 0).toFixed(2) + ' so far this month.', keyT: ac.key ? 'Key ending in ' + ac.key + '. Paste a new one to replace it' : 'Your Claude key', keyV: s.keyV, keySet: (e) => this.setState({ keyV: e.target.value, keyS: '' }), keyGo: () => this.saveKey(), keyOff: s.keyS === 'busy' || !s.keyV.trim(), keyB: s.keyS === 'busy' ? 'Checking it with Claude' : 'Save the key', leave: () => this.leave(),
       acts: ['Climbing', 'Run', 'Ski', 'Bike'].map((k) => ({ n: k, bg: s.act.k === k ? '#000' : '#E4E4E4', fg: s.act.k === k ? '#fff' : '#000', on: s.act.k === k, go: () => this.setState({ act: { ...s.act, k } }) })), actR: reel(s.act.min, 3), actOp: key === 'min' ? 0 : 1, onMin: key === 'min', actLog: () => { this.mark({ ...this.state.act }); this.closeSheet(); }, actT: 'Log ' + this.hours(s.act.min) + ' ' + s.act.k.toLowerCase(), actOff: !!(mk && mk.min), actGone: () => { Store.setDay(this.now, { mark: undefined }); this.changed(); this.closeSheet(); }, mix: () => { this.build = []; this.setState({ sheet: 'ex', muscle: 'chest' }); }
     };
   }

@@ -3,20 +3,26 @@
      docs      days, workouts and meals, each with the number of the change that last touched it
      meta      the passcode (scrambled), the Claude key, the sleep link, settings
      sessions  phones and computers that are signed in (scrambled)
-     used      what Claude has been asked for, by day, for the cost shown in the app */
+     used      what Claude has been asked for, by day, for the cost shown in the app
+   A friend you invite gets a Box of their own at /f/<ten random letters>/, with its own passcode and its own log.
+   The two never read each other's; the only thing they can share is your Claude key, when you turn that on. */
 import { DurableObject } from 'cloudflare:workers';
 import * as Claude from './claude.js';
 import { nights, plain } from './sleep.js';
 
+const FRIEND = /^\/f\/([a-z2-9]{10})(\/.*)?$/, box = (env, who) => env.BOX.get(env.BOX.idFromName(who === 'main' ? 'main' : 'friend:' + who));
+
 export default {
   async fetch(req, env) {
-    const { pathname } = new URL(req.url);
-    if (!/^\/(api|s)\//.test(pathname)) return new Response('Not found', { status: 404 });
-    return env.BOX.get(env.BOX.idFromName('main')).fetch(req);
+    const url = new URL(req.url), f = url.pathname.match(FRIEND), who = f ? f[1] : 'main';
+    if (f && !f[2]) return Response.redirect(url.origin + url.pathname + '/', 302);
+    if (f) url.pathname = f[2];
+    if (/^\/(api|s)\//.test(url.pathname)) { const r = new Request(url, req); r.headers.set('x-who', who); return box(env, who).fetch(r); }
+    return f ? env.ASSETS.fetch(new Request(url, req)) : new Response('Not found', { status: 404 });   // the same app files, at the friend's own address
   }
 };
 
-const YEAR = 34560000, COOKIE = '__Host-scoreboard', DAILY = 200;   // seconds signed in; most Claude requests in a day
+const YEAR = 34560000, COOKIE = '__Host-scoreboard', DAILY = 200, LENT = 40;   // seconds signed in; most Claude requests in a day, for you and for a friend on your key
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const random = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const hash = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -35,11 +41,15 @@ export class Box extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.made = this.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'").toArray().length > 0;
+  }
+  make() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS docs (p TEXT PRIMARY KEY, body TEXT, v INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS docs_v ON docs (v);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS used (day TEXT, model TEXT, calls INTEGER, i INTEGER, o INTEGER, w INTEGER, PRIMARY KEY (day, model));`);
+    this.made = true;
   }
   get(k) { const r = this.sql.exec('SELECT body FROM meta WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.body) : null; }
   put(k, v) { if (v === null) this.sql.exec('DELETE FROM meta WHERE k = ?', k); else this.sql.exec('INSERT INTO meta (k, body) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET body = ?2', k, JSON.stringify(v)); }
@@ -53,6 +63,8 @@ export class Box extends DurableObject {
   }
   async route(req, url) {
     const at = url.pathname, post = req.method === 'POST';
+    this.who = req.headers.get('x-who') || 'main';
+    if (!this.made) { if (this.who !== 'main') return no(404, 'gone'); this.make(); }   // an address nobody was invited to
     if (at.startsWith('/s/')) return this.sleep(req, at.slice(3));
     // a page on another site can't send this header here, so it can't act as you
     if (post && req.headers.get('x-scoreboard') !== '1') return no(403, 'origin');
@@ -66,33 +78,35 @@ export class Box extends DurableObject {
 
     if (at === '/api/pull') return this.pull(Math.max(0, +url.searchParams.get('since') || 0));
     if (at === '/api/push' && post) return this.push(body.docs);
-    if (at === '/api/leave' && post) { this.sql.exec('DELETE FROM sessions WHERE h = ?', inside); return reply({ ok: true }, 200, { 'set-cookie': COOKIE + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0' }); }
+    if (at === '/api/leave' && post) { this.sql.exec('DELETE FROM sessions WHERE h = ?', inside); return reply({ ok: true }, 200, { 'set-cookie': this.cookie() + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0' }); }
     if (at === '/api/key' && post) return this.key(String(body.key || '').trim());
     if (at === '/api/model' && post) { if (!Claude.MODELS[body.model]) return no(400, 'model'); this.put('model', body.model); return this.hello(inside); }
-    if (at === '/api/sleep-link' && post) return reply({ url: url.origin + '/s/' + this.link(body.fresh) });
+    if (at === '/api/sleep-link' && post) return reply({ url: url.origin + (this.who === 'main' ? '' : '/f/' + this.who) + '/s/' + this.link(body.fresh) });
     if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
+    if (at === '/api/friends' && this.who === 'main') return post ? this.friend(body, url) : reply({ friends: this.friends(url) });
     return no(404, 'none');
   }
 
   // ---------------- signing in
+  cookie() { return this.who === 'main' ? COOKIE : COOKIE + '-' + this.who; }
   async known(req) {
-    const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; *)' + COOKIE + '=([0-9a-f]{64})'));
+    const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; *)' + this.cookie() + '=([0-9a-f]{64})'));
     if (!m) return null;
     const h = await hash(m[1]);
     return this.sql.exec('SELECT h FROM sessions WHERE h = ?', h).toArray().length ? h : null;
   }
-  hello(inside) {
-    const set = !!(this.env.PASSCODE || this.get('pass'));
-    if (!inside) return reply({ set, in: false });
-    const key = this.env.ANTHROPIC_API_KEY || this.get('key') || '', month = new Date().toISOString().slice(0, 7);
+  async hello(inside) {
+    const guest = this.who !== 'main', set = !!((!guest && this.env.PASSCODE) || this.get('pass'));
+    if (!inside) return reply({ set, in: false, guest });
+    const key = this.mine(), lent = guest && !key && await box(this.env, 'main').lends(this.who), month = new Date().toISOString().slice(0, 7);
     const cost = this.sql.exec("SELECT model, SUM(calls) AS n, SUM(i) AS i, SUM(o) AS o, SUM(w) AS w FROM used WHERE day LIKE ? GROUP BY model", month + '%').toArray().reduce((a, r) => { const m = Claude.MODELS[r.model]; return a + (m ? r.i / 1e6 * m.in + r.o / 1e6 * m.out : 0) + r.w * 0.01; }, 0);
-    return reply({ set, in: true, key: key ? key.slice(-4) : '', model: this.model(), models: Object.entries(Claude.MODELS).map(([id, m]) => ({ id, name: m.name })), cost });
+    return reply({ set, in: true, guest, lent, key: key ? key.slice(-4) : '', model: this.model(), models: Object.entries(Claude.MODELS).map(([id, m]) => ({ id, name: m.name })), cost });
   }
   async enter(pass) {   // the first passcode ever entered becomes the passcode; after that it has to match
     if (!/^\d{6}$/.test(pass)) return no(400, 'digits');
-    const own = this.env.PASSCODE, kept = this.get('pass');
+    const own = this.who === 'main' && this.env.PASSCODE, kept = this.get('pass');
     if (!own && !kept) {
       if (easy(pass)) return no(400, 'easy');
       const salt = random(16), h = await stretch(pass, salt);
@@ -114,7 +128,7 @@ export class Box extends DurableObject {
     const token = random(32);
     this.sql.exec('INSERT INTO sessions (h, at) VALUES (?, ?)', await hash(token), Date.now());
     this.sql.exec('DELETE FROM sessions WHERE h NOT IN (SELECT h FROM sessions ORDER BY at DESC LIMIT 20)');
-    return reply({ ok: true }, 200, { 'set-cookie': COOKIE + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + YEAR });
+    return reply({ ok: true }, 200, { 'set-cookie': this.cookie() + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + YEAR });
   }
 
   // ---------------- saving. Each change gets the next number; a phone asks for everything after the last one it saw
@@ -167,11 +181,50 @@ export class Box extends DurableObject {
     const day = new Date().toISOString().slice(0, 10);
     this.sql.exec('INSERT INTO used (day, model, calls, i, o, w) VALUES (?1, ?2, 1, ?3, ?4, ?5) ON CONFLICT (day, model) DO UPDATE SET calls = calls + 1, i = i + ?3, o = o + ?4, w = w + ?5', day, u.model, u.i, u.o, u.w);
   }
+  mine() { return (this.who === 'main' && this.env.ANTHROPIC_API_KEY) || this.get('key') || ''; }
   async ask(run) {
-    const key = this.env.ANTHROPIC_API_KEY || this.get('key');
+    const home = this.env.CLAUDE_URL, key = this.mine();
+    if (!key && this.who !== 'main') {   // a friend with no key of their own: yours, if you've shared it
+      const owner = box(this.env, 'main'), lent = await owner.lend(this.who), used = [];
+      if (!lent) return no(409, 'nokey', { say: 'Food estimates need a Claude key. Add your own, or ask the friend who invited you to share theirs.' });
+      if (lent.full) return no(429, 'limit', { say: 'That\u2019s ' + LENT + ' requests today, the most you can make on a friend\u2019s key.' });
+      try { return reply({ got: await run({ key: lent.key, home, model: lent.model, log: (u) => used.push(u) }) }); } finally { for (const u of used) await owner.log(u); }
+    }
     if (!key) return no(409, 'nokey', { say: 'Add your Claude key first.' });
     const today = this.sql.exec('SELECT SUM(calls) AS n FROM used WHERE day = ?', new Date().toISOString().slice(0, 10)).toArray()[0].n || 0;
     if (today >= DAILY) return no(429, 'limit', { say: 'That\u2019s ' + DAILY + ' requests today, the most Scoreboard allows.' });
-    return reply({ got: await run({ key, home: this.env.CLAUDE_URL, model: this.model(), log: (u) => this.log(u) }) });
+    return reply({ got: await run({ key, home, model: this.model(), log: (u) => this.log(u) }) });
+  }
+
+  // ---------------- friends. Your Box keeps the list; each friend's Box is opened, and emptied, from here
+  friends(url) { return (this.get('friends') || []).map(({ slug, name, share }) => ({ slug, name, share: !!share, url: url.origin + '/f/' + slug + '/' })); }
+  async friend(body, url) {
+    const list = this.get('friends') || [], f = list.find((x) => x.slug === body.slug);
+    if (body.slug && !f) return no(404, 'none');
+    if (!f) {
+      const name = String(body.name || '').trim().slice(0, 24);
+      if (!name) return no(400, 'name');
+      if (list.length >= 10) return no(400, 'many', { say: 'Ten friends is the most it can hold.' });
+      const slug = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+      await box(this.env, slug).begin();
+      this.put('friends', (this.get('friends') || []).concat({ slug, name, share: false }));
+    } else if (body.gone === true) {
+      await box(this.env, f.slug).end();
+      this.put('friends', (this.get('friends') || []).filter((x) => x.slug !== f.slug));
+    } else this.put('friends', (this.get('friends') || []).map((x) => (x.slug === f.slug ? { ...x, share: body.share === true } : x)));
+    return reply({ friends: this.friends(url) });
+  }
+  // these are only ever called from one Box to another, never from the web
+  begin() { this.make(); }
+  async end() { await this.ctx.storage.deleteAll(); this.made = false; }
+  sharing(slug) { const f = this.made && (this.get('friends') || []).find((x) => x.slug === slug && x.share), key = f && (this.env.ANTHROPIC_API_KEY || this.get('key')); return key ? { f, key } : null; }
+  lends(slug) { return !!this.sharing(slug); }
+  lend(slug) {
+    const s = this.sharing(slug), day = new Date().toISOString().slice(0, 10);
+    if (!s) return null;
+    const n = s.f.day === day ? s.f.n : 0;
+    if (n >= LENT) return { full: true };
+    this.put('friends', this.get('friends').map((x) => (x.slug === slug ? { ...x, day, n: n + 1 } : x)));
+    return { key: s.key, model: this.model() };
   }
 }
