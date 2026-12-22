@@ -1,0 +1,9 @@
+from nights import fresh,D,UP
+from app import *
+with sync_playwright() as pw:
+    ok.bad=0
+    a=fresh(pw,'hand',h=815,sb=34); a.btn('Check-in',1200); a.shot(); a.p.locator('[data-a=slN]').tap(); a.w(1000); a.shot(); t=a.text(); ok('REM' not in t.split('Dec 22')[-1] and 'than usual' in t or 'usual time' in t,'no stage rows: times against your usual'); a.drag(120,200,240,203); a.w(600); a.shot(); a.btn('Close',800); a.btn('Trends',1100); a.js("(()=>{const p=document.querySelector('[data-a=p2]');const h=[...p.querySelectorAll('h2')].find(x=>/average night/i.test(x.textContent));p.scrollTop=h.offsetTop-300})()"); a.w(400); a.shot(); ok('a night' in a.text() and 'Awake' not in a.js("document.querySelector('[data-a=p2]').innerText").split('Your average night')[1][:60],'the average night works without a tracker'); a.btn('Your average night',900); ok(a.js(UP),'and opens the history'); a.sheet(OUT+'g16.png'); errs(a); a.b.close()
+    for w,h,sb in ((375,667,0),(375,762,34),(440,894,34)):
+        for f in ('hand',): 
+            b=A(pw,w=w,h=h,sb=sb); b.into(); b.btn('Check-in',900); b.p.locator('[data-a=slN]').tap(); b.w(900); b.shot(); b.btn('Close',700); b.js("Store.setDay(Object.keys(Store.data.days).sort().pop(),%s)"%json.dumps({k:v for k,v in json.load(open(MADE+'watch.json'))['days']['2026-12-22'].items() if k in('bed','wake','st','seg','src')})); b.p.reload(); b.w(1800); b.btn('Check-in',900); b.p.locator('[data-a=slN]').tap(); b.w(900); b.shot(); b.sheet(OUT+'g16_%d.png'%w); errs(b); b.b.close()
+    r=A(pw,reduced=True,h=815); r.into(); r.btn('Check-in',700); r.p.locator('[data-a=slN]').tap(); r.w(300); ok(r.js(UP),'opens with reduced motion'); r.drag(120,200,240,203); r.w(300); ok('Dec 21' in r.js(D),'swipes'); r.btn('Close',300); ok(not r.js(UP),'closes'); errs(r); r.b.close(); print('bad',ok.bad)

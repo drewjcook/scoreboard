@@ -23,6 +23,7 @@ Cloudflare deploys this again every time the `main` branch changes.
 1. After editing anything in `public/`, run `node tools/version.js` so phones notice there's a new version.
 2. `npm install`, then `npm run dev` runs it on your computer.
 3. `node test/sleep.test.js` checks the sleep reader, and `node test/food.test.js` checks the barcode lookup.
+4. `bash test/app/run.sh` checks the whole app in a real browser against a real local server. The top of that file says what it needs. Name some to run only those, like `bash test/app/run.sh cardio`.
 
 ## Sleep
 

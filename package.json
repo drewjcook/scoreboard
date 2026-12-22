@@ -6,7 +6,8 @@
   "description": "A private strength, sleep and food log",
   "scripts": {
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "test": "node test/sleep.test.js && node test/food.test.js && bash test/app/run.sh"
   },
   "devDependencies": {
     "wrangler": "4.176.2"

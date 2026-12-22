@@ -1,0 +1,19 @@
+# friends: links, passcodes, lending the Claude key
+from web import *
+me=S(); K='sk-ant-api03-GOOD'+'x'*30+'9Zq4'
+me.q('POST','/api/enter',{'pass':'482915'}); me.q('POST','/api/key',{'key':K}); me.q('POST','/api/push',{'docs':[{'p':'days/2026-12-21','set':{'bw':184.4}}]})
+no_=S(); ok(no_.q('GET','/api/friends')[0]==401,'strangers can\'t see friends'); ok(no_.q('POST','/api/friends',{'name':'x'})[0]==401,'or invite')
+F='/f/abcdefghjk'; ok(no_.q('GET',F+'/api/hello')[1].get('error')=='gone','made-up address: nothing there'); ok(no_.q('POST',F+'/api/enter',{'pass':'593821'})[0]==404,'and it can\'t be claimed')
+r=me.q('POST','/api/friends',{'name':'Sam'})[1]['friends']; ok(len(r)==1 and r[0]['name']=='Sam' and not r[0]['share'],'invited Sam: '+r[0]['url']); G='/'+r[0]['url'].split('/',3)[3].rstrip('/'); slug=r[0]['slug']
+sam=S(); ok(sam.q('GET',G)[0]==302,'address works without the last slash'); p=sam.q('GET',G+'/'); ok(p[0]==200 and 'Scoreboard' in p[1],'app loads there'); H={k.lower():v for k,v in sam.h.items()}; ok("default-src 'self'" in H.get('content-security-policy',''),'with the same page rules'); ok(sam.q('GET',G+'/app.js')[0]==200 and sam.q('GET',G+'/food/3.txt')[0]==200,'and its files')
+ok(sam.q('GET',G+'/api/hello')[1]=={'set':False,'in':False,'guest':True},'picks own passcode'); ok(sam.q('POST',G+'/api/enter',{'pass':'593821'})[0]==200 and slug in sam.ck,'in, with a separate cookie')
+ok(sam.q('GET',G+'/api/pull')[1]['docs']==[],'Sam starts empty'); ok(sam.q('GET','/api/pull')[0]==401,'Sam can\'t read yours'); ok(me.q('GET',G+'/api/pull')[0]==401,'you can\'t read Sam\'s'); ok(S().q('GET',G+'/api/pull',h={'x-who':'main'})[0]==401 and sam.q('GET',G+'/api/pull',h={'x-who':'main'})[1]['docs']==[],'a forged header changes nothing')
+sam.q('POST',G+'/api/push',{'docs':[{'p':'days/2026-12-21','set':{'bw':200}}]}); ok(dict(me.q('GET','/api/pull')[1]['docs'])['days/2026-12-21']['bw']==184.4,'logs stay apart')
+ok(sam.q('POST',G+'/api/friends',{'name':'Al'})[0]==400 and len(me.q('GET','/api/friends')[1]['friends'])==1,'Sam can\'t invite people on your server')
+h=sam.q('GET',G+'/api/hello')[1]; ok(h['guest'] and not h['lent'] and h['key']=='','no key to begin with'); r=sam.q('POST',G+'/api/food',{'text':'3 eggs'}); ok(r[1]['error']=='nokey' and 'share theirs' in r[1]['say'],'food says how to turn it on')
+c0=me.q('GET','/api/hello')[1]['cost']; me.q('POST','/api/friends',{'slug':slug,'share':True}); h=sam.q('GET',G+'/api/hello')[1]; ok(h['lent'] and h['key']=='' and '9Zq4' not in json.dumps(h),'shared, without showing any of the key'); r=sam.q('POST',G+'/api/food',{'text':'3 eggs'}); ok(r[1]['got']['count']==3,'Sam gets estimates'); ok(me.q('GET','/api/hello')[1]['cost']>c0,'and they show in your cost')
+r=[sam.q('POST',G+'/api/food',{'text':'3 eggs'})[1].get('error') for _ in range(41)]; ok(r[38] is None and r[39]=='limit','stops at 40 a day (%s)'%r.index('limit'))
+me.q('POST','/api/friends',{'slug':slug,'share':False}); ok(sam.q('POST',G+'/api/food',{'text':'3 eggs'})[1]['error']=='nokey','turned off again'); K2=K[:-4]+'SAM1'; ok(sam.q('POST',G+'/api/key',{'key':K2})[1]['key']=='SAM1' and sam.q('POST',G+'/api/food',{'text':'3 eggs'})[0]==200,'or Sam adds one'); ok(me.q('GET','/api/hello')[1]['key']=='9Zq4','yours is untouched')
+u=sam.q('POST',G+'/api/sleep-link',{})[1]['url']; ok(G+'/s/' in u,'own sleep link'); T='Core, Dec 20, 2026 at 11:50 PM, Dec 21, 2026 at 7:00 AM'; q='/'+u.split('/',3)[3]; ok('7 h 10' in S().q('POST',q,T.encode(),{'content-type':'text/plain'},hdr=False)[1] and me.q('GET','/api/pull')[1]['sleep'] is None,'sleep goes to Sam only')
+r=me.q('POST','/api/friends',{'slug':slug,'gone':True})[1]['friends']; ok(r==[] and sam.q('GET',G+'/api/pull')[1].get('error')=='gone' and sam.q('GET',G+'/api/hello')[0]==404,'removed: address stops working, log deleted'); ok(me.q('GET','/api/pull')[0]==200,'yours carries on')
+print('failed:',ok.bad)
