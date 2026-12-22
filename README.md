@@ -48,6 +48,12 @@ Two phones can log at the same time, even with no signal. Food, activities, save
 
 Type a name in the exercise list to add one, counted by weight, body weight or time. Edit changes its name everywhere, or takes it off the list. Workouts that have it keep it.
 
+## About you
+
+Four questions the first time the app opens: what you're after, how many days you can lift, what your day is like and when you get up. Each can be skipped, and all of them are under Settings, About you. They set the weight goal, a protein goal from your body weight, and the days on the first page. Days, a protein goal or workouts that are already yours are left alone.
+
+Check-in then shows two gray lines for today: a bedtime, and about how much food is left. Calories are a rough estimate from body weight until three weeks of food and weigh-ins show the real number. There are no streaks or reminders, nothing is said about a day that's over or about eating past a number, and no number under 1,500 calories is ever shown. The code is in `public/you.js`. Friends don't see the answers.
+
 ## Weight goal
 
 Trends asks once whether you want to gain, stay the same or lose, and words its advice to match. It's under Settings, Weight goal. Until it's answered, Trends gives the numbers and no opinion.

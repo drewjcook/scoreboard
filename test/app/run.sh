@@ -25,7 +25,7 @@ while read -r day names; do
   start; [ "$day" = now ] && day=
   for n in $names; do
     out=$(cd "$(dirname "$n")" && DAY=$day PYTHONDONTWRITEBYTECODE=1 timeout 400 python3 "$(basename "$n").py" 2>&1); code=$?
-    if [ $code != 0 ] || grep -q "  FAIL " <<<"$out" || ! grep -qE "(bad|failed:) 0$" <<<"$out"; then FAILED=1; echo "== $n: FAILED"; grep -E "  FAIL |Error|bad |   ! " <<<"$out" | cut -c1-240; else echo "== $n: bad 0"; fi
+    if [ $code != 0 ] || grep -q "  FAIL " <<<"$out" || ! grep -qE "(bad|failed:) 0$" <<<"$out"; then FAILED=1; echo "== $n: FAILED"; grep -E '  FAIL |Error|bad |   ! |File ".*/test/app/.*, line' <<<"$out" | cut -c1-240; else echo "== $n: bad 0"; fi
   done
 done <<'LIST'
 now server_api
@@ -51,6 +51,7 @@ now two_phones
 now backup
 now own_exercises
 now small_things
+2026-12-22 about_you
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts
 LIST
 exit $FAILED
