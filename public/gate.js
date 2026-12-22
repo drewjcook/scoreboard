@@ -65,8 +65,12 @@ class Gate extends Motion {
       try { const h = await Net.post('key', { key: text }); this.later1 = true; await this.inside(h); } catch (e) { this.setState({ busy: false, text: '', say: e.code === 'shape' ? 'That isn\u2019t a Claude key. It starts with sk-ant-.' : e.say }); }
       return;
     }
+    this.bring(text);
+  }
+  async picked(e) { const f = e.target.files[0]; e.target.value = ''; if (f && !this.state.busy) this.bring(await f.text().catch(() => '')); }
+  bring(text) {
     const n = Store.bring(text), w = (k, t) => (k ? k + ' ' + t + (k === 1 ? '' : 's') : '');
-    if (!n) { this.setState({ text: '', say: 'That isn\u2019t a Scoreboard copy. Copy it again.' }); return; }
+    if (!n) { this.setState({ text: '', say: 'That isn\u2019t a Scoreboard copy.' }); return; }
     const all = [w(n.days, 'day'), w(n.works, 'workout'), w(n.meals, 'food')].filter(Boolean);
     this.setState({ box: false, say: '', note: all.length ? all.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' came over.' : 'There was nothing in it.' });
   }
@@ -76,12 +80,13 @@ class Gate extends Motion {
     const s = this.state, { top: st, under, h: tall } = Screen.size(), w = innerWidth, phone = w <= 520, W = phone ? w : 390, H = phone ? tall - under : Math.min(844, innerHeight), t = {
       wait: ['Scoreboard', ''], new: ['Pick a\npasscode', ''], again: ['Once\nmore', ''], enter: ['Passcode', ''], off: ['No\nsignal', 'Scoreboard needs a connection the first time you open it.'],
       gone: ['Link\nexpired', 'This invite was removed, or the address has a typo. Ask your friend to send it again.'],
-      key: ['Connect\nClaude', 'Copy your key from the Claude Console, then paste it here. It goes to your own server and stays there.'], bring: ['Bring your\nlog over', 'In the Scoreboard you\u2019ve been using, open Trends and tap Copy everything. Then come back and paste.']
+      key: ['Connect\nClaude', 'Copy your key from the Claude Console, then paste it here. It goes to your own server and stays there.'], bring: ['Bring your\nlog over', 'Choose a copy you saved from Settings, or paste one.']
     }[s.step];
     const keys = Object.fromEntries(Array.from({ length: 10 }, (_, n) => ['k' + n, () => this.digit(String(n))]));
     return { root: this.root, fL: Math.max(0, (w - W) / 2) + 'px', fT: st + (phone ? 0 : Math.max(0, (innerHeight - H) / 2)) + 'px', fW: W + 'px', fH: H + 'px', ...keys, kb: () => this.back(),
       pad: this.isPad(), form: !this.isPad(), title: s.note ? 'All\nhere' : t[0], about: s.note || t[1], say: s.say, many: s.code.length + ' of 6 digits', cells: Array.from({ length: 6 }, (_, i) => (i < s.code.length ? '#FFE500' : '#333')), keyH: Math.max(50, Math.min(84, Math.round((H - 330) / 4 - 3))) + 'px',
       box: s.box, boxType: s.step === 'key' ? 'password' : 'text', boxSay: s.step === 'key' ? 'sk-ant-' : 'Paste here', text: s.text, textSet: (e) => this.setState({ text: e.target.value, say: '' }), textKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.go(); } },
+      pick: s.step === 'bring' && !s.note, picked: (e) => this.picked(e), goBg: s.step === 'bring' && !s.note ? '#333' : '#FFE500', goFg: s.step === 'bring' && !s.note ? '#fff' : '#000',
       go: () => this.go(), off: s.busy, goT: s.busy ? (s.step === 'key' ? 'Checking it with Claude' : 'One moment') : s.note ? 'Open Scoreboard' : s.step === 'off' || s.step === 'gone' ? 'Try again' : s.box && s.text ? (s.step === 'key' ? 'Check the key' : 'Bring it over') : 'Paste',
       skip: !s.busy && !s.note && (s.step === 'key' || s.step === 'bring'), skipT: s.step === 'key' ? 'Do this later' : 'Start fresh', skipGo: () => this.skip() };
   }

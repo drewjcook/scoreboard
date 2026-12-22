@@ -3,6 +3,8 @@
      days/2027-01-04   one check-in, sent field by field (weight, sleep, food...)
      works/<id>        one workout, sent whole
      app/main          meals, exercise lists, goals, sent field by field
+   Lists (food, cardio, saved meals, your own exercises) go with the names of the lines that changed, so lunch added on
+   one phone and dinner on another both stay. Without those names the whole list counts, which is how it was before.
    The server numbers every change. This phone remembers the last number it saw and asks only for what came after. */
 const Store = (() => {
   const KEY = Net.name('scoreboard-v2'), data = { days: {}, works: {}, app: {} };
@@ -16,19 +18,23 @@ const Store = (() => {
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ data, dirty, seen, sleep })); } catch (e) { /* full or blocked: the server copy still goes out */ } };
   const value = (path) => { const [kind, id] = split(path); return kind === 'app' ? data.app : data[kind][id]; };
 
+  // the server has the same three lines, in src/index.js. A list with two lines of the same name can't be matched up, so it counts whole
+  const LISTS = ['eat', 'cardio', 'meals', 'custom'], id = (x) => String(x.id === undefined ? x.n : x.id), twice = (a) => new Set(a.map(id)).size < a.length;
+  const join = (theirs, mine, keys) => { const T = new Map(theirs.map((x) => [id(x), x])), ours = mine.filter((x) => keys.includes(id(x)) || T.has(id(x))).map((x) => (keys.includes(id(x)) ? x : T.get(id(x)))), got = ours.map(id); return twice(theirs) || twice(mine) ? mine : ours.concat(theirs.filter((x) => !keys.includes(id(x)) && !got.includes(id(x)))); };
+  const changed = (was = [], now = []) => { if (twice(was) || twice(now)) return null; const a = new Map(was.map((x) => [id(x), JSON.stringify(x)])), b = new Map(now.map((x) => [id(x), JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)); };
   const pack = (path) => {
     const v = value(path), d = dirty[path];
     if (v === undefined) return { p: path, gone: true };
     if (path.startsWith('works/')) return { p: path, all: v };
     const set = {}, cut = []; d.f.forEach((f) => { if (v[f] === undefined) cut.push(f); else set[f] = v[f]; });
-    return { p: path, set, cut };
+    return { p: path, set, cut, keys: d.k || {} };
   };
   const take = (path, body) => {   // a newer copy from the server; anything still waiting to go out from here wins
     const [kind, id] = split(path), d = dirty[path], mine = value(path);
     if (d && (kind === 'works' || mine === undefined)) return;
     if (body === null) { if (kind === 'app') return; if (!d) delete data[kind][id]; return; }
     const next = copy(body);
-    if (d) d.f.forEach((f) => { if (mine[f] === undefined) delete next[f]; else next[f] = mine[f]; });
+    if (d) d.f.forEach((f) => { const all = d.k && d.k[f] ? join(next[f] || [], mine[f] || [], d.k[f]) : mine[f]; if (all === undefined || (d.k && d.k[f] && !all.length)) delete next[f]; else next[f] = all; });
     if (kind === 'app') data.app = next; else data[kind][id] = next;
   };
   const sync = async () => {   // send what's waiting, then ask what's new. One at a time
@@ -42,7 +48,7 @@ const Store = (() => {
         paths.forEach((p) => { sent[p] = dirty[p].n; });
         const r = await Net.post('push', { docs: paths.map(pack) });
         paths.forEach((p) => { if (dirty[p] && dirty[p].n === sent[p]) delete dirty[p]; });
-        if (r.from === seen) seen = r.v;   // nothing else changed in between, so there's no need to read these back
+        if (r.from === seen) seen = r.v; else asked = 0;   // nothing else changed in between, so there's no need to read these back
         keep();
       }
       if (!heard || !paths.length || Date.now() - asked > 6e4) {
@@ -57,17 +63,22 @@ const Store = (() => {
     if (on && (again || Object.keys(dirty).length || !ok)) timer = setTimeout(sync, ok ? 50 : wait);
     listen();
   };
-  const touch = (path, fields) => {
+  // was: how it looked before, so only the lines of a list that changed are sent. Without it, all of it is
+  const touch = (path, fields, was) => {
     const d = dirty[path] = dirty[path] || { f: [], at: Date.now() };
-    d.n = ++tick; if (fields) fields.forEach((f) => { if (!d.f.includes(f)) d.f.push(f); });
+    d.n = ++tick; d.k = d.k || {};
+    if (fields) fields.forEach((f) => {
+      const had = d.f.includes(f), k = was && LISTS.includes(f) ? changed(was[f], value(path)[f]) : null; if (!had) d.f.push(f);
+      if (!k) delete d.k[f]; else if (!had) d.k[f] = k; else if (d.k[f]) d.k[f] = [...new Set(d.k[f].concat(k))];
+    });
     keep(); clearTimeout(timer); timer = setTimeout(sync, 500);
   };
   window.addEventListener('online', () => { wait = 0; sync(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') asked = 0; if (document.visibilityState === 'visible' || Object.keys(dirty).length) sync(); });
   setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 90000);
 
-  const setDay = (id, patch) => { data.days[id] = { ...(data.days[id] || {}), ...patch }; Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete data.days[id][k]; }); touch('days/' + id, Object.keys(patch)); };
-  const setApp = (patch) => { data.app = { ...data.app, ...patch }; touch('app/main', Object.keys(patch)); };
+  const setDay = (id, patch) => { const was = data.days[id] || {}; data.days[id] = { ...(data.days[id] || {}), ...patch }; Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete data.days[id][k]; }); touch('days/' + id, Object.keys(patch), was); };
+  const setApp = (patch) => { const was = data.app; data.app = { ...was, ...patch }; touch('app/main', Object.keys(patch), was); };
   const setWork = (w) => { data.works[w.id] = w; touch('works/' + w.id); };
   return {
     data, setDay, setApp, setWork, sync,
@@ -82,6 +93,8 @@ const Store = (() => {
     pending: () => Object.keys(dirty).length,
     ready: () => heard,   // everything has arrived at least once
     empty: () => !Object.keys(data.days).length && !Object.keys(data.works).length,
+    // everything, as one file. bring() reads it
+    copy: () => JSON.stringify({ scoreboard: 1, saved: new Date().toISOString(), days: data.days, works: data.works, app: data.app }),
     // brings in a copy from another Scoreboard. Whatever is already here stays; only what's missing is filled in
     bring: (text) => {
       let o; try { o = JSON.parse(text); } catch (e) { return null; }
@@ -93,7 +106,7 @@ const Store = (() => {
       const { meals = [], custom = [], ...rest } = o.app, mine = data.app.meals || [], own = data.app.custom || [], add = {};
       const more = (Array.isArray(meals) ? meals : []).filter((m) => map(m) && m.n && !mine.some((x) => x.n === m.n)), ex = (Array.isArray(custom) ? custom : []).filter((m) => map(m) && m.n && !own.some((x) => x.n === m.n));
       if (more.length) { add.meals = mine.concat(more); n.meals = more.length; } if (ex.length) add.custom = own.concat(ex);
-      ['goal', 'dur', 'split'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
+      ['goal', 'dur', 'split', 'aim'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
       if (Object.keys(add).length) setApp(add);
       return n;
     }

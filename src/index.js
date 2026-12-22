@@ -25,7 +25,7 @@ export default {
   }
 };
 
-const YEAR = 34560000, COOKIE = '__Host-scoreboard', DAILY = 200, LENT = 40;   // seconds signed in; most Claude requests in a day, for you and for a friend on your key
+const YEAR = 34560000, COOKIE = '__Host-scoreboard', DAILY = 200, LENT = 40, KEEP = 30 * 864e5;   // seconds signed in; most Claude requests in a day, for you and for a friend on your key
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const random = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const hash = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -37,6 +37,10 @@ const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for
 const reply = (body, status = 200, more = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...more } });
 const no = (status, error, more) => reply({ error, ...more }, status);
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+// one list from two phones: `keys` names the lines this phone changed, and every other line is left as it is here. public/store.js has the same
+const id = (x) => String(x.id === undefined ? x.n : x.id), twice = (a) => new Set(a.map(id)).size < a.length;
+const join = (theirs, mine, keys) => { const T = new Map(theirs.map((x) => [id(x), x])), ours = mine.filter((x) => keys.includes(id(x)) || T.has(id(x))).map((x) => (keys.includes(id(x)) ? x : T.get(id(x)))), got = ours.map(id); return twice(theirs) || twice(mine) ? mine : ours.concat(theirs.filter((x) => !keys.includes(id(x)) && !got.includes(id(x)))); };
+const lines = (x) => x === undefined || (Array.isArray(x) && x.every(isMap));
 const PATH = /^(days\/\d{4}-\d\d-\d\d|works\/[\w-]{1,60}|app\/main)$/;
 const easy = (p) => /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p);
 
@@ -70,6 +74,7 @@ export class Box extends DurableObject {
     const at = url.pathname, post = req.method === 'POST';
     this.who = req.headers.get('x-who') || 'main';
     if (!this.made) { if (this.who !== 'main') return no(404, 'gone'); this.make(); }   // an address nobody was invited to
+    if (this.get('gone')) return no(404, 'gone');   // or a friend who was removed
     if (at.startsWith('/s/')) return this.sleep(req, at.slice(3));
     // a page on another site can't send this header here, so it can't act as you
     if (post && req.headers.get('x-scoreboard') !== '1') return no(403, 'origin');
@@ -93,7 +98,7 @@ export class Box extends DurableObject {
     if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
     if (at === '/api/friends') {
-      if (this.who === 'main') return post ? this.friend(body, url) : reply({ me: this.get('me') || '', friends: this.friends(url) });
+      if (this.who === 'main') return post ? this.friend(body, url) : reply({ me: this.get('me') || '', friends: this.friends(url), left: this.left() });
       if (post && typeof body.swap !== 'boolean') return no(400, 'body');   // a friend can say yes or stop, not invite people
       const host = box(this.env, 'main');
       return reply({ friends: post ? await host.answer(this.who, body.swap) : await host.facing(this.who) });
@@ -160,7 +165,7 @@ export class Box extends DurableObject {
     const rows = this.sql.exec('SELECT p, body, v FROM docs WHERE v > ? ORDER BY v', since).toArray();
     return reply({ v: this.get('v') || 0, docs: rows.map((r) => [r.p, r.body === null ? null : JSON.parse(r.body)]), sleep: this.get('sleep') });
   }
-  push(docs) {   // { p, set: fields to change, cut: fields to remove } or { p, all: the whole thing } or { p, gone: true }
+  push(docs) {   // { p, set: fields to change, cut: fields to remove, keys: { a list: the lines of it that changed } } or { p, all: the whole thing } or { p, gone: true }
     if (!Array.isArray(docs) || docs.length > 500 || docs.some((d) => !isMap(d) || !PATH.test(d.p) || !(d.gone === true || isMap(d.all) || isMap(d.set)))) return no(400, 'body');
     let v = this.get('v') || 0; const from = v;
     this.ctx.storage.transactionSync(() => {
@@ -168,8 +173,10 @@ export class Box extends DurableObject {
         let next = null;
         if (d.all) next = d.all; else if (d.set) {
           const r = this.sql.exec('SELECT body FROM docs WHERE p = ?', d.p).toArray()[0];
-          next = { ...(r && r.body ? JSON.parse(r.body) : {}), ...d.set };
+          const old = r && r.body ? JSON.parse(r.body) : {};
+          next = { ...old, ...d.set };
           (Array.isArray(d.cut) ? d.cut : []).forEach((k) => delete next[k]);
+          Object.entries(isMap(d.keys) ? d.keys : {}).forEach(([f, keys]) => { if (!Array.isArray(keys) || !lines(old[f]) || !lines(d.set[f])) return; const all = join(old[f] || [], d.set[f] || [], keys.map(String)); if (all.length) next[f] = all; else delete next[f]; });
         }
         this.sql.exec('INSERT INTO docs (p, body, v) VALUES (?1, ?2, ?3) ON CONFLICT (p) DO UPDATE SET body = ?2, v = ?3', d.p, next && JSON.stringify(next), ++v);
       });
@@ -244,7 +251,14 @@ export class Box extends DurableObject {
   // ---------------- friends. Your Box keeps the list; each friend's Box is opened, and emptied, from here
   friends(url) { return (this.get('friends') || []).map(({ slug, name, share, mine, theirs }) => ({ slug, name, share: !!share, mine: !!mine, theirs: !!theirs, url: url.origin + '/f/' + slug + '/' })); }
   async friend(body, url) {
-    const list = this.get('friends') || [], f = list.find((x) => x.slug === body.slug);
+    const list = this.get('friends') || [], f = list.find((x) => x.slug === body.slug), old = !f && body.back === true && this.left().find((x) => x.slug === body.slug);
+    if (old) {
+      if (list.length >= 10) return no(400, 'many', { say: 'Ten friends is the most it can hold.' });
+      const there = await box(this.env, old.slug).back();
+      this.put('left', (this.get('left') || []).filter((x) => x.slug !== old.slug));
+      if (there) this.put('friends', (this.get('friends') || []).concat({ slug: old.slug, name: old.name, share: false }));   // your key and swapping trends are asked for again
+      return reply({ me: this.get('me') || '', friends: this.friends(url), left: this.left() });
+    }
     if (body.slug && !f) return no(404, 'none');
     if (!f) {
       const name = String(body.name || '').trim().slice(0, 24);
@@ -254,16 +268,18 @@ export class Box extends DurableObject {
       await box(this.env, slug).begin();
       this.put('friends', (this.get('friends') || []).concat({ slug, name, share: false }));
     } else if (body.gone === true) {
-      await box(this.env, f.slug).end();
+      await box(this.env, f.slug).leave();
       this.put('friends', (this.get('friends') || []).filter((x) => x.slug !== f.slug));
+      this.put('left', (this.get('left') || []).filter((x) => Date.now() - x.at < KEEP).concat({ slug: f.slug, name: f.name, at: Date.now() }));
     } else if (typeof body.swap === 'boolean') {
       const me = String(body.me || '').trim().slice(0, 24) || this.get('me');
       if (body.swap && !me) return no(400, 'me', { say: 'Add your name first.' });
       if (me) this.put('me', me);
       this.change(f.slug, body.swap ? { mine: true } : { mine: false, theirs: false });
     } else this.change(f.slug, { share: body.share === true });
-    return reply({ me: this.get('me') || '', friends: this.friends(url) });
+    return reply({ me: this.get('me') || '', friends: this.friends(url), left: this.left() });
   }
+  left() { return (this.get('left') || []).map(({ slug, name, at }) => ({ slug, name, days: Math.ceil((at + KEEP - Date.now()) / 864e5) })).filter((x) => x.days > 0); }   // removed, and can still come back
   // for swapping trends, a yes counts for one side; stopping ends it for both
   change(slug, more) { this.put('friends', (this.get('friends') || []).map((x) => (x.slug === slug ? { ...x, ...more } : x))); }
   swapping(slug) { return this.made && (this.get('friends') || []).some((x) => x.slug === slug && x.mine && x.theirs); }
@@ -290,7 +306,10 @@ export class Box extends DurableObject {
     return { days, works };
   }
   begin() { this.make(); }
-  async end() { await this.ctx.storage.deleteAll(); this.made = false; }
+  // a friend who's removed is locked out at once. Their log is emptied 30 days later, unless they're brought back
+  async leave() { this.put('gone', Date.now()); await this.ctx.storage.setAlarm(Date.now() + KEEP); }
+  async back() { if (!this.made) return false; this.put('gone', null); await this.ctx.storage.deleteAlarm(); return true; }
+  async alarm() { const at = this.made && this.get('gone'); if (!at) return; if (Date.now() - at < KEEP - 6e4) { await this.ctx.storage.setAlarm(at + KEEP); return; } await this.ctx.storage.deleteAll(); this.made = false; }
   sharing(slug) { const f = this.made && (this.get('friends') || []).find((x) => x.slug === slug && x.share), key = f && (this.env.ANTHROPIC_API_KEY || this.get('key')); return key ? { f, key } : null; }
   lends(slug) { return !!this.sharing(slug); }
   lend(slug) {
