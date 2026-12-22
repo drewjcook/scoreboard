@@ -27,6 +27,8 @@ Cloudflare deploys this again every time the `main` branch changes.
 
 Under Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day.
 
+Two friends can swap trends once both have said yes, and either can stop it at any time. Only the numbers behind the Trends page are sent: exercises with their sets, weight, hours asleep and sleep stages, and each day's food totals. Food names, workout names, notes and times of day are left out.
+
 ## Settings you can add in Cloudflare
 
 These are optional, under Settings, Variables and Secrets.

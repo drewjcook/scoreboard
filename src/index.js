@@ -5,7 +5,8 @@
      sessions  phones and computers that are signed in (scrambled)
      used      what Claude has been asked for, by day, for the cost shown in the app
    A friend you invite gets a Box of their own at /f/<ten random letters>/, with its own passcode and its own log.
-   The two never read each other's; the only thing they can share is your Claude key, when you turn that on. */
+   Neither can read the other's log. Two things can be shared: your Claude key, when you turn that on, and the numbers
+   behind the Trends page, once both of you have said yes. Either one can stop that at any time. */
 import { DurableObject } from 'cloudflare:workers';
 import * as Claude from './claude.js';
 import { nights, plain } from './sleep.js';
@@ -85,7 +86,16 @@ export class Box extends DurableObject {
     if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
-    if (at === '/api/friends' && this.who === 'main') return post ? this.friend(body, url) : reply({ friends: this.friends(url) });
+    if (at === '/api/friends') {
+      if (this.who === 'main') return post ? this.friend(body, url) : reply({ me: this.get('me') || '', friends: this.friends(url) });
+      if (post && typeof body.swap !== 'boolean') return no(400, 'body');   // a friend can say yes or stop, not invite people
+      const host = box(this.env, 'main');
+      return reply({ friends: post ? await host.answer(this.who, body.swap) : await host.facing(this.who) });
+    }
+    if (at === '/api/trends') {
+      const of = url.searchParams.get('of') || '', got = this.who === 'main' ? this.swapping(of) && await box(this.env, of).trends() : await box(this.env, 'main').trendsFor(this.who);
+      return got ? reply(got) : no(403, 'alone', { say: 'You\u2019re not swapping trends any more.' });
+    }
     return no(404, 'none');
   }
 
@@ -197,7 +207,7 @@ export class Box extends DurableObject {
   }
 
   // ---------------- friends. Your Box keeps the list; each friend's Box is opened, and emptied, from here
-  friends(url) { return (this.get('friends') || []).map(({ slug, name, share }) => ({ slug, name, share: !!share, url: url.origin + '/f/' + slug + '/' })); }
+  friends(url) { return (this.get('friends') || []).map(({ slug, name, share, mine, theirs }) => ({ slug, name, share: !!share, mine: !!mine, theirs: !!theirs, url: url.origin + '/f/' + slug + '/' })); }
   async friend(body, url) {
     const list = this.get('friends') || [], f = list.find((x) => x.slug === body.slug);
     if (body.slug && !f) return no(404, 'none');
@@ -211,10 +221,39 @@ export class Box extends DurableObject {
     } else if (body.gone === true) {
       await box(this.env, f.slug).end();
       this.put('friends', (this.get('friends') || []).filter((x) => x.slug !== f.slug));
-    } else this.put('friends', (this.get('friends') || []).map((x) => (x.slug === f.slug ? { ...x, share: body.share === true } : x)));
-    return reply({ friends: this.friends(url) });
+    } else if (typeof body.swap === 'boolean') {
+      const me = String(body.me || '').trim().slice(0, 24) || this.get('me');
+      if (body.swap && !me) return no(400, 'me', { say: 'Add your name first.' });
+      if (me) this.put('me', me);
+      this.change(f.slug, body.swap ? { mine: true } : { mine: false, theirs: false });
+    } else this.change(f.slug, { share: body.share === true });
+    return reply({ me: this.get('me') || '', friends: this.friends(url) });
   }
+  // for swapping trends, a yes counts for one side; stopping ends it for both
+  change(slug, more) { this.put('friends', (this.get('friends') || []).map((x) => (x.slug === slug ? { ...x, ...more } : x))); }
+  swapping(slug) { return this.made && (this.get('friends') || []).some((x) => x.slug === slug && x.mine && x.theirs); }
+
   // these are only ever called from one Box to another, never from the web
+  facing(slug) { const f = (this.get('friends') || []).find((x) => x.slug === slug); return f ? [{ slug: 'host', name: this.get('me') || 'Your friend', mine: !!f.theirs, theirs: !!f.mine }] : []; }   // the same friendship, seen from the friend's side
+  answer(slug, yes) { this.change(slug, yes ? { theirs: true } : { mine: false, theirs: false }); return this.facing(slug); }
+  trendsFor(slug) { return this.swapping(slug) ? this.trends() : null; }
+  trends() {   // only what the Trends page is drawn from: no food names, no notes, no times of day for workouts
+    const days = {}, works = {}, from = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10), read = (kind) => this.sql.exec('SELECT p, body FROM docs WHERE p LIKE ? AND body IS NOT NULL', kind + '/%').toArray().map((r) => [r.p.slice(kind.length + 1), JSON.parse(r.body)]);
+    if (!this.made) return { days, works };
+    read('days').filter(([k]) => k >= from).forEach(([k, d]) => {
+      const o = {}, eat = Array.isArray(d.eat) ? d.eat : [];
+      if (d.bw) o.bw = d.bw;
+      if (d.st) o.st = d.st; else if (d.wake !== undefined && d.bed !== undefined) { o.bed = 0; o.wake = d.wake - d.bed; }   // how long, not when
+      if (eat.length) { const sum = { q: 1 }; ['c', 'p', 'k', 's', 'u'].forEach((f) => { if (eat.every((e) => e[f] !== undefined)) sum[f] = eat.reduce((a, e) => a + e[f] * e.q, 0); }); if (sum.c !== undefined) o.eat = [sum]; }
+      if (Object.keys(o).length) days[k] = o;
+    });
+    let n = 0;
+    read('works').filter(([, w]) => w.done && w.date >= from && Array.isArray(w.ex)).forEach(([, w]) => {
+      const ex = w.ex.filter((x) => x.sets && x.sets.length).map((x) => ({ n: x.n, m: x.m, kind: x.kind, sets: x.sets.map((s) => ({ w: s.w, r: s.r, l: s.l, warm: !!s.warm, d: [] })) }));
+      if (ex.length) { const id = 'w' + n++; works[id] = { id, date: w.date, done: true, ex }; }
+    });
+    return { days, works };
+  }
   begin() { this.make(); }
   async end() { await this.ctx.storage.deleteAll(); this.made = false; }
   sharing(slug) { const f = this.made && (this.get('friends') || []).find((x) => x.slug === slug && x.share), key = f && (this.env.ANTHROPIC_API_KEY || this.get('key')); return key ? { f, key } : null; }
