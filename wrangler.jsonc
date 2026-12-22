@@ -1,0 +1,12 @@
+{
+  // Read by Cloudflare each time this repository changes. There is nothing in here to fill in.
+  "name": "scoreboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "BOX", "class_name": "Box" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Box"] }],
+  "observability": { "enabled": true }
+}

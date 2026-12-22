@@ -1,0 +1,106 @@
+/* Everything Scoreboard asks Claude. The questions are written here, on the server, so the key can only
+   ever be used for food. Prices are dollars per million tokens (December 2026), for the cost shown in the app. */
+export const MODELS = {
+  'claude-sonnet-5-6': { name: 'Sonnet 5.6', in: 2, out: 10 },
+  'claude-haiku-5-5': { name: 'Haiku 5.5', in: 0.1, out: 0.5 }
+};
+export const FIRST = 'claude-sonnet-5-6';
+export class Trouble extends Error { constructor(code, say) { super(say); this.code = code; } }
+
+const HOME = 'https://api.anthropic.com', SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 2 };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// what went wrong, in words that say what to do about it
+const trouble = (status, message) => {
+  const m = String(message || '');
+  if (/credit balance|billing|purchase credits/i.test(m) || status === 402) return new Trouble('credit', 'The key works, but the account has no credit. Add $5 under Billing on platform.claude.com.');
+  if (status === 401) return new Trouble('key', 'Claude didn\u2019t accept that key. Copy it again, or make a new one.');
+  if (status === 403) return new Trouble('key', 'That key isn\u2019t allowed to use this. Make a new one in the Default workspace.');
+  if (status === 404) return new Trouble('model', 'Claude doesn\u2019t offer that model to this key.');
+  if (status === 429) return new Trouble('busy', 'Claude says that\u2019s too many requests at once. Try again in a minute.');
+  if (status >= 500) return new Trouble('busy', 'Claude is busy right now. Try again in a minute.');
+  return new Trouble('refused', 'Claude couldn\u2019t take that: ' + m.slice(0, 160));
+};
+
+async function send({ key, home }, body) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    let r;
+    try { r = await fetch((home || HOME) + '/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21' }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) }); } catch (e) { throw new Trouble('busy', 'Claude didn\u2019t answer. Try again in a minute.'); }
+    const got = await r.json().catch(() => null);
+    if (r.ok && got) return got;
+    const said = got && got.error && got.error.message;
+    last = trouble(r.status, said);
+    if (r.status === 400 && body.output_config && /effort|output_config/i.test(said)) { body = { ...body }; delete body.output_config; continue; }
+    if (r.status === 400 && body.tools && /web.?search|tool/i.test(said)) { body = { ...body }; delete body.tools; continue; }   // search can be switched off for an account: estimate without it
+    if (r.status === 429 || r.status >= 500) { if (i < 2) await wait(900 * (i + 1)); continue; }
+    break;
+  }
+  throw last;
+}
+
+// the last complete { } or [ ] in what Claude wrote
+export const pick = (text) => {
+  let found = null;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '{' && text[i] !== '[') continue;
+    let deep = 0, str = false, j = i;
+    for (; j < text.length; j++) {
+      const c = text[j];
+      if (str) { if (c === '\\') j++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true; else if (c === '{' || c === '[') deep++; else if ((c === '}' || c === ']') && --deep === 0) break;
+    }
+    if (j >= text.length) continue;
+    try { const v = JSON.parse(text.slice(i, j + 1)); if (v && typeof v === 'object') { found = v; i = j; } } catch (e) { /* not JSON from here */ }
+  }
+  return found;
+};
+
+async function ask({ key, home, model, log }, content, { effort = 'medium', search = false } = {}) {
+  const used = { model, i: 0, o: 0, w: 0 };
+  try {
+    for (let again = 0; again < 2; again++) {
+      const messages = [{ role: 'user', content }];
+      let r;
+      for (let turn = 0; turn < 4; turn++) {   // a long search can pause; sending the answer so far carries on with it
+        r = await send({ key, home }, { model, max_tokens: 8000, messages, output_config: { effort }, ...(search ? { tools: [SEARCH] } : {}) });
+        const u = r.usage || {};
+        used.i += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0); used.o += u.output_tokens || 0; used.w += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
+        if (r.stop_reason !== 'pause_turn') break;
+        messages.splice(1, messages.length, { role: 'assistant', content: r.content });
+      }
+      const got = pick((r.content || []).filter((b) => b.type === 'text').map((b) => b.text).join(''));
+      if (got) return got;
+    }
+  } finally { log(used); }
+  throw new Trouble('odd', 'Claude\u2019s answer didn\u2019t make sense. Try again.');
+}
+
+export const check = async ({ key, home, model, log }) => {
+  const r = await send({ key, home }, { model, max_tokens: 1000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Reply with the word ok.' }] });
+  log({ model, i: (r.usage && r.usage.input_tokens) || 0, o: (r.usage && r.usage.output_tokens) || 0, w: 0 });
+};
+
+const NUMBERS = '"calories": number, "protein": grams, "carbs": grams of total carbohydrate, "saturated": grams of saturated fat, "unsaturated": grams of all other fat';
+const AMOUNT = '"serving": what one serving is, in a few words, "unit": one plain word for a serving, "units": its plural, "grams": the weight of one serving in grams (for a drink, its volume in ml), "drink": true or false, "count": how many of those servings they had';
+const SENSE = 'All the nutrition numbers are for ONE serving, and they have to agree with each other: about 4 calories a gram for protein and carbs, 9 for fat. Weights are for the food as eaten, so cooked meat, rice and pasta weigh what they weigh cooked. Count the oil, butter, sauce and dressing the food is normally made with.';
+const fix = (note, was) => (note ? '\nYour earlier estimate was ' + JSON.stringify(was || {}).slice(0, 700) + '. They have now corrected it. In their words, it is: ' + JSON.stringify(note) + '. Take that as true. If it only gives the same food a different name, keep your numbers and use their name.' : '');
+
+export const food = (o) => ask(o, [{ type: 'text', text:
+'Estimate the nutrition in what someone ate, for their own food log. They wrote: ' + JSON.stringify(o.text) + '\n' +
+'Choose the serving so the amount is easy to change. For food that comes in pieces it is one piece, and count is how many they had ("3 eggs" is 1 large egg, count 3). For food that is weighed or poured it is the amount they gave, or one normal portion ("6 oz chicken breast" is 6 oz, count 1). For a meal or several foods together it is all of it, added up, count 1.\n' + SENSE + '\n' +
+'If they name a restaurant, a chain or a packaged brand, look up the nutrition it publishes for that item, build the item from its published parts if you have to, and say which website it came from. Don\u2019t search for ordinary food.\n' +
+'End with one JSON object and nothing after it: {"name": a short label in sentence case, 26 characters at most, ' + AMOUNT + ', "measure": "oz", "g", "ml" or "fl oz" if they gave the amount that way, else "", ' + NUMBERS + ', "source": the website\u2019s domain if you looked it up, else ""}. If it is not food or drink, reply {"name": ""}.' + fix(o.note, o.was) }], { search: true });
+
+export const photo = (o) => {
+  if (!/^[A-Za-z0-9+/]{100,7000000}={0,2}$/.test(o.image)) throw new Trouble('photo', 'That photo couldn\u2019t be used. Take another.');
+  return ask(o, [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: o.image } }, { type: 'text', text:
+'This photo was taken to log food in a personal nutrition tracker. Decide what it shows, trying these in order, and end with one JSON object and nothing after it.\n' +
+'1. A nutrition facts label: {"kind": "label", "name": the product name if you can see it, else "", "serving": one serving as printed, like "2/3 cup (55 g)", "grams": the weight of one serving in grams (ml for a drink), "drink": true or false, ' + NUMBERS + '}. Use the column for one serving, not the whole package. Unsaturated is total fat minus saturated minus trans.\n' +
+'2. A barcode with its digits readable: {"kind": "barcode", "digits": the digits printed under it}.\n' +
+'3. Food, a drink, or the front of a package: {"kind": "food", "name": a short label in sentence case, 26 characters at most, "seen": each food you can see with its amount, 90 characters at most, like "chicken 5 oz, rice 1 cup, broccoli", ' + AMOUNT + ', ' + NUMBERS + '}. Work out each food\u2019s weight first, judging size from anything of known size in the picture (a dinner plate is about 27 cm across, a fork about 19 cm long), then its nutrition, then add them up. The serving is everything in the photo and count is 1, unless it is a few of the same thing: then it is one of them, and count is how many. ' + SENSE + '\n' +
+'4. Anything else, or too blurry to tell: {"kind": "none"}.' + fix(o.note, o.was) }]);
+};
+
+export const gaps = (o) => ask(o, [{ type: 'text', text:
+'Estimate what is missing for one serving of each of these foods. The calories and protein are known; make the rest consistent with them (4 calories a gram for protein and carbs, 9 for fat). Foods: ' + JSON.stringify(o.foods).slice(0, 8000) + '\nReply with JSON only, an array with one object per food: {"i": number, "carbs": grams, "saturated": grams of saturated fat, "unsaturated": grams of all other fat}.' }]);

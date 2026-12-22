@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scoreboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scoreboard">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" type="image/png" href="icons/192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="safe"></div>
+<div id="app"><div id="wait">Scoreboard</div></div>
+<template id="page">
+<div style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; overflow: hidden; background: #000">
+<div ref="{{ root }}" style="position: absolute; left: 0; top: 0; width: {{ W }}; height: {{ H }}; transform: {{ place }}; transform-origin: 0 0; background: #000; color: #fff; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
+<!-- Lift: days slide sideways, today's blocks slide up and down -->
+<section data-a="p0" aria-label="Lift" style="position: absolute; inset: 0; overflow: hidden; background: #000">
+<div data-a="home" data-onpointerdown="{{ g.home.down }}" data-onpointermove="{{ g.home.move }}" data-onpointerup="{{ g.home.up }}" data-onpointercancel="{{ g.home.cancel }}" style="position: absolute; inset: 0; touch-action: none">
+<sc-for list="{{ past }}" as="p">
+<div data-day="{{ p.i }}" key="{{ p.i }}" style="position: absolute; inset: 0; will-change: transform">
+<div style="height: 180px; box-sizing: border-box; padding: 14px 20px 0">
+<div style="height: 46px; display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 36px; line-height: 1; font-weight: 900; white-space: nowrap">{{ p.date }}</h1><div style="display: flex; margin-right: -12px"><button type="button" data-onclick="{{ p.back }}" disabled="{{ p.first }}" aria-label="Day before" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ p.backC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button><button type="button" data-onclick="{{ p.fwd }}" disabled="{{ p.today }}" aria-label="Day after" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ p.fwdC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button></div></div>
+<button type="button" data-onclick="{{ p.log }}" aria-label="Open this day's check-in" style="width: 100%; padding: 0; border: 0; background: transparent; color: #fff; text-align: left; display: flex; justify-content: space-between; margin-top: 8px; line-height: 1"><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ p.bwC }}">{{ p.bw }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">lb</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ p.slC }}">{{ p.sleep }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">asleep</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ p.fvC }}">{{ p.rested }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">rested</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ p.prC }}">{{ p.prot }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">protein</span></span></button>
+<div style="display: flex; justify-content: space-between; margin-top: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700"><span>{{ p.noteL }}</span><span>{{ p.noteR }}</span></div>
+</div>
+<div style="position: absolute; left: 0; right: 0; top: 180px; bottom: calc({{ mz.foot }} + 74px); display: grid; grid-template-columns: 1fr {{ p.side }}; color: {{ p.ink }}">
+<div style="padding: 16px 20px; background: {{ p.c1 }}; overflow: hidden"><h2 style="margin: 0; font-size: {{ p.size }}; line-height: 0.88; font-weight: 900">{{ p.name }}</h2><div style="margin-top: 16px; font-size: 36px; line-height: 1.05; font-weight: 900">{{ p.big }}</div>
+<div style="margin-top: 14px"><sc-for list="{{ p.lines }}" as="l"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 3px solid; font-size: 26px; line-height: 1; font-weight: 800"><span>{{ l.a }}</span><span style="white-space: nowrap">{{ l.b }}</span></div></sc-for></div>
+<sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin-top: 8px; padding: 0 20px; border: 0; background: #000; color: #fff; font-size: 26px; font-weight: 800">Edit workout</button></sc-if></div>
+<div style="background: {{ p.c2 }}"></div>
+</div>
+</div>
+</sc-for>
+<div data-day="0" style="position: absolute; inset: 0; will-change: transform">
+<div style="height: 180px; box-sizing: border-box; padding: 14px 20px 0">
+<div style="height: 46px; display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 36px; line-height: 1; font-weight: 900; white-space: nowrap">{{ now.date }}</h1><div style="display: flex; margin-right: -12px"><button type="button" data-onclick="{{ now.back }}" disabled="{{ now.first }}" aria-label="Day before" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ now.backC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button><button type="button" data-onclick="{{ now.fwd }}" disabled="{{ now.today }}" aria-label="Day after" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ now.fwdC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button></div></div>
+<button type="button" data-onclick="{{ now.log }}" aria-label="Open this day's check-in" style="width: 100%; padding: 0; border: 0; background: transparent; color: #fff; text-align: left; display: flex; justify-content: space-between; margin-top: 8px; line-height: 1"><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ now.bwC }}">{{ now.bw }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">lb</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ now.slC }}">{{ now.sleep }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">asleep</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ now.fvC }}">{{ now.rested }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">rested</span></span><span style="display: block"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ now.prC }}">{{ now.prot }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">protein</span></span></button>
+<div style="display: flex; justify-content: space-between; margin-top: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700"><span>{{ now.noteL }}</span><span>{{ now.noteR }}</span></div>
+</div>
+<div data-a="blocks" style="position: absolute; left: 0; right: 0; top: 183px; height: {{ BH }}; overflow: hidden; background: #000">
+<sc-for list="{{ days }}" as="d">
+<button type="button" data-block="1" data-onclick="{{ d.go }}" aria-label="{{ d.say }}" style="position: absolute; left: 0; top: 0; width: 100%; height: {{ BH }}; padding: 0; border: 0; border-top: 3px solid #000; display: grid; grid-template-columns: 1fr 104px; text-align: left; color: #000; font-weight: 900; line-height: 0.88; will-change: transform"><span style="padding: 11px 0 0 20px; height: 100%; box-sizing: border-box; background: {{ d.c1 }}; font-size: {{ d.fs }}"><span data-bn="1" style="display: inline-block; white-space: pre-line; transform-origin: 0 0">{{ d.n }}</span></span><span style="padding: 11px 18px 0 0; height: 100%; box-sizing: border-box; text-align: right; background: {{ d.c2 }}; font-size: {{ d.ds }}">{{ d.rest }}</span></button>
+</sc-for>
+</div>
+<div style="position: absolute; left: 0; right: 0; top: calc({{ BH }} + 186px); display: grid; grid-template-columns: auto auto auto 1fr; gap: 3px; font-size: 26px; font-weight: 800">
+<button type="button" data-start="4" data-onclick="{{ goPush }}" style="height: 56px; padding: 0 20px; border: 0; background: #333; color: #fff">Push</button>
+<button type="button" data-start="5" data-onclick="{{ goPull }}" style="height: 56px; padding: 0 20px; border: 0; background: #333; color: #fff">Pull</button>
+<button type="button" data-onclick="{{ other }}" aria-pressed="{{ otherOn }}" style="height: 56px; padding: 0 18px; border: 0; background: {{ otherBg }}; color: {{ otherFg }}">{{ otherT }}</button>
+<button type="button" data-onclick="{{ cant }}" aria-pressed="{{ cantOn }}" style="height: 56px; padding: 0; border: 0; background: {{ cantBg }}; color: {{ cantFg }}; white-space: nowrap">{{ cantText }}</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Check-in: nothing counts as logged until it's touched, so guesses show in grey -->
+<section data-a="p1" aria-label="Check-in" style="position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #000; visibility: hidden">
+<div style="position: relative; height: 218px; background: #fff; color: #000">
+<div style="position: absolute; left: 20px; right: 8px; top: 8px; height: 44px; display: flex; align-items: center; justify-content: space-between; opacity: {{ asideB }}; transition: opacity .16s; pointer-events: {{ asideOn }}"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">{{ bwT }}</h2><div style="display: flex"><button type="button" data-onclick="{{ cBack }}" disabled="{{ cFirst }}" aria-label="Day before" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #000"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button><button type="button" data-onclick="{{ cFwd }}" disabled="{{ cToday }}" aria-label="Day after" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ cFwdC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button></div></div>
+<div data-drag="1" data-onpointerdown="{{ num.bw }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ tapNum }}" style="position: absolute; left: 0; right: 0; top: 50px; height: 112px; touch-action: none; cursor: ns-resize">
+<div aria-hidden="true" style="display: flex; justify-content: center; font-size: 128px; line-height: 112px; font-weight: 900; color: {{ bwC }}; opacity: {{ bwOp }}"><sc-for list="{{ bwA }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 112px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="width: .2em; text-align: center">.</span><sc-for list="{{ bwB }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 112px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<sc-if value="{{ onBw }}"><div data-a="rollB" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 112px; font-size: 128px; line-height: 112px; letter-spacing: -0.02em;"></div></sc-if>
+<input id="bw" aria-label="Body weight in pounds" inputmode="decimal" autocomplete="off" value="{{ bwVal }}" data-onchange="{{ bwType }}" data-onfocus="{{ bwFocus }}" data-onblur="{{ bwBlur }}" data-onkeydown="{{ bwKeys }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: 112px; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: 128px; line-height: 112px; font-weight: 900; letter-spacing: -0.02em; color: {{ bwInk }}; caret-color: #000">
+</div>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 8px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; opacity: {{ asideB }}; transition: opacity .16s; pointer-events: {{ asideOn }}"><sc-if value="{{ bwSame }}"><button type="button" data-onclick="{{ bwLog }}" style="height: 44px; padding: 0 16px; border: 0; background: #000; color: #fff; font-size: 20px; font-weight: 800; white-space: nowrap">{{ bwSay }}</button></sc-if><span>{{ bwNote }}</span></div>
+</div>
+<div style="padding: 12px 20px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 46px"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">{{ slT }}</h2><div aria-hidden="true" style="display: flex; font-size: 50px; line-height: 46px; font-weight: 900; color: {{ slC }}"><sc-for list="{{ slH }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 46px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="width: .22em; text-align: center">:</span><sc-for list="{{ slM }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 46px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div></div>
+<div data-a="sleep" data-onpointerdown="{{ g.sleep.down }}" data-onpointermove="{{ g.sleep.move }}" data-onpointerup="{{ g.sleep.up }}" data-onpointercancel="{{ g.sleep.cancel }}" style="position: relative; height: 54px; margin-top: 6px; touch-action: pan-y; overflow: hidden; background: #262626">
+<sc-for list="{{ ticks }}" as="t"><span aria-hidden="true" style="position: absolute; left: {{ t.x }}; top: 0; bottom: 0; width: 2px; background: #4A4A4A"></span></sc-for>
+<div style="position: absolute; top: 0; bottom: 0; left: {{ slX }}; width: {{ slW }}; background: {{ slBar }}"><span aria-hidden="true" style="position: absolute; left: 9px; top: 15px; width: 4px; height: 24px; background: #000; transform: {{ gripL }}; transition: transform .16s"></span><span aria-hidden="true" style="position: absolute; right: 9px; top: 15px; width: 4px; height: 24px; background: #000; transform: {{ gripR }}; transition: transform .16s"></span></div>
+</div>
+<div style="display: flex; justify-content: space-between; height: 44px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">
+<label style="display: flex; align-items: center; gap: 6px">Asleep <input id="bed" type="time" value="{{ bedV }}" data-onchange="{{ bedSet }}" style="height: 44px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 18px; font-weight: 700"></label>
+<label style="display: flex; align-items: center; gap: 6px">Awake <input id="wake" type="time" value="{{ wakeV }}" data-onchange="{{ wakeSet }}" style="height: 44px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 18px; font-weight: 700"></label>
+</div>
+<sc-if value="{{ staged }}"><div style="display: flex; justify-content: space-between; height: 26px; margin-top: -6px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 22px; font-weight: 700"><sc-for list="{{ stages }}" as="k"><span style="color: {{ k.c }}">{{ k.n }} {{ k.v }}</span></sc-for></div></sc-if>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Rested</h2>
+<div data-a="five" data-onpointerdown="{{ g.five.down }}" data-onpointermove="{{ g.five.move }}" data-onpointerup="{{ g.five.up }}" data-onpointercancel="{{ g.five.cancel }}" style="position: relative; width: 250px; height: 50px; touch-action: pan-y; display: grid; grid-template-columns: repeat(5, 1fr); background: #262626; font-size: 28px; font-weight: 900">
+<sc-for list="{{ fives }}" as="f"><button type="button" data-onclick="{{ f.pick }}" aria-pressed="{{ f.on }}" aria-label="{{ f.say }}" style="padding: 0; border: 0; border-left: {{ f.line }}; background: transparent; color: #fff">{{ f.n }}</button></sc-for>
+<div data-a="fill" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: #FFE500; color: #000; display: grid; grid-template-columns: repeat(5, 50px); text-align: center; line-height: 50px"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+</div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Protein</h2><div style="display: flex; align-items: center; gap: 8px"><span data-a="prot" aria-hidden="true" style="display: flex; height: 40px; font-size: 44px; line-height: 40px; font-weight: 900"><sc-for list="{{ prR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 40px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></span><div data-drag="1" data-onpointerdown="{{ num.goal }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" style="position: relative; height: 44px; touch-action: none; cursor: ns-resize; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 48px; font-weight: 700"><span style="text-decoration: underline; text-underline-offset: 4px; opacity: {{ goalOp }}">{{ goalT }}</span><sc-if value="{{ onGoal }}"><div data-a="rollP" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 44px; font-size: 18px; line-height: 48px; font-weight: 700;"></div></sc-if></div></div></div>
+<div style="height: 12px; background: #262626; overflow: hidden"><div data-a="pbar" style="height: 100%; background: #FFE500; transform: scaleX(0); transform-origin: 0 50%"></div></div>
+<div style="display: flex; justify-content: space-between; margin-top: 12px; line-height: 1">
+<div><div aria-hidden="true" style="display: flex; height: 34px; font-size: 38px; line-height: 34px; font-weight: 900"><sc-for list="{{ calK }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 34px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="overflow: hidden; width: {{ calC }}; transition: width .28s">,</span><sc-for list="{{ calR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 34px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div><div style="margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">calories</div></div>
+<div><div aria-hidden="true" style="display: flex; height: 34px; font-size: 38px; line-height: 34px; font-weight: 900"><sc-for list="{{ kR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 34px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="padding-left: .12em">g</span></div><div style="margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">carbs</div></div>
+<div><div aria-hidden="true" style="display: flex; height: 34px; font-size: 38px; line-height: 34px; font-weight: 900"><sc-for list="{{ uR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 34px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="padding-left: .12em">g</span></div><div style="margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">unsaturated fat</div></div>
+<div><div aria-hidden="true" style="display: flex; height: 34px; font-size: 38px; line-height: 34px; font-weight: 900"><sc-for list="{{ sR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 34px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="padding-left: .12em">g</span></div><div style="margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">saturated fat</div></div>
+</div>
+<div style="display: grid; grid-template-columns: auto 1fr auto; margin: 12px 0 0"><button type="button" data-a="camBtn" data-onclick="{{ camOpen }}" aria-label="Scan a barcode or photograph food" style="width: 58px; height: 50px; margin-right: 3px; padding: 0; border: 0; background: #333; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="32" height="26" viewBox="0 0 32 26" aria-hidden="true"><path d="M0 5h8l3-5h10l3 5h8v21H0z" fill="currentColor"></path><circle cx="16" cy="15" r="5.6" fill="none" stroke="#333" stroke-width="3.4"></circle></svg></button><input id="food" aria-label="What you ate" placeholder="Type what you ate" autocomplete="off" enterkeyhint="done" value="{{ food }}" data-onchange="{{ foodSet }}" data-onkeydown="{{ foodKey }}" style="min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; border: 0; background: #fff; color: #000; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 700"><button type="button" data-onclick="{{ foodAdd }}" disabled="{{ foodOff }}" style="height: 50px; padding: 0 18px; border: 0; background: #FFE500; color: #000; font-size: 26px; font-weight: 900">{{ foodBtn }}</button></div>
+<sc-if value="{{ gap }}"><button type="button" data-onclick="{{ gapGo }}" style="display: block; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: #FFE500; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ gapT }}</button></sc-if>
+</div>
+<div data-a="meals" data-onpointerdown="{{ g.meal.down }}" data-onpointermove="{{ g.meal.move }}" data-onpointerup="{{ g.meal.up }}" data-onpointercancel="{{ g.meal.cancel }}" style="position: relative; margin-top: 10px; padding-bottom: calc({{ under }} + 110px); touch-action: pan-y">
+<div data-a="mUnder" aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 51px; visibility: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; color: #000; font-size: 30px; font-weight: 900; line-height: 1"><span data-a="mL" style="transform-origin: 0 50%; transition: transform .12s">Add</span><span data-a="mR" style="transform-origin: 100% 50%; transition: transform .12s">{{ mRt }}</span></div>
+<sc-for list="{{ meals }}" as="m">
+<div data-meal="{{ m.id }}" key="{{ m.id }}" style="position: relative; z-index: {{ m.z }}; height: 52px; box-sizing: border-box; border-top: 1px solid #3A3A3A; display: grid; grid-template-columns: 1fr 76px; align-items: center">
+<button type="button" data-onclick="{{ m.open }}" aria-label="{{ m.say }}" style="min-width: 0; height: 51px; padding: 0 0 0 20px; border: 0; background: transparent; color: #fff; text-align: left; line-height: 1"><span style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 27px; font-weight: 800">{{ m.n }}</span><span style="display: block; margin-top: 1px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 500; color: #C4C4C4">{{ m.info }}</span></button>
+<div data-drag="1" data-onpointerdown="{{ m.grab }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ m.chip }}" style="position: relative; width: 56px; height: 40px; touch-action: none"><div data-chip="1" style="position: absolute; left: 0; right: 0; top: {{ m.top }}; height: {{ m.h }}; transition: top .16s, height .16s; background: {{ m.bg }}; box-shadow: {{ m.ring }}"></div><button type="button" aria-label="{{ m.chipSay }}" style="position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; color: {{ m.fg }}; font-size: {{ m.tz }}; font-weight: 900; line-height: 40px; opacity: {{ m.op }}">{{ m.t }}</button><sc-if value="{{ m.roll }}"><div data-a="rollQ" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 40px; font-size: 30px; line-height: 40px; color: #000;"></div></sc-if></div>
+</div>
+</sc-for>
+</div>
+<div data-a="fly" aria-hidden="true" style="position: absolute; left: 0; top: 0; visibility: hidden; padding: 0 8px; background: #FFE500; color: #000; font-size: 34px; font-weight: 900; line-height: 40px; white-space: nowrap; pointer-events: none">{{ flyText }}</div>
+</section>
+
+<!-- Trends -->
+<section data-a="p2" aria-label="Trends" style="position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #000; visibility: hidden">
+<sc-if value="{{ noLift }}"><div style="box-sizing: border-box; min-height: 300px; padding: 26px 20px; background: #FFE500; color: #000"><h2 style="margin: 0; font-size: 84px; line-height: 0.88; font-weight: 900">Your lines start soon</h2><p style="margin: 18px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800">{{ firstT }}</p></div></sc-if>
+<sc-if value="{{ hasLift }}">
+<div style="position: relative; height: 352px; overflow: hidden; background: {{ tc }}; transition: background-color 0s linear .3s; color: #000">
+<div data-a="tWave" aria-hidden="true" style="position: absolute; inset: 0; background: {{ tc }}; clip-path: inset(0 100% 0 0)"></div>
+<div data-a="tHead" data-onpointerdown="{{ g.lift.down }}" data-onpointermove="{{ g.lift.move }}" data-onpointerup="{{ g.lift.up }}" data-onpointercancel="{{ g.lift.cancel }}" style="position: relative; height: 168px; touch-action: pan-y">
+<div aria-hidden="true" style="position: absolute; left: 20px; top: 12px; display: flex; gap: 5px"><sc-for list="{{ pips }}" as="k"><span style="height: 6px; width: {{ k.w }}; background: #000; opacity: {{ k.o }}; transition: width .24s"></span></sc-for></div>
+<div data-a="tNum" aria-hidden="true" style="position: absolute; left: 14px; top: 26px; height: 136px; display: flex; font-size: 160px; line-height: 136px; font-weight: 900"><span style="display: block; overflow: hidden; width: {{ plusW }}; transition: width .2s">{{ plus }}</span><sc-for list="{{ tReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 136px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<div style="position: absolute; left: {{ capX }}; right: 8px; top: 54px; transition: left .24s cubic-bezier(.3,.9,.3,1)">
+<button type="button" data-a="tCap" data-onclick="{{ nextLift }}" aria-label="{{ capSay }}" style="display: block; height: 52px; padding: 0; border: 0; background: transparent; color: #000; text-align: left; font-size: 30px; line-height: 26px; font-weight: 900; white-space: nowrap; opacity: {{ asideG }}; transition: opacity .16s">{{ cap1 }}<br>{{ cap2 }}</button>
+<div data-drag="1" data-onpointerdown="{{ num.rng }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ nextRng }}" style="position: relative; width: 120px; height: 44px; touch-action: none; cursor: ns-resize"><button type="button" aria-label="{{ rngSay }}" style="height: 40px; padding: 0; border: 0; background: transparent; color: #000; font-size: 30px; line-height: 40px; font-weight: 900; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; white-space: nowrap; opacity: {{ rngOp }}">{{ rngText }}</button><sc-if value="{{ onRng }}"><div data-a="rollG" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; width: 100px; top: 0; height: 40px; font-size: 30px; line-height: 40px;"></div></sc-if></div>
+</div>
+</div>
+<div data-a="chart" data-onpointerdown="{{ g.chart.down }}" data-onpointermove="{{ g.chart.move }}" data-onpointerup="{{ g.chart.up }}" data-onpointercancel="{{ g.chart.cancel }}" style="position: relative; height: 184px; padding: 0 20px; touch-action: pan-y; cursor: ew-resize">
+<svg width="{{ chartW }}" height="150" viewBox="{{ chartBox }}" role="img" aria-label="{{ chartSay }}" style="display: block; overflow: visible"><path data-a="tPath" pathLength="1" d="M0 0" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+<div aria-hidden="true" style="opacity: {{ endOp }}; transition: opacity .12s; font-size: 32px; line-height: 1; font-weight: 900"><span data-a="tA" style="position: absolute; left: 20px; top: 0">{{ vA }}</span><span data-a="tB" style="position: absolute; right: 20px; top: 0">{{ vB }}</span></div>
+<div data-a="tDot" aria-hidden="true" style="position: absolute; left: 0; top: 0; opacity: {{ dotOp }}; pointer-events: none"><span style="position: absolute; left: -1.5px; top: -6px; width: 3px; height: 156px; background: #000"></span><span data-a="tBall" style="position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; box-sizing: border-box; border: 7px solid #000; border-radius: 15px; background: #fff"></span></div>
+<div style="display: flex; justify-content: space-between; margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700"><span>{{ dA }}</span><span>{{ dM }}</span><span>{{ dB }}</span></div>
+</div>
+</div>
+</sc-if>
+<div style="padding: 18px 20px 16px; background: #fff; color: #000">
+<h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Body weight</h2>
+<sc-if value="{{ hasW }}"><div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; line-height: 1"><span style="font-size: 96px; line-height: 0.84; font-weight: 900">{{ wBig }}</span><span style="font-size: 28px; font-weight: 900">{{ wCap }}</span></div>
+<svg data-onpointerdown="{{ g.wt.down }}" data-onpointermove="{{ g.wt.move }}" data-onpointerup="{{ g.wt.up }}" data-onpointercancel="{{ g.wt.cancel }}" width="{{ chartW }}" height="104" viewBox="{{ wBox }}" role="img" aria-label="7-day average weight over the last 8 weeks" style="display: block; margin-top: 14px; overflow: visible; touch-action: pan-y; cursor: ew-resize"><rect width="100%" height="104" fill="#fff"></rect><path d="{{ wDots }}" stroke="#B0B0B0" stroke-width="7" stroke-linecap="round"></path><path data-a="wPath" pathLength="1" d="{{ wPath }}" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"></path><path d="{{ wLine }}" stroke="#000" stroke-width="3"></path><path d="{{ wBall }}" stroke="#000" stroke-width="28" stroke-linecap="round"></path><path d="{{ wBall }}" stroke="#fff" stroke-width="14" stroke-linecap="round"></path></svg></sc-if>
+<p style="margin: 10px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.3; font-weight: 500">{{ wNote }}</p>
+</div>
+<div style="padding: 20px 20px 0; line-height: 1">
+<h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Calories you burn</h2>
+<sc-if value="{{ hasB }}"><div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 8px"><span style="font-size: 96px; line-height: 0.84; font-weight: 900">{{ burnT }}</span><span style="font-size: 28px; font-weight: 900">a day</span></div><p style="margin: 14px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ burnN }}</p></sc-if>
+<sc-if value="{{ noB }}"><div style="height: 32px; background: #262626; margin-top: 12px"><div data-bar="1" style="width: {{ burnW }}; height: 32px; background: #FFE500; transform-origin: 0 50%"></div></div><p style="margin: 8px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ burnG }}</p></sc-if>
+</div>
+<sc-if value="{{ avgOn }}"><div style="padding: 28px 20px 0; line-height: 1"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Your average day</h2>
+<div aria-hidden="true" style="display: flex; height: 44px; margin-top: 12px"><sc-for list="{{ avg }}" as="b"><span data-bar="1" style="flex: none; width: {{ b.w }}; background: {{ b.c }}; transform-origin: 0 50%"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; margin-top: 10px"><sc-for list="{{ avg }}" as="b"><div><div style="font-size: 38px; font-weight: 900; color: {{ b.c }}">{{ b.v }}</div><div style="margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; color: #C4C4C4">{{ b.n }}</div></div></sc-for></div>
+<p style="margin: 10px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ avgT }}</p></div></sc-if>
+<sc-if value="{{ nightOn }}"><div style="padding: 28px 20px 0; line-height: 1"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Your average night</h2>
+<div aria-hidden="true" style="display: flex; height: 44px; margin-top: 12px"><sc-for list="{{ night }}" as="b"><span data-bar="1" style="flex: none; width: {{ b.w }}; background: {{ b.c }}; transform-origin: 0 50%"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; margin-top: 10px"><sc-for list="{{ night }}" as="b"><div><div style="font-size: 38px; font-weight: 900; color: {{ b.c }}">{{ b.v }}</div><div style="margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; color: #C4C4C4">{{ b.n }}</div></div></sc-for></div>
+<p style="margin: 10px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ nightT }}</p></div></sc-if>
+<div style="padding: 28px 20px 0; line-height: 1">
+<sc-if value="{{ wait }}"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">What makes a good day</h2><div style="height: 32px; background: #262626; margin-top: 12px"><div data-bar="1" style="width: {{ waitW }}; height: 32px; background: #FFE500; transform-origin: 0 50%"></div></div><p style="margin: 8px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ waitN }}</p></sc-if>
+<sc-if value="{{ ready }}"><h2 style="margin: 0 0 4px; font-size: 34px; line-height: 1; font-weight: 900">{{ linkT }}</h2>
+<sc-for list="{{ bars }}" as="b"><div style="display: grid; grid-template-columns: 96px 1fr 68px; align-items: center; height: 40px; font-size: 32px; font-weight: 800"><span>{{ b.n }}</span><span data-bar="1" style="width: {{ b.w }}; height: 32px; background: {{ b.c }}; transform-origin: 0 50%"></span><span style="text-align: right; font-weight: 900">{{ b.v }}</span></div></sc-for>
+<p style="margin: 6px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ linkN }}</p></sc-if>
+<sc-if value="{{ plotOn }}"><div role="img" aria-label="Each dot is a workout; higher means stronger than your trend" style="position: relative; height: 126px; margin-top: 12px"><span style="position: absolute; left: 0; right: 0; top: 62px; height: 2px; background: #6A6A6A"></span><svg width="{{ chartW }}" height="126" viewBox="{{ plotBox }}" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path data-a="fit" d="{{ fit }}" stroke="#FFE500" stroke-width="5" pathLength="1"></path></svg><sc-for list="{{ dots }}" as="d"><span data-dot="1" style="position: absolute; left: {{ d.x }}; top: {{ d.y }}; width: 10px; height: 10px; border-radius: 5px; background: #fff"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; color: #C4C4C4"><span>{{ plotLo }}</span><span>Higher is stronger</span><span>{{ plotHi }}</span></div></sc-if>
+</div>
+<div style="padding: 28px 20px calc({{ under }} + 110px); line-height: 1"><h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Your data</h2><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 12px"><button type="button" data-onclick="{{ saveLifts }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Export lifts</button><button type="button" data-onclick="{{ saveDays }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Export check-ins</button></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 3px"><button type="button" data-onclick="{{ watchOpen }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Apple Watch sleep</button><button type="button" data-onclick="{{ setOpen }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Claude</button></div><p role="status" style="margin: 8px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ said }}</p></div>
+</section>
+
+<nav data-a="tabs" aria-label="Sections" data-onpointerdown="{{ g.tabs.down }}" data-onpointermove="{{ g.tabs.move }}" data-onpointerup="{{ g.tabs.up }}" data-onpointercancel="{{ g.tabs.cancel }}" style="position: absolute; left: {{ barLeft }}; bottom: {{ mz.foot }}; width: 304px; height: 60px; box-sizing: border-box; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 6px #000; touch-action: none; will-change: transform">
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, 98px); height: 50px; font-size: 25px; font-weight: 800"><button type="button" data-onclick="{{ tab0 }}" aria-current="{{ on0 }}" style="padding: 0; border: 0; background: transparent; color: #000">Lift</button><button type="button" data-onclick="{{ tab1 }}" aria-current="{{ on1 }}" style="padding: 0; border: 0; background: transparent; color: #000">Check-in</button><button type="button" data-onclick="{{ tab2 }}" aria-current="{{ on2 }}" style="padding: 0; border: 0; background: transparent; color: #000">Trends</button>
+<div data-a="pill" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 98px; height: 50px; border-radius: 25px; overflow: hidden; background: #000; pointer-events: none; will-change: transform"><div data-a="pillIn" style="display: flex; width: 294px; color: #fff; line-height: 50px; will-change: transform"><span style="width: 98px; text-align: center">Lift</span><span style="width: 98px; text-align: center">Check-in</span><span style="width: 98px; text-align: center">Trends</span></div></div>
+</div></nav>
+
+<!-- A workout -->
+<sc-if value="{{ inWork }}">
+<div data-a="work" style="position: absolute; inset: 0; display: flex; overflow: hidden; background: #000">
+
+<div data-a="page" data-ontouchstart="{{ touchStart }}" data-ontouchmove="{{ touchMove }}" data-ontouchend="{{ touchEnd }}" style="position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y">
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ mz.P }}; overflow: hidden; background: {{ dim }}; transition: background-color 0s linear .28s">
+<div style="position: absolute; inset: 0; background: {{ c }}; transform: {{ level }}; transition: {{ levelT }}, background-color 0s linear .28s"></div>
+<div data-a="buzz" style="position: absolute; inset: 0; background: #000; opacity: 0"></div>
+</div>
+<div data-a="wave" aria-hidden="true" style="position: absolute; inset: 0; background: {{ c }}; clip-path: inset(100% 0 0 0)"></div>
+
+<div data-a="content" style="position: relative; height: 100%; display: flex; flex-direction: column">
+<div style="flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 16px 8px 20px">
+<div style="min-width: 0; overflow: hidden"><h1 data-a="name" style="margin: 0; font-size: {{ nameSize }}; line-height: 54px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap">{{ name }}</h1></div>
+<button type="button" data-a="finish" data-onclick="{{ finish }}" style="flex: none; height: 44px; padding: 0; border: 0; background: transparent; color: #fff; display: flex; align-items: center; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ finishT }}</button>
+</div>
+<div style="flex: none; height: 28px; display: grid; grid-template-columns: 54px 104px 1fr 48px; align-items: center; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4; border-bottom: 2px solid #4A4A4A"><span style="padding-left: 20px">Set</span><span>Last time</span><span>Today</span><span>Left</span></div>
+<div data-a="list" data-onpointerdown="{{ g.row.down }}" data-onpointermove="{{ g.row.move }}" data-onpointerup="{{ g.row.up }}" data-onpointercancel="{{ g.row.cancel }}" style="touch-action: pan-y; position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto">
+<div aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 46px; transform: {{ bar }}; transition: transform .26s cubic-bezier(.3,1.35,.5,1) {{ lag }}"><div data-a="bar" style="height: 100%; background: {{ c }}; transform-origin: 0 50%"></div></div>
+<div data-a="under" aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 45px; visibility: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; box-sizing: border-box; color: #000; font-size: 30px; font-weight: 900; line-height: 1"><span data-a="underL">+ Drop</span><span data-a="underR">Delete</span></div>
+<sc-for list="{{ rows }}" as="row">
+<button type="button" data-row="1" data-swipe="{{ row.swipe }}" data-onclick="{{ row.pick }}" disabled="{{ row.off }}" aria-label="{{ row.say }}" style="position: relative; width: 100%; height: 46px; box-sizing: border-box; display: grid; grid-template-columns: 54px 104px 1fr 48px; align-items: center; padding: 0; border: 0; border-bottom: 1px solid #3A3A3A; background: transparent; color: {{ row.fg }}; transition: color .1s linear {{ lag }}; text-align: left; font-size: 29px; font-weight: 600; line-height: 1; transform-origin: 50% 0">
+<span style="padding-left: 20px; font-weight: 800">{{ row.no }}</span><span style="color: {{ row.dim }}; transition: color .1s linear {{ lag }}">{{ row.last }}</span><span style="display: flex; align-items: center; gap: 9px"><span data-cell="1" style="flex: none; font-size: 32px; font-weight: 900; transform-origin: 0 50%">{{ row.today }}</span><sc-if value="{{ row.tag }}"><span data-stamp="1" style="flex: none; padding: 1px 5px 0; background: {{ c }}; color: #000; font-size: 20px; font-weight: 900; line-height: 22px; white-space: nowrap; transform: rotate(-5deg)">{{ row.tag }}</span></sc-if></span><span style="padding-left: 6px">{{ row.left }}</span>
+</button>
+</sc-for>
+</div>
+
+<div data-a="panel" data-onpointerdown="{{ g.rest.down }}" data-onpointermove="{{ g.rest.move }}" data-onpointerup="{{ g.rest.up }}" data-onpointercancel="{{ g.rest.cancel }}" style="position: relative; touch-action: pan-x; flex: none; height: {{ mz.P }}; box-sizing: border-box; padding: 8px 16px {{ mz.pad }} 20px; color: #000">
+<div style="height: 52px; display: grid; grid-template-columns: 1fr auto; align-items: center">
+<div data-a="tune" style="height: 52px; display: flex; align-items: center; opacity: {{ asideW }}; transition: opacity .16s">
+<sc-if value="{{ plain }}">
+<div style="width: 106px; overflow: hidden"><div data-a="title" style="font-size: 36px; font-weight: 900; line-height: 44px; white-space: nowrap">{{ entryTitle }}</div></div>
+<sc-if value="{{ canWarm }}"><button type="button" data-key="1" data-onclick="{{ toggleWarm }}" aria-pressed="{{ warm }}" style="height: 44px; padding: 0 10px; border: 0; background: {{ warmBg }}; color: {{ warmFg }}; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Warm-up</button></sc-if>
+</sc-if>
+<sc-if value="{{ tune }}">
+<div style="display: flex; gap: 3px; font-size: 24px; font-weight: 800; line-height: 1; color: {{ c }}">
+<button type="button" data-key="1" data-onclick="{{ less }}" aria-label="30 seconds less rest" style="width: 62px; height: 44px; padding: 0; border: 0; background: #000">&minus;30</button>
+<button type="button" data-key="1" data-onclick="{{ more }}" aria-label="30 seconds more rest" style="width: 62px; height: 44px; padding: 0; border: 0; background: #000">+30</button>
+<button type="button" data-key="1" data-onclick="{{ skip }}" style="width: 62px; height: 44px; padding: 0; border: 0; background: #000">{{ skipLabel }}</button>
+</div>
+</sc-if>
+</div>
+<button type="button" data-clock="1" data-onclick="{{ toggleTune }}" aria-expanded="{{ tune }}" aria-label="{{ restSay }}" style="height: 48px; display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #000; opacity: {{ asideR }}; transition: opacity .16s"><sc-if value="{{ over }}"><span style="display: block; height: 48px; overflow: hidden"><span data-a="go" style="display: block; font-size: 46px; font-weight: 900; line-height: 48px">Go</span></span></sc-if><sc-if value="{{ ticking }}"><span style="font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Rest</span><span data-a="clock" aria-hidden="true" style="display: flex; font-size: 38px; font-weight: 900; line-height: 44px"><sc-for list="{{ clockM }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 44px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="width: 9px; text-align: center">:</span><sc-for list="{{ clockS }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 44px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></span></sc-if></button>
+</div>
+
+<div style="position: relative">
+<sc-if value="{{ rollOn }}">
+<div data-a="roll" aria-hidden="true" style="position: absolute; z-index: 1; left: {{ rollX }}; top: 0; width: {{ rollW }}; height: {{ mz.num }}; pointer-events: none; font-size: {{ rollSize }}; font-weight: 900; line-height: {{ mz.num }}; letter-spacing: -0.02em; font-kerning: none; text-align: center">
+
+</div>
+</sc-if>
+<sc-if value="{{ rdOn }}"><div aria-hidden="true" style="position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc({{ mz.num }} + {{ mz.step }}); text-align: center; font-size: {{ mz.fs }}; font-weight: 900; line-height: {{ mz.fs }}; letter-spacing: -0.02em; pointer-events: none">{{ rdText }}<div style="font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 700; line-height: 24px; letter-spacing: 0">{{ rdLabel }}</div></div></sc-if>
+<div data-a="nums" style="opacity: {{ rdHide }}; display: grid; grid-template-columns: {{ numCols }}; gap: 0 {{ numGap }}; overflow: hidden">
+<div data-drag="1" data-onpointerdown="{{ grabW }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ typeWtap }}" style="position: relative; height: {{ mz.num }}; overflow: hidden; touch-action: none; cursor: ns-resize">
+<div data-a="numW" aria-hidden="true" style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ bigSize }}; transition: font-size .24s cubic-bezier(.3,1.2,.5,1); line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; opacity: {{ wOp }}"><sc-for list="{{ wReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<input id="d-weight" aria-label="Weight in pounds" inputmode="decimal" value="{{ wIn }}" data-onblur="{{ typed }}" data-onchange="{{ typeW }}" data-onfocus="{{ grab }}" data-onkeydown="{{ keysW }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: {{ mz.num }}; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: {{ wSize }}; line-height: {{ mz.num }}; font-weight: 900; letter-spacing: -0.02em; color: {{ wInk }}; caret-color: #000">
+</div>
+<div data-drag="1" data-onpointerdown="{{ grabR }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ typeRtap }}" style="position: relative; height: {{ mz.num }}; overflow: hidden; touch-action: none; cursor: ns-resize">
+<div data-a="numR" aria-hidden="true" style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ bigSize }}; transition: font-size .24s cubic-bezier(.3,1.2,.5,1); line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; opacity: {{ rOp }}"><sc-for list="{{ rReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<input id="d-reps" aria-label="Reps" inputmode="numeric" value="{{ rIn }}" data-onblur="{{ typed }}" data-onchange="{{ typeR }}" data-onfocus="{{ grab }}" data-onkeydown="{{ keysR }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: {{ mz.num }}; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: {{ mz.fs }}; line-height: {{ mz.num }}; font-weight: 900; color: transparent; caret-color: #000">
+</div>
+<div style="overflow: hidden; display: {{ wOff }}; grid-template-columns: 1fr 1fr; gap: 3px; opacity: {{ asideW }}; transition: opacity .16s">
+<button type="button" data-key="1" data-onpointerdown="{{ wDn.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wDn.click }}" aria-label="5 pounds less" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">&minus;5</button>
+<button type="button" data-key="1" data-onpointerdown="{{ wPl.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wPl.click }}" aria-label="5 pounds more" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">+5</button>
+</div>
+<div style="grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; opacity: {{ asideR }}; transition: opacity .16s">
+<button type="button" data-key="1" data-onpointerdown="{{ rDn.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ rDn.click }}" aria-label="{{ rLess }}" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">{{ rMinus }}</button>
+<button type="button" data-key="1" data-onpointerdown="{{ rPl.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ rPl.click }}" aria-label="{{ rMore }}" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">{{ rPlus }}</button>
+</div>
+</div>
+</div>
+
+<div style="height: 52px; margin-top: {{ mz.gap }}; display: flex; align-items: center; justify-content: space-between">
+<sc-if value="{{ isSet }}">
+<span style="font-size: 26px; font-weight: 800; white-space: nowrap">Reps left</span>
+<div data-seg="1" data-a="seg" data-onpointerdown="{{ g.seg.down }}" data-onpointermove="{{ g.seg.move }}" data-onpointerup="{{ g.seg.up }}" data-onpointercancel="{{ g.seg.cancel }}" style="touch-action: none; position: relative; display: flex; gap: 5px">
+<sc-for list="{{ lefts }}" as="x">
+<button type="button" data-onclick="{{ x.pick }}" aria-pressed="{{ x.on }}" aria-label="{{ x.say }}" style="width: 48px; height: 48px; box-sizing: border-box; padding: 0; border: 4px solid #000; border-radius: 24px; background: transparent; color: #000; font-size: 26px; font-weight: 900; line-height: 1">{{ x.n }}</button>
+</sc-for>
+<div data-a="disc" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #000; pointer-events: none; transform: scale(0)"><div data-a="discIn" style="display: flex; gap: 5px; width: 220px; color: {{ c }}; font-size: 26px; font-weight: 900; line-height: 48px"><span style="flex: none; width: 48px; text-align: center">0</span><span style="flex: none; width: 48px; text-align: center">1</span><span style="flex: none; width: 48px; text-align: center">2</span><span style="flex: none; width: 48px; text-align: center">3+</span></div></div>
+</div>
+</sc-if>
+<sc-if value="{{ isTime }}"><span style="font-size: 28px; font-weight: 800">Seconds held</span></sc-if>
+<sc-if value="{{ isDrop }}">
+<span data-a="from" style="font-size: 28px; font-weight: 800">{{ dropFrom }}</span>
+</sc-if>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 96px; gap: 8px; margin-top: {{ mz.gap }}">
+<button type="button" data-key="1" data-a="log" data-onclick="{{ commit }}" style="height: {{ mz.log }}; padding: 0; border: 0; overflow: hidden; background: #000; color: {{ c }}; font-size: 40px; font-weight: 900; line-height: 1"><span style="display: block; height: 48px; overflow: hidden"><span data-a="logText" style="display: block; line-height: 48px">{{ logLabel }}</span></span></button>
+<button type="button" data-key="1" data-onclick="{{ second }}" disabled="{{ secondOff }}" style="height: {{ mz.log }}; box-sizing: border-box; padding: 0; border: 4px solid #000; background: transparent; color: #000; font-size: 30px; font-weight: 800; line-height: 1; opacity: {{ secondDim }}">{{ secondLabel }}</button>
+</div>
+</div>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: #000; opacity: {{ veil }}; transition: opacity .16s; pointer-events: none"></div>
+</div>
+
+<nav data-a="rail" aria-label="Exercises" data-onpointerdown="{{ railDown }}" data-onpointermove="{{ railMove }}" data-onpointerup="{{ railUp }}" data-onpointercancel="{{ railCancel }}" style="touch-action: none; position: relative; flex: none; width: 48px; background: #000">
+<sc-for list="{{ tabs }}" as="t">
+<button type="button" data-tab="1" data-onclick="{{ t.pick }}" aria-current="{{ t.on }}" style="position: absolute; left: 3px; top: 0; width: 45px; height: 100px; padding: 0; border: 0; background: #2A2A2A; color: {{ t.fg }}; font-size: {{ tabFs }}; font-weight: 800; line-height: 45px; writing-mode: vertical-rl; text-align: center; white-space: nowrap; will-change: transform">{{ t.label }}</button>
+</sc-for>
+<div data-a="cur" aria-hidden="true" style="position: absolute; left: 3px; top: 0; width: 360px; height: 100px; box-shadow: 0 -3px 0 #000, 0 3px 0 #000; background: {{ curC }}; transition: background-color .06s linear; color: #000; pointer-events: none; will-change: transform">
+<div data-a="curTab" style="position: absolute; left: 0; top: 0; width: 45px; height: 100%; overflow: hidden; font-size: {{ tabFs }}; font-weight: 800; line-height: 45px; writing-mode: vertical-rl; text-align: center; white-space: nowrap">{{ curTab }}</div>
+<div data-a="curBig" style="position: absolute; left: 20px; top: 0; height: 100%; display: flex; align-items: center; overflow: hidden; opacity: 0; white-space: nowrap; line-height: 1"><div data-a="flagText"><div data-a="curName" style="width: max-content; font-size: 42px; font-weight: 900">{{ flagName }}</div><div style="margin-top: 4px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">{{ flagLine }}</div></div></div>
+</div>
+<button type="button" data-key="1" data-onclick="{{ addMore }}" aria-label="Add, remove or reorder exercises" style="position: absolute; left: 3px; bottom: 0; width: 45px; height: 56px; padding: 0; border: 0; background: #fff; color: #000; font-size: 36px; font-weight: 800; line-height: 1">+</button>
+</nav>
+
+<div data-a="ghost" aria-hidden="true" style="position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; padding: 0 8px; background: {{ c }}; color: #000; font-size: {{ mz.fs }}; line-height: {{ mz.num }}; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; transform-origin: 0 0">{{ ghost }}</div>
+
+<sc-if value="{{ prOn }}">
+<button type="button" data-a="pr" data-onclick="{{ closePr }}" aria-label="{{ prSay }}" style="position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: {{ c }}; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
+<span style="font-size: 84px; font-weight: 900">New best</span>
+<span aria-hidden="true" style="display: flex; height: 236px; font-size: 276px; line-height: 236px; font-weight: 900"><sc-for list="{{ prReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 236px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .7s cubic-bezier(.2,1.1,.3,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></span>
+<span style="margin-top: 10px; font-size: 32px; font-weight: 800">{{ prUnit }}</span>
+</button>
+</sc-if>
+
+</div>
+</sc-if>
+<div data-a="grow" aria-hidden="true" style="position: absolute; inset: 0; visibility: hidden; background: {{ growC }}; color: #000; pointer-events: none"><span data-a="growN" style="position: absolute; left: 20px; top: 14px; font-size: {{ growF }}; white-space: pre-line; line-height: 0.88; font-weight: 900; transform-origin: 0 0">{{ growT }}</span></div>
+<sc-if value="{{ sumOn }}">
+<div data-a="sum" style="position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff">
+<div style="position: absolute; left: 20px; right: 20px; top: 26px"><h2 style="margin: 0; font-size: 54px; line-height: 1; font-weight: 900">{{ sumT }}</h2>
+<div aria-hidden="true" style="display: flex; align-items: flex-end; margin: 6px 0 0 -4px; height: 128px; font-size: 144px; line-height: 128px; font-weight: 900"><sc-for list="{{ sumK }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 128px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .9s cubic-bezier(.2,.9,.25,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="width: {{ comma }}; overflow: hidden; text-align: center">,</span><sc-for list="{{ sumR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 128px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .9s cubic-bezier(.2,.9,.25,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<div style="font-size: 30px; font-weight: 800; line-height: 1.1">{{ sumL }}</div></div>
+<div style="position: absolute; left: 0; right: 0; bottom: calc({{ under }} + 100px); display: flex; flex-direction: column; gap: 3px"><sc-for list="{{ sumB }}" as="b"><div data-fall="1" style="height: {{ b.h }}; box-sizing: border-box; padding: 10px 20px; display: flex; justify-content: space-between; background: {{ b.c }}; color: #000; font-size: 44px; line-height: 0.95; font-weight: 900"><span>{{ b.n }}</span><span>{{ b.s }}</span></div></sc-for></div>
+<button type="button" data-key="1" data-onclick="{{ sumClose }}" style="position: absolute; left: 20px; right: 20px; bottom: calc({{ under }} + 24px); height: 60px; border: 0; background: #fff; color: #000; font-size: 32px; font-weight: 900">Back to days</button>
+</div>
+</sc-if>
+<!-- The camera -->
+<sc-if value="{{ camOn }}">
+<div data-a="cam" role="dialog" aria-label="Camera" style="position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff; transform: translateY(100%); will-change: transform">
+<video data-a="video" playsinline="" muted="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video>
+<div data-a="still" aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden"></div>
+<div data-a="mark" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100px; height: 100px; color: {{ markC }}; opacity: {{ markOp }}; transition: opacity .16s"><span style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; box-sizing: border-box; border: solid currentColor; border-width: 7px 0 0 7px"></span><span style="position: absolute; right: 0; top: 0; width: 44px; height: 44px; box-sizing: border-box; border: solid currentColor; border-width: 7px 7px 0 0"></span><span style="position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; box-sizing: border-box; border: solid currentColor; border-width: 0 0 7px 7px"></span><span style="position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; box-sizing: border-box; border: solid currentColor; border-width: 0 7px 7px 0"></span></div>
+<sc-if value="{{ camErr }}"><div style="position: absolute; left: 20px; right: 20px; top: 26%"><h2 style="margin: 0; font-size: 60px; line-height: .9; font-weight: 900">The camera is off</h2><p style="margin: 14px 0 18px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">Close Scoreboard, open it again and tap Allow when it asks. Or take the photo with the iPhone’s own camera.</p><label style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #FFE500; color: #000; font-size: 30px; font-weight: 900; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden">Take a photo<input type="file" id="cam-photo" accept="image/*" capture="environment" aria-label="Take a photo" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 100px; cursor: pointer"></label><label style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #333; color: #fff; font-size: 30px; font-weight: 900; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 3px">Choose one<input type="file" id="cam-pick" accept="image/*" aria-label="Choose a photo" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 100px; cursor: pointer"></label></div></sc-if>
+<button type="button" data-onclick="{{ camClose }}" aria-label="Close the camera" style="position: absolute; right: 12px; top: 12px; width: 52px; height: 52px; padding: 0; border: 0; background: #000; color: #fff; display: {{ noX }}; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2 2 18" stroke="currentColor" stroke-width="4"></path></svg></button>
+<div data-a="camBar" style="position: absolute; left: 20px; right: 20px; bottom: {{ mz.foot }}; display: grid; grid-template-columns: 84px 1fr; gap: 3px; transition: transform .24s cubic-bezier(.5,0,.8,.4); transform: {{ barY }}"><label style="position: relative; height: 84px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M2 2h30v26H2z" fill="none" stroke="currentColor" stroke-width="4"></path><path d="M3 25l9-11 7 8 4-4 8 8" fill="none" stroke="currentColor" stroke-width="4"></path><circle cx="24" cy="9.5" r="2.6" fill="currentColor"></circle></svg><input type="file" id="pick-photo" accept="image/*" aria-label="Choose a photo" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 100px; cursor: pointer"></label><button type="button" data-key="1" data-onclick="{{ snap }}" disabled="{{ noSnap }}" aria-label="{{ snapSay }}" style="height: 84px; padding: 0; border: 0; background: #FFE500; color: #000; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="currentColor" stroke-width="6"></circle><circle cx="28" cy="28" r="15" fill="currentColor"></circle></svg></button></div>
+</div>
+</sc-if>
+
+<!-- Sheets that slide up -->
+<sc-if value="{{ sheetOn }}">
+<div data-a="shade" data-onclick="{{ close }}" style="position: absolute; inset: 0; background: #000; opacity: 0"></div>
+<div data-a="sheet" role="dialog" aria-label="{{ sheetT }}" style="position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: {{ under }}; max-height: {{ sheetMax }}; display: flex; flex-direction: column; background: #fff; color: #000; will-change: transform">
+<div data-onpointerdown="{{ g.sheet.down }}" data-onpointermove="{{ g.sheet.move }}" data-onpointerup="{{ g.sheet.up }}" data-onpointercancel="{{ g.sheet.cancel }}" style="flex: none; touch-action: none; padding: 8px 20px 10px"><div aria-hidden="true" style="width: 44px; height: 5px; margin: 0 auto 8px; background: #B0B0B0"></div><div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 36px; line-height: 1; font-weight: 900">{{ sheetT }}</h2><button type="button" data-onclick="{{ close }}" aria-label="Close" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: transparent; color: #000"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2 2 18" stroke="currentColor" stroke-width="4"></path></svg></button></div></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 24px">
+<sc-if value="{{ shEx }}">
+<div data-onpointerdown="{{ g.order.down }}" data-onpointermove="{{ g.order.move }}" data-onpointerup="{{ g.order.up }}" data-onpointercancel="{{ g.order.cancel }}"><sc-for list="{{ exList }}" as="x"><div data-ex="{{ x.i }}" key="{{ x.id }}" style="position: relative; height: 48px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; border-top: 2px solid #E4E4E4; background: #fff; font-size: 27px; font-weight: 800; line-height: 1"><span data-grip="1" aria-hidden="true" style="height: 46px; display: flex; align-items: center; touch-action: none; cursor: grab"><svg width="24" height="20" viewBox="0 0 24 20"><path d="M0 3h24M0 10h24M0 17h24" stroke="{{ x.c }}" stroke-width="5"></path></svg></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ x.n }}</span><sc-if value="{{ x.can }}"><button type="button" data-onclick="{{ x.cut }}" aria-label="{{ x.say }}" style="width: 44px; height: 46px; margin-right: -10px; padding: 0; border: 0; background: transparent; color: #000"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2 2 18" stroke="currentColor" stroke-width="4"></path></svg></button></sc-if><span style="font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px">{{ x.sets }}</span></div></sc-for></div>
+<h3 style="margin: 18px 0 8px; font-size: 28px; line-height: 1; font-weight: 900">Add</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{ muscles }}" as="k"><button type="button" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="flex: 1 0 auto; height: 44px; padding: 0 12px; border: 0; background: {{ k.c }}; color: #000; font-size: 23px; font-weight: 800">{{ k.n }}</button></sc-for></div>
+<div style="display: grid; margin-top: 8px"><sc-for list="{{ options }}" as="x"><button type="button" key="{{ x.id }}" data-onclick="{{ x.add }}" style="height: 46px; padding: 0; border: 0; border-top: 2px solid #E4E4E4; background: transparent; color: #000; display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 27px; font-weight: 800"><span>{{ x.n }}</span><span aria-hidden="true" style="font-size: 34px">+</span></button></sc-for></div>
+<div style="display: grid; grid-template-columns: 1fr auto; margin-top: 8px"><input id="new-exercise" aria-label="{{ freshHint }}" placeholder="{{ freshHint }}" autocomplete="off" enterkeyhint="done" value="{{ freshV }}" data-onchange="{{ freshSet }}" data-onkeydown="{{ freshKey }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 24px; font-weight: 800"><button type="button" data-onclick="{{ freshAdd }}" style="height: 52px; padding: 0 20px; border: 0; background: {{ muscleC }}; color: #000; font-size: 26px; font-weight: 900">Add</button></div>
+</sc-if>
+<sc-if value="{{ shMeal }}">
+<p role="status" style="margin: 0 0 8px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.3; font-weight: 700">{{ say }}</p>
+<label style="display: block; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">Name<input id="meal-name" autocomplete="off" value="{{ meal.n }}" data-onchange="{{ mealN }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px"><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700">Calories<input id="meal-calories" inputmode="decimal" autocomplete="off" value="{{ meal.c }}" data-onchange="{{ mealT.c }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700">Protein, grams<input id="meal-protein" inputmode="decimal" autocomplete="off" value="{{ meal.p }}" data-onchange="{{ mealT.p }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 10px 0 14px"><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700">Carbs, grams<input id="meal-carbs" inputmode="decimal" autocomplete="off" value="{{ meal.k }}" data-onchange="{{ mealT.k }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700">Unsaturated fat<input id="meal-unsaturated" inputmode="decimal" autocomplete="off" value="{{ meal.u }}" data-onchange="{{ mealT.u }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700">Saturated fat<input id="meal-saturated" inputmode="decimal" autocomplete="off" value="{{ meal.s }}" data-onchange="{{ mealT.s }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label></div>
+<button type="button" data-onclick="{{ mealSave }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ mealBtn }}</button>
+<sc-if value="{{ mealOld }}"><button type="button" data-onclick="{{ mealGone }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Forget this meal</button></sc-if>
+</sc-if>
+<sc-if value="{{ shScan }}">
+<sc-if value="{{ look }}"><div role="status" aria-label="{{ sheetT }}" style="position: relative; height: 12px; margin: 12px 0 40px; overflow: hidden; background: #E4E4E4"><div class="slide" style="position: absolute; top: 0; bottom: 0; left: 0; width: 34%; background: #FFE500"></div></div></sc-if>
+<sc-if value="{{ lost }}"><p role="status" style="margin: 0 0 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ lostT }}</p>
+<button type="button" data-onclick="{{ again }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ lostB }}</button>
+<button type="button" data-onclick="{{ byHand }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #E4E4E4; color: #000; font-size: 30px; font-weight: 900; margin-top: 3px">Enter the numbers</button></sc-if>
+<sc-if value="{{ found }}">
+<sc-if value="{{ scanAsk }}"><div style="display: grid; grid-template-columns: 1fr auto; align-items: end"><label style="min-width: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">{{ scanBare }}<input id="scan-name" autocomplete="off" enterkeyhint="done" value="{{ scanN }}" data-onchange="{{ scanName }}" data-onkeydown="{{ scanKey }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label><sc-if value="{{ redo }}"><button type="button" data-onclick="{{ redoGo }}" style="height: 52px; padding: 0 16px; border: 0; background: #FFE500; color: #000; font-size: 26px; font-weight: 900">Estimate again</button></sc-if></div></sc-if>
+<p style="margin: 6px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.25; font-weight: 500; opacity: {{ srvOp }}; transition: opacity .16s">{{ serving }}</p>
+<div style="display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; height: 158px"><button type="button" data-key="1" data-onclick="{{ srvLess }}" aria-label="{{ lessSay }}" style="height: 72px; padding: 0; border: 0; background: #000; color: #fff; font-size: 34px; font-weight: 800">{{ lessT }}</button>
+<div style="text-align: center"><div data-drag="1" data-onpointerdown="{{ num.srv }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ tapNum }}" style="position: relative; height: 110px; touch-action: none; cursor: ns-resize"><div aria-hidden="true" style="font-size: 124px; line-height: 110px; font-weight: 900; letter-spacing: -0.02em; opacity: {{ amtOp }}">{{ srv }}</div><sc-if value="{{ onSrv }}"><div data-a="rollS" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 110px; font-size: 124px; line-height: 110px; letter-spacing: -0.02em;"></div></sc-if>
+<input id="amount" aria-label="{{ amtSay }}" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="{{ amtV }}" data-onchange="{{ amtType }}" data-onfocus="{{ bwFocus }}" data-onblur="{{ amtBlur }}" data-onkeydown="{{ amtKey }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: 110px; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: 124px; line-height: 110px; font-weight: 900; letter-spacing: -0.02em; color: {{ amtInk }}; caret-color: #000"></div><div style="font-size: 26px; line-height: 1; font-weight: 900; opacity: {{ srvOp }}; transition: opacity .16s">{{ srvW }}</div></div>
+<button type="button" data-key="1" data-onclick="{{ srvMore }}" aria-label="{{ moreSay }}" style="height: 72px; padding: 0; border: 0; background: #000; color: #fff; font-size: 34px; font-weight: 800">{{ moreT }}</button></div>
+<sc-if value="{{ hasUnits }}"><div role="group" aria-label="Measured in" style="display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; margin-top: 10px"><sc-for list="{{ units }}" as="k"><button type="button" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="height: 44px; padding: 0 4px; border: 0; background: {{ k.bg }}; color: {{ k.fg }}; font-size: 24px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ k.n }}</button></sc-for></div></sc-if>
+<div style="display: flex; justify-content: space-between; margin: 16px 0 16px; line-height: 1"><sc-for list="{{ parts }}" as="x"><div><div style="font-size: 36px; font-weight: 900; white-space: nowrap">{{ x.v }}</div><div style="margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500">{{ x.n }}</div></div></sc-for></div>
+<button type="button" data-onclick="{{ scanAdd }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ addT }}</button>
+<button type="button" data-onclick="{{ wrong }}" style="position: relative; display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">{{ wrongT }}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{ shWatch }}">
+<p role="status" style="margin: 0 0 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ watchT }}</p>
+<h3 style="margin: 22px 0 10px; font-size: 28px; line-height: 1; font-weight: 900; margin-top: 8px">iPhone 15 Pro or newer</h3>
+<p style="margin: 0 0 10px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500">In the Shortcuts app, start a new shortcut and paste this where it asks what you want. Your link is already in it.</p>
+<button type="button" data-onclick="{{ watchCopy }}" disabled="{{ noLink }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #FFE500; color: #000; font-size: 30px; font-weight: 900">{{ watchCopied }}</button>
+<h3 style="margin: 22px 0 10px; font-size: 28px; line-height: 1; font-weight: 900">Or build it by hand</h3>
+<ol style="margin: 0; padding-left: 22px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500"><li style="margin: 0 0 10px; padding-left: 4px">Add <b>Find Health Samples</b>: type Sleep, Start Date in the last 3 days, sorted by Start Date, no limit.</li><li style="margin: 0 0 10px; padding-left: 4px">Add <b>Text</b>. Put Health Samples in it three times, each on its own line. Tap each one and pick Value, then Start Date, then End Date.</li><li style="margin: 0 0 10px; padding-left: 4px">Add <b>Get Contents of URL</b> and paste your link. Open its arrow: Method is POST, Request Body is JSON, then add a Text field named sleep and put the Text in it.</li></ol>
+<button type="button" data-onclick="{{ linkCopy }}" disabled="{{ noLink }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #FFE500; color: #000; font-size: 30px; font-weight: 900">{{ linkCopied }}</button>
+<h3 style="margin: 22px 0 10px; font-size: 28px; line-height: 1; font-weight: 900">Then make it automatic</h3>
+<p style="margin: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500">Run it once and allow everything. Then tap Edit, Automation, App, and pick the app you open first each morning.</p>
+</sc-if>
+<sc-if value="{{ shSet }}">
+<p role="status" style="margin: 0 0 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ setT }}</p>
+<div role="group" aria-label="Model" style="display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px"><sc-for list="{{ models }}" as="k"><button type="button" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="height: 56px; padding: 0; border: 0; background: {{ k.bg }}; color: {{ k.fg }}; font-size: 26px; font-weight: 800">{{ k.n }}</button></sc-for></div>
+<label style="display: block; margin-top: 18px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">{{ keyT }}<input id="claude-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="sk-ant-" value="{{ keyV }}" data-onchange="{{ keySet }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"></label>
+<button type="button" data-onclick="{{ keyGo }}" disabled="{{ keyOff }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px">{{ keyB }}</button>
+<button type="button" data-onclick="{{ leave }}" style="position: relative; display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Sign out on this device</button>
+</sc-if>
+<sc-if value="{{ shOther }}">
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px"><sc-for list="{{ acts }}" as="k"><button type="button" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="height: 52px; padding: 0; border: 0; background: {{ k.bg }}; color: {{ k.fg }}; font-size: 26px; font-weight: 800">{{ k.n }}</button></sc-for></div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 170px"><div data-drag="1" data-onpointerdown="{{ num.min }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" style="position: relative; width: 190px; height: 110px; touch-action: none; cursor: ns-resize"><div aria-hidden="true" style="display: flex; justify-content: center; font-size: 124px; line-height: 110px; font-weight: 900; opacity: {{ actOp }}"><sc-for list="{{ actR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 110px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div><sc-if value="{{ onMin }}"><div data-a="rollM" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 110px; font-size: 124px; line-height: 110px; letter-spacing: -0.02em;"></div></sc-if></div><span style="font-size: 30px; line-height: 1; font-weight: 900">minutes</span></div>
+<button type="button" data-onclick="{{ actLog }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ actT }}</button>
+<button type="button" data-onclick="{{ mix }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px; background: #FFE500; color: #000">Build a workout instead</button>
+<sc-if value="{{ actOff }}"><button type="button" data-onclick="{{ actGone }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Remove what I logged</button></sc-if>
+</sc-if>
+</div>
+<sc-if value="{{ shEx }}"><div style="flex: none; padding: 8px 20px 24px"><button type="button" data-onclick="{{ sheetDone }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ sheetGo }}</button></div></sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+</template>
+<template id="gate">
+<div ref="{{ root }}" style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; background: #000; color: #fff; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
+<sc-if value="{{ pad }}">
+<div style="position: absolute; left: 20px; right: 20px; top: 26px"><h1 data-a="gT" style="margin: 0; font-size: 84px; line-height: .86; font-weight: 900; white-space: pre-line">{{ title }}</h1></div>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><p role="status" style="min-height: 26px; margin: 0 0 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 700">{{ say }}</p>
+<div data-a="cells" role="img" aria-label="{{ many }}" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; height: 52px"><sc-for list="{{ cells }}" as="c"><span data-cell="1" style="background: {{ c }}"></span></sc-for></div>
+<div data-pad="1" style="display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, {{ keyH }}); gap: 3px; margin-top: 20px"><button type="button" data-onclick="{{ k1 }}" aria-label="1" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">1</button><button type="button" data-onclick="{{ k2 }}" aria-label="2" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">2</button><button type="button" data-onclick="{{ k3 }}" aria-label="3" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">3</button><button type="button" data-onclick="{{ k4 }}" aria-label="4" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">4</button><button type="button" data-onclick="{{ k5 }}" aria-label="5" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">5</button><button type="button" data-onclick="{{ k6 }}" aria-label="6" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">6</button><button type="button" data-onclick="{{ k7 }}" aria-label="7" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">7</button><button type="button" data-onclick="{{ k8 }}" aria-label="8" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">8</button><button type="button" data-onclick="{{ k9 }}" aria-label="9" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">9</button><span></span><button type="button" data-onclick="{{ k0 }}" aria-label="0" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center">0</button><button type="button" data-onclick="{{ kb }}" aria-label="Delete" style="padding: 0; border: 0; background: #262626; color: #fff; font-size: 52px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center"><svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><path d="M13 2h25v26H13L2 15z" fill="none" stroke="currentColor" stroke-width="4"></path><path d="M19 9l12 12M31 9 19 21" stroke="currentColor" stroke-width="4"></path></svg></button></div></div>
+</sc-if>
+<sc-if value="{{ form }}">
+<div style="position: absolute; inset: 0; overflow-y: auto; padding: 26px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column"><h1 data-a="gT" style="margin: 0; font-size: 84px; line-height: .86; font-weight: 900; white-space: pre-line">{{ title }}</h1>
+<p style="margin: 18px 0 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 21px; line-height: 1.35; font-weight: 500">{{ about }}</p>
+<div style="flex: 1; min-height: 20px"></div>
+<p role="status" style="min-height: 26px; margin: 0 0 10px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 700; color: #FFE500">{{ say }}</p>
+<sc-if value="{{ box }}"><input data-a="gIn" id="gate-text" type="{{ boxType }}" aria-label="{{ boxSay }}" placeholder="{{ boxSay }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="{{ text }}" data-onchange="{{ textSet }}" data-onkeydown="{{ textKey }}" style="width: 100%; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; background: #fff; color: #000; font-size: 28px; font-weight: 800; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif; height: 60px; margin-bottom: 3px"></sc-if>
+<button type="button" data-onclick="{{ go }}" disabled="{{ off }}" style="flex: none; box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #FFE500; color: #000; font-size: 30px; font-weight: 900">{{ goT }}</button>
+<sc-if value="{{ skip }}"><button type="button" data-onclick="{{ skipGo }}" style="flex: none; box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #333; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px">{{ skipT }}</button></sc-if>
+</div>
+</sc-if>
+</div>
+</template>
+<script src="preact.js"></script>
+<script src="dc.js"></script>
+<script src="data.js"></script>
+<script src="stats.js"></script>
+<script src="net.js"></script>
+<script src="store.js"></script>
+<script src="scan.js"></script>
+<script src="motion.js"></script>
+<script src="lifting.js"></script>
+<script src="app.js"></script>
+<script src="gate.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

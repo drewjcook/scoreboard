@@ -1,0 +1,100 @@
+/* Saving. Every change is kept on this phone at once, then sent to your server.
+   If there's no signal it waits and tries again, so a dead zone never loses a set.
+     days/2027-01-04   one check-in, sent field by field (weight, sleep, food...)
+     works/<id>        one workout, sent whole
+     app/main          meals, exercise lists, goals, sent field by field
+   The server numbers every change. This phone remembers the last number it saw and asks only for what came after. */
+const Store = (() => {
+  const KEY = 'scoreboard-v2', data = { days: {}, works: {}, app: {} };
+  let dirty = {}, seen = 0, sleep = null, tick = 0, listen = () => {}, on = false, heard = false, busy = false, again = false, timer = 0, wait = 0, asked = 0;
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const split = (path) => { const i = path.indexOf('/'); return [path.slice(0, i), path.slice(i + 1)]; };
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (old) { Object.assign(data, old.data); dirty = old.dirty || {}; seen = old.seen || 0; sleep = old.sleep || null; }
+  } catch (e) { /* private mode or a damaged copy: the server still has everything */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ data, dirty, seen, sleep })); } catch (e) { /* full or blocked: the server copy still goes out */ } };
+  const value = (path) => { const [kind, id] = split(path); return kind === 'app' ? data.app : data[kind][id]; };
+
+  const pack = (path) => {
+    const v = value(path), d = dirty[path];
+    if (v === undefined) return { p: path, gone: true };
+    if (path.startsWith('works/')) return { p: path, all: v };
+    const set = {}, cut = []; d.f.forEach((f) => { if (v[f] === undefined) cut.push(f); else set[f] = v[f]; });
+    return { p: path, set, cut };
+  };
+  const take = (path, body) => {   // a newer copy from the server; anything still waiting to go out from here wins
+    const [kind, id] = split(path), d = dirty[path], mine = value(path);
+    if (d && (kind === 'works' || mine === undefined)) return;
+    if (body === null) { if (kind === 'app') return; if (!d) delete data[kind][id]; return; }
+    const next = copy(body);
+    if (d) d.f.forEach((f) => { if (mine[f] === undefined) delete next[f]; else next[f] = mine[f]; });
+    if (kind === 'app') data.app = next; else data[kind][id] = next;
+  };
+  const sync = async () => {   // send what's waiting, then ask what's new. One at a time
+    if (!on) return;
+    if (busy) { again = true; return; }
+    busy = true; again = false; clearTimeout(timer);
+    let ok = false;
+    try {
+      const paths = Object.keys(dirty).slice(0, 200), sent = {};
+      if (paths.length) {
+        paths.forEach((p) => { sent[p] = dirty[p].n; });
+        const r = await Net.post('push', { docs: paths.map(pack) });
+        paths.forEach((p) => { if (dirty[p] && dirty[p].n === sent[p]) delete dirty[p]; });
+        if (r.from === seen) seen = r.v;   // nothing else changed in between, so there's no need to read these back
+        keep();
+      }
+      if (!heard || !paths.length || Date.now() - asked > 6e4) {
+        const got = await Net.get('pull?since=' + seen);
+        if (got.v < seen) { seen = 0; again = true; Object.keys(data.days).forEach((k) => touch('days/' + k, Object.keys(data.days[k]))); Object.keys(data.works).forEach((k) => touch('works/' + k)); touch('app/main', Object.keys(data.app)); }   // a new, empty server: give it everything
+        else { got.docs.forEach(([p, b]) => take(p, b)); seen = got.v; sleep = got.sleep; }
+        heard = true; asked = Date.now(); keep();
+      }
+      wait = 0; ok = true;
+    } catch (e) { if (e && e.code === 'signin') on = false; wait = Math.min(60000, (wait || 2000) * 2); }
+    busy = false;
+    if (on && (again || Object.keys(dirty).length || !ok)) timer = setTimeout(sync, ok ? 50 : wait);
+    listen();
+  };
+  const touch = (path, fields) => {
+    const d = dirty[path] = dirty[path] || { f: [], at: Date.now() };
+    d.n = ++tick; if (fields) fields.forEach((f) => { if (!d.f.includes(f)) d.f.push(f); });
+    keep(); clearTimeout(timer); timer = setTimeout(sync, 500);
+  };
+  window.addEventListener('online', () => { wait = 0; sync(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') asked = 0; if (document.visibilityState === 'visible' || Object.keys(dirty).length) sync(); });
+  setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 90000);
+
+  const setDay = (id, patch) => { data.days[id] = { ...(data.days[id] || {}), ...patch }; Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete data.days[id][k]; }); touch('days/' + id, Object.keys(patch)); };
+  const setApp = (patch) => { data.app = { ...data.app, ...patch }; touch('app/main', Object.keys(patch)); };
+  const setWork = (w) => { data.works[w.id] = w; touch('works/' + w.id); };
+  return {
+    data, setDay, setApp, setWork, sync,
+    start: (onChange) => { listen = onChange; on = true; return sync(); },
+    stop: () => { on = false; clearTimeout(timer); },
+    day: (id) => data.days[id] || {},
+    dropWork: (id) => { delete data.works[id]; touch('works/' + id); },
+    sleep: () => sleep,
+    // '' when all is well; otherwise a short line for the screen
+    note: () => (Object.values(dirty).some((d) => Date.now() - d.at > 6000) ? 'Saved on this phone. Waiting to sync' : ''),
+    pending: () => Object.keys(dirty).length,
+    ready: () => heard,   // everything has arrived at least once
+    empty: () => !Object.keys(data.days).length && !Object.keys(data.works).length,
+    // brings in a copy from another Scoreboard. Whatever is already here stays; only what's missing is filled in
+    bring: (text) => {
+      let o; try { o = JSON.parse(text); } catch (e) { return null; }
+      const map = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+      if (!map(o) || o.scoreboard !== 1 || !map(o.days) || !map(o.works) || !map(o.app)) return null;
+      const n = { days: 0, works: 0, meals: 0 };
+      Object.keys(o.days).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k) && map(o.days[k])).forEach((k) => { const here = data.days[k] || {}, add = {}; Object.keys(o.days[k]).forEach((f) => { if (here[f] === undefined) add[f] = o.days[k][f]; }); if (Object.keys(add).length) { setDay(k, add); n.days++; } });
+      Object.values(o.works).filter((w) => map(w) && /^[\w-]{1,60}$/.test(w.id) && Array.isArray(w.ex) && !data.works[w.id]).forEach((w) => { setWork(w); n.works++; });
+      const { meals = [], custom = [], ...rest } = o.app, mine = data.app.meals || [], own = data.app.custom || [], add = {};
+      const more = (Array.isArray(meals) ? meals : []).filter((m) => map(m) && m.n && !mine.some((x) => x.n === m.n)), ex = (Array.isArray(custom) ? custom : []).filter((m) => map(m) && m.n && !own.some((x) => x.n === m.n));
+      if (more.length) { add.meals = mine.concat(more); n.meals = more.length; } if (ex.length) add.custom = own.concat(ex);
+      ['goal', 'dur'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
+      if (Object.keys(add).length) setApp(add);
+      return n;
+    }
+  };
+})();

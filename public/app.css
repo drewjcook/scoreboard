@@ -1,0 +1,26 @@
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+@media(min-width:521px){html,body{background:#1c1c1c}}
+button,input{font:inherit;color:inherit;margin:0;border-radius:0}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input::placeholder{color:#6A6A6A;opacity:1}
+input[type=time]{-webkit-appearance:none;appearance:none}input[type=time]::-webkit-calendar-picker-indicator{display:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+[role=dialog] :focus-visible{outline-color:#000}
+[data-key]{transition:transform .14s cubic-bezier(.2,1.6,.4,1)}
+[data-key]:active{transform:scale(.92);transition-duration:.04s}
+#wait{position:absolute;inset:0;display:flex;align-items:flex-end;padding:20px;color:#fff;font:900 84px/.88 'Sofia Sans Extra Condensed','Arial Narrow',Impact,sans-serif}
+label:focus-within{outline:3px solid #fff;outline-offset:-3px}[role=dialog] label:has([type=file]):focus-within{outline-color:#000}[role=dialog] label:not(:has([type=file])):focus-within{outline:0}
+@keyframes slide{to{transform:translateX(294%)}}
+.slide{animation:slide .7s cubic-bezier(.45,0,.55,1) infinite alternate}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the clock strip and the home bar on an iPhone; fit() reads these */
+#amount:focus-visible{outline:0!important}
+#safe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* the passcode screen */
+[data-pad] button{transition:background-color .3s,transform .14s cubic-bezier(.2,1.6,.4,1)}
+[data-pad] button:active{background:#FFE500!important;color:#000!important;transition-duration:0s,.04s;transform:scale(.94)}
+[data-cell]{transition:background-color .12s}
+@keyframes blink{50%{opacity:.25}}
+.blink{animation:blink .9s steps(2,jump-none) infinite}
