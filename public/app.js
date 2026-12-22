@@ -133,13 +133,7 @@ class App extends Lifting {
     const all = Object.values(by), again = w.done, stored = Store.data.works[w.id];
     if (stored) { if (Object.values(s.log).some((a) => a.length)) Store.setWork({ ...this.work, done: true, end: w.end || Date.now(), rest: null }); else Store.dropWork(w.id); this.changed(); }
     this.work = null; this.saved = undefined;
-    if (!all.length || again) {
-      const out = () => { this.setState({ inWork: false, run: false, over: false }); this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); };
-      this.to('down', 0, { k: 220, c: 26 });
-      const a = this.move(this.$('work'), [{ transform: 'none' }, { transform: 'translateY(' + this.H + 'px)' }], { duration: 300, easing: 'cubic-bezier(.6,0,.6,1)', fill: 'both' });
-      if (a) a.onfinish = out; else out();
-      return;
-    }
+    if (!all.length || again) { this.leaveWork(); return; }
     const lb = all.reduce((a, b) => a + b.lb, 0), sets = all.reduce((a, b) => a + b.sets, 0), top = lb || sets, room = this.H - 350 - this.low, unit = Math.min(96, room / sets), low = Math.min(62, room / all.length);
     this.after = () => {
       const f = this.box(this.$('finish')), at = (f.x + f.w / 2) + 'px ' + (f.y + 22) + 'px)';
@@ -149,6 +143,23 @@ class App extends Lifting {
     };
     this.setState({ run: false, sum: { n: 0, lb, sets, rows: all.map((b) => ({ m: b.m, h: Math.max(low, b.sets * unit), sets: b.sets })) } });
   }
+  leaveWork() {   // slides the workout away
+    const out = () => { this.setState({ inWork: false, run: false, over: false, sure: false }); this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); };
+    this.to('down', 0, { k: 220, c: 26 });
+    const a = this.move(this.$('work'), [{ transform: 'none' }, { transform: 'translateY(' + this.H + 'px)' }], { duration: 300, easing: 'cubic-bezier(.6,0,.6,1)', fill: 'both' });
+    if (a) a.onfinish = out; else out();
+  }
+  // a finished workout can be deleted whole. The first tap asks, the second does it
+  deleteWork() {
+    if (!this.work || !this.work.done || this.noClick) return;
+    clearTimeout(this.unsure);
+    if (!this.state.sure) { this.setState({ sure: true }); this.unsure = setTimeout(() => this.setState({ sure: false }), 3500); return; }
+    const id = this.work.id;
+    this.stopRoll(); this.letGo(); this.work = null; this.saved = undefined;
+    Store.dropWork(id); this.changed(); this.sort(); this.leaveWork();
+  }
+  // the workout behind a day that says Done
+  doneToday(i) { const d = this.DAY()[i]; return this.finished().find((w) => w.date === this.now && w.ex.some((x) => x.sets.length && (x.m === d[2] || x.m === d[3]))); }
   sumClose() {
     if (!this.state.sum || this.shutting) return;
     this.shutting = true;
@@ -250,16 +261,16 @@ class App extends Lifting {
     if (this.noClick && !this.G && this.hv === null) return;
     const t = this.tops((k) => this.sp('b' + k).x), l = this.look(i), z = this.sp('b' + i).x, h = this.hv; this.hv = null;
     const grown = 1 + 0.045 * Math.max(0, z - this.heft(i)); this.hv = h;
-    this.begin(this.DAY()[i][0], { t: 183 + t[i], b: i < 3 ? 183 + t[i + 1] : 183 + this.BH, l: 0, r: this.W }, l.n, l.fs, 183 + t[i], grown);
+    this.begin(this.DAY()[i][0], { t: 183 + t[i], b: i < 3 ? 183 + t[i + 1] : 183 + this.BH, l: 0, r: this.W }, l.n, l.fs, 183 + t[i], grown, 0, null, this.doneToday(i));
   }
   startBtn(n, name) {
     if (this.noClick) return;
     const b = this.box(this.el.querySelector('[data-start="' + n + '"]'));
     this.begin(name, { t: b.y, b: b.y + b.h, l: b.x, r: b.x + b.w }, name, '74px', b.y - 14, 0.35, b.x);
   }
-  begin(name, q, label, size, y, z, x = 0, names) {
+  begin(name, q, label, size, y, z, x = 0, names, open) {   // open: a workout to go back into instead of a new one
     if (this.state.grow || this.state.inWork) return;
-    this.EX = names ? names.map((n) => this.exOf({ n }, this.now)) : this.listFor(name);
+    this.EX = open ? open.ex.map((x) => this.exOf(x, open.date, open.id)) : names ? names.map((n) => this.exOf({ n }, this.now)) : this.listFor(name);
     this.bests();
     const c = COLOR[this.EX[0].m];
     this.after = () => {
@@ -267,6 +278,7 @@ class App extends Lifting {
       const a = this.move(this.$('grow'), [{ visibility: 'visible', clipPath: 'inset(' + q.t + 'px ' + (this.W - q.r) + 'px ' + (this.H - q.b) + 'px ' + q.l + 'px)' }, { visibility: 'visible', clipPath: 'inset(0px 0px 0px 0px)' }], o);
       const n = this.move(this.$('growN'), [{ transform: 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')' }, { transform: 'translate(0px,' + this.H * 0.38 + 'px) scale(1.22)' }], o);
       const go = () => {
+        if (open) { this.place('open', 0); this.place('out', 0); this.hv = null; this.openWork(open); this.after = () => { if (a) a.cancel(); if (n) n.cancel(); this.setState({ grow: null }); this.enterWork(); }; return; }
         this.place('at', 0); this.place('open', 0); this.place('out', 0); this.seen = undefined; this.hv = null;
         const t = Date.now(); this.work = { id: this.now + '-' + t.toString(36), date: this.now, name, start: t, done: false }; this.none = {}; this.saved = this.none; this.savedRest = '';
         this.after = () => { if (a) a.cancel(); if (n) n.cancel(); this.setState({ grow: null }); this.enterWork(); };
@@ -786,14 +798,14 @@ class App extends Lifting {
     return { ...v, g: this.g, W: px(W), H: px(H), fL: this.left + 'px', fT: this.top + 'px', fW: (W * this.k).toFixed(2) + 'px', fH: (H * this.k).toFixed(2) + 'px', under: px(this.low), place: 'scale(' + this.k + ')', mz: { num: px(m.num), fs: px(m.fs), step: px(m.step), log: px(m.log), gap: px(m.gap), pad: px(m.pad), foot: px(m.foot), P: px(this.P) }, BH: px(this.BH), barLeft: px((W - 304) / 2),
       num: { bw: num('bw'), rng: num('rng'), goal: num('goal'), min: num('min'), srv: num('srv') }, tapNum: (e) => this.tapNum(e),
       // workout
-      inWork: s.inWork, finish: () => this.finish(), finishT: this.work && this.work.done ? 'Done' : 'Finish', rows: v.rows.map((x) => ({ ...x, swipe: x.set !== undefined && !x.on ? '1' : '0' })),
+      inWork: s.inWork, wasDone: !!(this.work && this.work.done), wipe: () => this.deleteWork(), wipeT: s.sure ? 'Tap again to delete it' : 'Delete workout', wipeC: s.sure ? '#FF8A5C' : '#fff', finish: () => this.finish(), finishT: this.work && this.work.done ? 'Done' : 'Finish', rows: v.rows.map((x) => ({ ...x, swipe: x.set !== undefined && !x.on ? '1' : '0' })),
       isSet: v.isSet && kind !== 'time', isTime: v.isSet && kind === 'time', rMinus: kind === 'time' ? '\u22125' : '\u22121', rPlus: kind === 'time' ? '+5' : '+1', rLess: kind === 'time' ? '5 seconds less' : '1 rep less', rMore: kind === 'time' ? '5 seconds more' : '1 rep more', wOff: kind === 'time' ? 'none' : 'grid',
       lefts: v.lefts.map((x) => ({ ...x, pick: () => { if (!this.noClick) x.pick(); } })), toggleTune: () => { if (!this.noClick) v.toggleTune(); }, tabFs: this.EX.length > 7 ? '19px' : '24px', addMore: () => { this.added = undefined; this.openSheet('ex', { muscle: this.EX[s.ex].m }); },
       ...(rd ? { level: 'translateY(' + ((1 - rd.R / rd.ref) * 100).toFixed(2) + '%)', levelT: 'transform .07s linear', asideW: 0, asideR: 0 } : {}), rdOn: !!rd, rdHide: rd ? 0 : 1, rdText: rd ? Math.floor(rd.R / 60) + ':' + String(rd.R % 60).padStart(2, '0') : '', rdLabel: s.run ? 'left to rest' : 'rest between sets',
       sumOn: !!sum, sumT: s.name, sumK: reel(sum ? Math.floor(sum.n / 1000) : 0, 2).map((q) => (sum && sum.n >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), sumR: reel(sum ? Math.round(sum.n) % 1000 : 0, 3, sum && sum.n >= 1000), comma: sum && sum.n >= 1000 ? '.2em' : '0em', sumL: !sum ? '' : sum.lb ? 'lb moved in ' + plural(sum.sets, 'set') : (sum.sets === 1 ? 'set done' : 'sets done'), sumB: sum ? sum.rows.map((b) => ({ n: MUSCLE[b.m], s: plural(b.sets, 'set'), h: px(b.h), c: COLOR[b.m] })) : [], sumClose: () => this.sumClose(),
       // day picker
       past: panels, now: { ...this.figures(this.now, 0), noteL: Store.note(), noteR: 'Days rested' },
-      days: this.DAY().map((d, i) => { const r = this.days(i); return { ...this.look(i), id: d[0], c1: COLOR[d[2]], c2: COLOR[d[3]], rest: r === 0 ? 'Done' : r === null ? 'New' : r, say: 'Start ' + d[0] + (r === null ? '' : ', ' + plural(r, 'day') + ' rested'), go: () => this.startDay(i) }; }),
+      days: this.DAY().map((d, i) => { const r = this.days(i); return { ...this.look(i), id: d[0], c1: COLOR[d[2]], c2: COLOR[d[3]], rest: r === 0 ? 'Done' : r === null ? 'New' : r, say: (r === 0 ? 'Open ' : 'Start ') + d[0] + (r === null ? '' : ', ' + plural(r, 'day') + ' rested'), go: () => this.startDay(i) }; }),
       goPush: () => this.startBtn(4, 'Push'), goPull: () => this.startBtn(5, 'Pull'), other: () => { if (this.noClick) return; this.build = []; this.openSheet('other'); }, cant: () => { if (!this.noClick) this.mark({ k: 'rest' }); },
       otherOn: !!(mk && mk.min), cantOn: !!(mk && mk.k === 'rest'), otherBg: mk && mk.min ? '#fff' : '#333', otherFg: mk && mk.min ? '#000' : '#fff', otherT: mk && mk.min ? mk.k : 'Other', cantBg: mk && mk.k === 'rest' ? '#fff' : '#333', cantFg: mk && mk.k === 'rest' ? '#000' : '#fff', cantText: mk && mk.k === 'rest' ? 'Rest logged' : 'Can\u2019t lift',
       growC: s.grow ? s.grow.c : '#000', growT: s.grow ? s.grow.label : '', growF: s.grow ? s.grow.size : '74px',

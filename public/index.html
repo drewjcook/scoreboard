@@ -293,6 +293,7 @@
 <span style="padding-left: 20px; font-weight: 800">{{ row.no }}</span><span style="color: {{ row.dim }}; transition: color .1s linear {{ lag }}">{{ row.last }}</span><span style="display: flex; align-items: center; gap: 9px"><span data-cell="1" style="flex: none; font-size: 32px; font-weight: 900; transform-origin: 0 50%">{{ row.today }}</span><sc-if value="{{ row.tag }}"><span data-stamp="1" style="flex: none; padding: 1px 5px 0; background: {{ c }}; color: #000; font-size: 20px; font-weight: 900; line-height: 22px; white-space: nowrap; transform: rotate(-5deg)">{{ row.tag }}</span></sc-if></span><span style="padding-left: 6px">{{ row.left }}</span>
 </button>
 </sc-for>
+<sc-if value="{{ wasDone }}"><button type="button" data-onclick="{{ wipe }}" style="height: 48px; margin-top: 6px; padding: 0 20px; border: 0; background: transparent; color: {{ wipeC }}; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ wipeT }}</button></sc-if>
 </div>
 
 <div data-a="panel" data-onpointerdown="{{ g.rest.down }}" data-onpointermove="{{ g.rest.move }}" data-onpointerup="{{ g.rest.up }}" data-onpointercancel="{{ g.rest.cancel }}" style="position: relative; touch-action: pan-x; flex: none; height: {{ mz.P }}; box-sizing: border-box; padding: 8px 16px {{ mz.pad }} 20px; color: #000">
