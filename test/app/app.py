@@ -32,14 +32,13 @@ class A:
         for d in c: s.btn(d,60)
         s.w(ms)
         s.p.locator('[data-a=cells][aria-label^="6 of"]').wait_for(state='detached',timeout=15000)   # still being checked. Typing it again now would hit a screen that's about to go
-    def into(s):
-        for _ in range(8):
-            t=s.text()
+    def into(s):   # past the passcode and first-time setup, however slow the computer is. A button that's been tapped goes away until the next step is ready
+        for _ in range(60):
+            t=s.text(); b=[n for n in ('Do this later','Start fresh') if s.p.get_by_role('button',name=n,exact=True).count()]
             if 'Check-in' in t or 'Finish' in t: return
-            if 'Connect' in t: s.btn('Do this later',900)
-            elif 'Bring' in t: s.btn('Start fresh',900)
-            elif 'passcode' in t.lower() or 'Once' in t: s.code('482915',900)
-            else: s.w(500)
+            if b: s.btn(b[0],900)
+            elif s.p.locator('[data-a=cells]').count(): s.code('482915',900)
+            else: s.w(250)
     def shot(s): f=OUT+f'u{id(s)%9999}_{len(s.S)}.png'; s.p.screenshot(path=f); s.S.append(f)
     def sheet(s,o):
         im=[Image.open(f) for f in s.S]; W=sum(i.width+8 for i in im); H=max(i.height for i in im); q=Image.new('RGB',(W,H),'#888'); x=0
