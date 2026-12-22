@@ -24,9 +24,13 @@ Cloudflare deploys this again every time the `main` branch changes.
 2. `npm install`, then `npm run dev` runs it on your computer.
 3. `node test/sleep.test.js` checks the sleep reader, and `node test/food.test.js` checks the barcode lookup.
 
+## Sleep
+
+Anyone can log sleep by hand on Check-in: tap the bar for the same times as last night, drag it, or type them. Settings, Automatic sleep connects an iPhone Shortcut that sends sleep from Apple Health, which covers an Apple Watch and anything else that saves sleep there. Stages only appear on nights that have them. Tapping the hours slept opens every night (`public/nights.js`).
+
 ## Friends
 
-Under Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day.
+At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day.
 
 Two friends can swap trends once both have said yes, and either can stop it at any time. Only the numbers behind the Trends page are sent: exercises with their sets, weight, hours asleep and sleep stages, and each day's food totals. Food names, workout names, notes and times of day are left out.
 

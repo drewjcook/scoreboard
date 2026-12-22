@@ -24,3 +24,6 @@ label:focus-within{outline:3px solid #fff;outline-offset:-3px}[role=dialog] labe
 [data-cell]{transition:background-color .12s}
 @keyframes blink{50%{opacity:.25}}
 .blink{animation:blink .9s steps(2,jump-none) infinite}
+/* the strip of nights is moved with the arrow keys through a slider nobody sees */
+.strip:focus-within{outline:3px solid #fff;outline-offset:-3px}#night:focus-visible{outline:0!important}
+button:disabled{cursor:default}
