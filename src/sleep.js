@@ -40,7 +40,13 @@ export const nights = (text) => {
 // Shortcuts can send text as a file, as a form or inside JSON; whichever it was, this returns the words in it
 export const plain = async (req) => {
   const type = req.headers.get('content-type') || '';
-  if (/form/i.test(type)) { try { const parts = [...(await req.formData()).values()], out = []; for (const p of parts) out.push(typeof p === 'string' ? p : await p.text()); return out.join('\n'); } catch (e) { return ''; } }
+  if (/form/i.test(type)) {
+    try {
+      const out = [];
+      for (const [k, p] of (await req.formData()).entries()) out.push(k, typeof p === 'string' ? p : await p.text());   // plain text labelled as a form arrives as a name with no value
+      return out.join('\n');
+    } catch (e) { return ''; }
+  }
   const text = await req.text();
   if (!/^\s*[[{"]/.test(text)) return text;
   try { const out = [], walk = (x) => { if (typeof x === 'string') out.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); }; walk(JSON.parse(text)); return out.join('\n'); } catch (e) { return text; }
