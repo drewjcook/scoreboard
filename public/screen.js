@@ -1,7 +1,8 @@
 /* The size of the screen, and keeping the page still.
    On a Home Screen iPhone app the page can be told it's a few points taller than what shows. The extra then lets the
    whole page be dragged up and down a little. This finds the extra by trying to scroll, takes it off the height, and
-   stops every drag that isn't inside something meant to scroll. */
+   stops every drag that isn't inside something meant to scroll.
+   It never zooms either. On an iPhone the smallest pinch turns double-tap zoom on, for anything that isn't a button. */
 const Screen = (() => {
   let slack = 0, at = 0, tell = () => {};
   const typing = () => { const e = document.activeElement; return !!e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && e.type !== 'file'; };
@@ -22,8 +23,10 @@ const Screen = (() => {
 
   let free = false;
   const moves = (e) => { for (let n = e.target; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) { if (n === document.activeElement && typing()) return true; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true; } return false; };
-  document.addEventListener('touchstart', (e) => { free = e.touches.length > 1 || moves(e); }, { passive: true });
+  document.addEventListener('touchstart', (e) => { free = moves(e); }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!free && e.cancelable) e.preventDefault(); }, { passive: false });
+  let last = 0;   // the second of two quick taps does nothing, except on something that can be tapped
+  document.addEventListener('touchend', (e) => { const quick = e.timeStamp - last < 400; last = e.timeStamp; if (quick && e.cancelable && !e.target.closest('button, a, input, label, [data-drag], [data-tap]')) e.preventDefault(); }, { passive: false });
 
   return {
     onChange: (f) => { tell = f; },
