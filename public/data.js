@@ -1,6 +1,6 @@
 /* Muscles, colours, the exercise library and the starting list for each day. */
-const COLOR = { chest: '#FFE500', tri: '#C79BFF', back: '#4C93FF', bi: '#FF8A5C', legs: '#35D07F', sh: '#FF9EC8', abs: '#9FE8F0' };
-const SHADE = { chest: '#C4AE00', tri: '#9470C9', back: '#3270CF', bi: '#CC6438', legs: '#259C5E', sh: '#CC7099', abs: '#6FB6BE' };
+const COLOR = { chest: '#FFE500', tri: '#C79BFF', back: '#4C93FF', bi: '#FF8A5C', legs: '#35D07F', sh: '#FF9EC8', abs: '#9FE8F0', cardio: '#FF4A4A' };
+const SHADE = { chest: '#C4AE00', tri: '#9470C9', back: '#3270CF', bi: '#CC6438', legs: '#259C5E', sh: '#CC7099', abs: '#6FB6BE', cardio: '#C23030' };
 const MUSCLE = { chest: 'Chest', tri: 'Triceps', back: 'Back', bi: 'Biceps', legs: 'Legs', sh: 'Shoulders', abs: 'Abs' };
 
 // name, short name for the side tab, muscle, kind, first-time weight, first-time reps
@@ -24,7 +24,8 @@ const LIBRARY = [
 const DAYS = [
   ['Chest and tri', 'Chest\nand tri', 'chest', 'tri'], ['Back and bi', 'Back\nand bi', 'back', 'bi'],
   ['Legs', 'Legs', 'legs', 'legs'], ['Shoulders and abs', 'Shoulders\nand abs', 'sh', 'abs'],
-  ['Push', 'Push', 'chest', 'tri'], ['Pull', 'Pull', 'back', 'bi']
+  ['Push', 'Push', 'chest', 'tri'], ['Pull', 'Pull', 'back', 'bi'],
+  ['Cardio', 'Cardio', 'cardio', 'cardio']   // opens the cardio sheet, not a workout
 ];
 const STARTERS = {
   'Chest and tri': ['Bench press', 'Incline barbell', 'Pec deck', 'Dips', 'Cable pushdown', 'Overhead extension'],

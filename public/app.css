@@ -16,7 +16,7 @@ label:focus-within{outline:3px solid #fff;outline-offset:-3px}[role=dialog] labe
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* the clock strip and the home bar on an iPhone; fit() reads these */
-#amount:focus-visible{outline:0!important}
+#amount:focus-visible,#act-min:focus-visible,#act-dist:focus-visible{outline:0!important}
 #safe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* the passcode screen */
 [data-pad] button{transition:background-color .3s,transform .14s cubic-bezier(.2,1.6,.4,1)}

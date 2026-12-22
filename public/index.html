@@ -35,7 +35,7 @@
 <div style="position: absolute; left: 0; right: 0; top: 180px; bottom: calc({{ mz.foot }} + 74px); display: grid; grid-template-columns: 1fr {{ p.side }}; color: {{ p.ink }}">
 <div style="padding: 16px 20px; background: {{ p.c1 }}; overflow: hidden"><h2 style="margin: 0; font-size: {{ p.size }}; line-height: 0.88; font-weight: 900">{{ p.name }}</h2><div style="margin-top: 16px; font-size: 36px; line-height: 1.05; font-weight: 900">{{ p.big }}</div>
 <div style="margin-top: 14px"><sc-for list="{{ p.lines }}" as="l"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 3px solid; font-size: 26px; line-height: 1; font-weight: 800"><span>{{ l.a }}</span><span style="white-space: nowrap">{{ l.b }}</span></div></sc-for></div>
-<sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin-top: 8px; padding: 0 20px; border: 0; background: #000; color: #fff; font-size: 26px; font-weight: 800">Edit workout</button></sc-if></div>
+<sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 20px; border: 0; background: #000; color: #fff; font-size: 26px; font-weight: 800">Edit workout</button></sc-if><sc-if value="{{ p.canMove }}"><button type="button" data-onclick="{{ p.editMove }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 20px; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: 26px; font-weight: 800">{{ p.moveT }}</button></sc-if></div>
 <div style="background: {{ p.c2 }}"></div>
 </div>
 </div>
@@ -233,6 +233,22 @@
 </div>
 </div>
 </sc-if>
+<sc-if value="{{ hasCardio }}"><div data-a="cardio" style="position: relative; padding-bottom: 12px; border-top: 3px solid #000; overflow: hidden; background: #FF4A4A; color: #000">
+<div style="position: relative; height: 146px"><div aria-hidden="true" style="position: absolute; left: 14px; top: 8px; height: 136px; display: flex; font-size: 160px; line-height: 136px; font-weight: 900"><sc-for list="{{ cR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 136px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<h2 style="position: absolute; left: {{ cCapX }}; right: 8px; top: 48px; margin: 0; transition: left .24s cubic-bezier(.3,.9,.3,1); font-size: 30px; line-height: 28px; font-weight: 900; white-space: nowrap">{{ cCap1 }}<br>{{ cCap2 }}</h2></div>
+<div data-onpointerdown="{{ g.cols.down }}" data-onpointermove="{{ g.cols.move }}" data-onpointerup="{{ g.cols.up }}" data-onpointercancel="{{ g.cols.cancel }}" role="img" aria-label="{{ cSay }}" style="display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 20px; touch-action: pan-y; cursor: ew-resize"><sc-for list="{{ cCols }}" as="b"><span style="flex: 1; height: {{ b.h }}; background: #000; opacity: {{ b.o }}; transition: opacity .12s, height .3s cubic-bezier(.3,.9,.3,1)"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; margin: 6px 20px 10px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700"><span>{{ cFrom }}</span><span>{{ cTo }}</span></div>
+<div style="padding: 0 20px"><sc-for list="{{ cKinds }}" as="k"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 3px solid; font-size: 26px; line-height: 1; font-weight: 800"><span>{{ k.n }}</span><span style="white-space: nowrap">{{ k.v }}</span></div></sc-for></div>
+</div></sc-if>
 <div style="padding: 18px 20px 16px; background: #fff; color: #000">
 <h2 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 900">Body weight</h2>
 <sc-if value="{{ hasW }}"><div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; line-height: 1"><span style="font-size: 96px; line-height: 0.84; font-weight: 900">{{ wBig }}</span><span style="font-size: 28px; font-weight: 900">{{ wCap }}</span></div>
@@ -267,8 +283,8 @@
 </section>
 
 <nav data-a="tabs" aria-label="Sections" data-onpointerdown="{{ g.tabs.down }}" data-onpointermove="{{ g.tabs.move }}" data-onpointerup="{{ g.tabs.up }}" data-onpointercancel="{{ g.tabs.cancel }}" style="position: absolute; left: {{ barLeft }}; bottom: {{ mz.foot }}; width: 304px; height: 60px; box-sizing: border-box; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 6px #000; touch-action: none; will-change: transform">
-<div style="position: relative; display: grid; grid-template-columns: repeat(3, 98px); height: 50px; font-size: 25px; font-weight: 800"><button type="button" data-onclick="{{ tab0 }}" aria-current="{{ on0 }}" style="padding: 0; border: 0; background: transparent; color: #000">Lift</button><button type="button" data-onclick="{{ tab1 }}" aria-current="{{ on1 }}" style="padding: 0; border: 0; background: transparent; color: #000">Check-in</button><button type="button" data-onclick="{{ tab2 }}" aria-current="{{ on2 }}" style="padding: 0; border: 0; background: transparent; color: #000">Trends</button>
-<div data-a="pill" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 98px; height: 50px; border-radius: 25px; overflow: hidden; background: #000; pointer-events: none; will-change: transform"><div data-a="pillIn" style="display: flex; width: 294px; color: #fff; line-height: 50px; will-change: transform"><span style="width: 98px; text-align: center">Lift</span><span style="width: 98px; text-align: center">Check-in</span><span style="width: 98px; text-align: center">Trends</span></div></div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, 98px); height: 50px; font-size: 25px; font-weight: 800"><button type="button" data-onclick="{{ tab0 }}" aria-current="{{ on0 }}" style="padding: 0; border: 0; background: transparent; color: #000">{{ tabT }}</button><button type="button" data-onclick="{{ tab1 }}" aria-current="{{ on1 }}" style="padding: 0; border: 0; background: transparent; color: #000">Check-in</button><button type="button" data-onclick="{{ tab2 }}" aria-current="{{ on2 }}" style="padding: 0; border: 0; background: transparent; color: #000">Trends</button>
+<div data-a="pill" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 98px; height: 50px; border-radius: 25px; overflow: hidden; background: #000; pointer-events: none; will-change: transform"><div data-a="pillIn" style="display: flex; width: 294px; color: #fff; line-height: 50px; will-change: transform"><span style="width: 98px; text-align: center">{{ tabT }}</span><span style="width: 98px; text-align: center">Check-in</span><span style="width: 98px; text-align: center">Trends</span></div></div>
 </div></nav>
 
 <!-- A workout -->
@@ -579,7 +595,7 @@
 <ol style="margin: 0; padding-left: 22px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500"><li style="margin: 0 0 10px; padding-left: 4px"><b>Find Health Samples</b>. Tap the word after “Type is” and pick Sleep.</li><li style="margin: 0 0 10px; padding-left: 4px"><b>Text</b>. Add Health Samples to it three times, each on its own line. Leave the first. Tap the second and pick Start Date, then the third and pick End Date.</li><li style="margin: 0 0 10px; padding-left: 4px"><b>Get Contents of URL</b>. If it filled itself in, tap that and Clear Variable. Paste your link. Then open its arrow: Method is POST, Request Body is JSON. Add a Text field named sleep, with the Text from step 2 in it.</li></ol>
 <button type="button" data-onclick="{{ linkCopy }}" disabled="{{ noLink }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #FFE500; color: #000; font-size: 30px; font-weight: 900">{{ linkCopied }}</button>
 <h3 style="margin: 22px 0 10px; font-size: 28px; line-height: 1; font-weight: 900">Then make it automatic</h3>
-<p style="margin: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500">Run it once and allow everything. Then go to Automation in Shortcuts, tap + and App, and pick the app you open first each morning. Choose Is Opened and Run Immediately. On iOS 27, Automation is under Edit.</p>
+<p style="margin: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 1.35; font-weight: 500">Run it once and allow everything. Then go to Automation in Shortcuts, tap + and App, and pick the four or five apps you use most. Choose Is Opened and Run Immediately. On iOS 27, open the shortcut instead, tap Search, then Automation, then App. Turn Automation on and Confirm Before Run off.</p>
 </sc-if>
 <sc-if value="{{ shSet }}">
 <p role="status" style="margin: 0 0 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ setT }}</p>
@@ -589,6 +605,7 @@
 
 </sc-if>
 <sc-if value="{{ shPrefs }}">
+<button type="button" data-onclick="{{ prefDays }}" style="width: 100%; height: 60px; padding: 0; border: 0; border-top: 2px solid #E4E4E4; background: transparent; color: #000; display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 30px; font-weight: 800"><span>Your days</span><span style="display: flex; align-items: center; gap: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 500">{{ prefDaysT }}<svg width="11" height="18" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></span></button>
 <button type="button" data-onclick="{{ prefSleep }}" style="width: 100%; height: 60px; padding: 0; border: 0; border-top: 2px solid #E4E4E4; background: transparent; color: #000; display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 30px; font-weight: 800"><span>Automatic sleep</span><span style="display: flex; align-items: center; gap: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 500">{{ prefSleepT }}<svg width="11" height="18" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></span></button>
 <button type="button" data-onclick="{{ prefClaude }}" style="width: 100%; height: 60px; padding: 0; border: 0; border-top: 2px solid #E4E4E4; background: transparent; color: #000; display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 30px; font-weight: 800"><span>Claude</span><span style="display: flex; align-items: center; gap: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 500">{{ prefClaudeT }}<svg width="11" height="18" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></span></button>
 <h3 style="margin: 0; padding: 20px 0 10px; border-top: 2px solid #E4E4E4; font-size: 28px; line-height: 1; font-weight: 900">Your data, as spreadsheets</h3>
@@ -614,8 +631,9 @@
 <sc-if value="{{ owner }}"><div style="display: grid; grid-template-columns: 1fr auto; margin-top: 4px"><input id="friend-name" aria-label="Friend’s name" placeholder="Friend’s name" autocomplete="off" enterkeyhint="done" value="{{ palN }}" data-onchange="{{ palSet }}" data-onkeydown="{{ palKey }}" style="width: 100%; min-width: 0; height: 56px; box-sizing: border-box; padding: 0 14px; border: 0; background: #E4E4E4; color: #000; font-size: 26px; font-weight: 800"><button type="button" data-onclick="{{ palAdd }}" style="height: 56px; padding: 0 22px; border: 0; background: #000; color: #fff; font-size: 26px; font-weight: 900">Invite</button></div></sc-if>
 </sc-if>
 <sc-if value="{{ shOther }}">
-<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px"><sc-for list="{{ acts }}" as="k"><button type="button" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="height: 52px; padding: 0; border: 0; background: {{ k.bg }}; color: {{ k.fg }}; font-size: 26px; font-weight: 800">{{ k.n }}</button></sc-for></div>
-<div style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 170px"><div data-drag="1" data-onpointerdown="{{ num.min }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" style="position: relative; width: 190px; height: 110px; touch-action: none; cursor: ns-resize"><div aria-hidden="true" style="display: flex; justify-content: center; font-size: 124px; line-height: 110px; font-weight: 900; opacity: {{ actOp }}"><sc-for list="{{ actR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 110px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px"><sc-for list="{{ acts }}" as="k"><button type="button" key="{{ k.n }}" data-onclick="{{ k.go }}" aria-pressed="{{ k.on }}" style="height: 52px; padding: 0; border: 0; background: {{ k.bg }}; color: {{ k.fg }}; font-size: 25px; font-weight: 800; white-space: nowrap">{{ k.n }}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: {{ actCols }}; gap: 8px; margin-top: 20px; height: 146px">
+<div data-a="actMin" data-drag="1" data-onpointerdown="{{ num.min }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ tapNum }}" style="position: relative; height: 112px; touch-action: none; cursor: ns-resize"><div aria-hidden="true" style="display: flex; justify-content: center; font-size: {{ actFs }}; line-height: 112px; font-weight: 900; color: #000; opacity: {{ actOp }}"><sc-for list="{{ actR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 112px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
 1
 2
 3
@@ -624,11 +642,32 @@
 6
 7
 8
-9</span></span></sc-for></div><sc-if value="{{ onMin }}"><div data-a="rollM" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 110px; font-size: 124px; line-height: 110px; letter-spacing: -0.02em;"></div></sc-if></div><span style="font-size: 30px; line-height: 1; font-weight: 900">minutes</span></div>
+9</span></span></sc-for></div><sc-if value="{{ onMin }}"><div data-a="rollM" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 112px; font-size: {{ actFs }}; line-height: 112px; letter-spacing: -0.02em"></div></sc-if><input id="act-min" aria-label="Minutes" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="{{ minV }}" data-onchange="{{ minType }}" data-onfocus="{{ bwFocus }}" data-onblur="{{ actBlur }}" data-onkeydown="{{ minKeys }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: 112px; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: center; font-size: {{ actFs }}; line-height: 112px; font-weight: 900; letter-spacing: -0.02em; color: {{ minInk }}; caret-color: #000"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 114px; text-align: center; font-size: 26px; line-height: 30px; font-weight: 800; opacity: {{ actLb }}; transition: opacity .16s">{{ actU }}</div></div>
+<sc-if value="{{ hasDist }}"><div data-a="actDist" data-drag="1" data-onpointerdown="{{ num.dist }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ tapNum }}" style="position: relative; height: 112px; touch-action: none; cursor: ns-resize"><div aria-hidden="true" style="display: flex; justify-content: center; font-size: {{ actFs }}; line-height: 112px; font-weight: 900; color: {{ distC }}; opacity: {{ distOp }}"><sc-for list="{{ distA }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 112px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><sc-if value="{{ distDot }}"><span style="width: .2em; text-align: center">.</span><sc-for list="{{ distB }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 112px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></sc-if></div><sc-if value="{{ onDist }}"><div data-a="rollD" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 112px; font-size: {{ actFs }}; line-height: 112px; letter-spacing: -0.02em"></div></sc-if><input id="act-dist" aria-label="{{ distSay }}" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="{{ distV }}" data-onchange="{{ distType }}" data-onfocus="{{ bwFocus }}" data-onblur="{{ actBlur }}" data-onkeydown="{{ distKeys }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: 112px; box-sizing: border-box; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: center; font-size: {{ actFs }}; line-height: 112px; font-weight: 900; letter-spacing: -0.02em; color: {{ distInk }}; caret-color: #000"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 114px; text-align: center; font-size: 26px; line-height: 30px; font-weight: 800; opacity: {{ actLb }}; transition: opacity .16s">{{ distU }}</div></div></sc-if>
+</div>
+<p style="min-height: 24px; margin: 14px 0 12px; text-align: center; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; line-height: 24px; font-weight: 500">{{ actNote }}</p>
 <button type="button" data-onclick="{{ actLog }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ actT }}</button>
-<button type="button" data-onclick="{{ mix }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px; background: #FFE500; color: #000">Build a workout instead</button>
-<button type="button" data-onclick="{{ splitOpen }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Edit days</button>
-<sc-if value="{{ actOff }}"><button type="button" data-onclick="{{ actGone }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Remove what I logged</button></sc-if>
+<sc-if value="{{ hasActs }}"><div style="margin-top: 14px"><sc-for list="{{ actList }}" as="m"><div key="{{ m.id }}" style="display: flex; align-items: center; height: 50px; border-top: 2px solid #E4E4E4; font-size: 26px; line-height: 1; font-weight: 800"><span style="flex: 1; min-width: 0">{{ m.n }}</span><span style="white-space: nowrap">{{ m.v }}</span><button type="button" data-onclick="{{ m.cut }}" aria-label="{{ m.say }}" style="width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: transparent; color: #000"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2 2 18" stroke="currentColor" stroke-width="4"></path></svg></button></div></sc-for></div></sc-if>
+<sc-if value="{{ actMore }}"><button type="button" data-onclick="{{ mix }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; font-size: 30px; font-weight: 900; margin-top: 3px; background: #FFE500; color: #000">Build a workout instead</button>
+<button type="button" data-onclick="{{ splitOpen }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Edit days</button></sc-if>
 </sc-if>
 </div>
 <sc-if value="{{ shEx }}"><div style="flex: none; padding: 8px 20px 24px"><button type="button" data-onclick="{{ sheetDone }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ sheetGo }}</button></div></sc-if>
@@ -668,6 +707,7 @@
 <script src="motion.js"></script>
 <script src="lifting.js"></script>
 <script src="nights.js"></script>
+<script src="cardio.js"></script>
 <script src="app.js"></script>
 <script src="gate.js"></script>
 <script src="main.js"></script>
