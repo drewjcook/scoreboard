@@ -10,6 +10,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as Claude from './claude.js';
 import { nights, plain } from './sleep.js';
+import { product } from './food.js';
 
 const FRIEND = /^\/f\/([a-z2-9]{10})(\/.*)?$/, box = (env, who) => env.BOX.get(env.BOX.idFromName(who === 'main' ? 'main' : 'friend:' + who));
 
@@ -83,6 +84,7 @@ export class Box extends DurableObject {
     if (at === '/api/key' && post) return this.key(String(body.key || '').trim());
     if (at === '/api/model' && post) { if (!Claude.MODELS[body.model]) return no(400, 'model'); this.put('model', body.model); return this.hello(inside); }
     if (at === '/api/sleep-link' && post) return reply({ url: url.origin + (this.who === 'main' ? '' : '/f/' + this.who) + '/s/' + this.link(body.fresh) });
+    if (at === '/api/code' && !post) { const code = url.searchParams.get('c') || ''; return /^\d{6,14}$/.test(code) ? reply({ got: await product(code, this.env.FOOD_URL) }) : no(400, 'code'); }
     if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));

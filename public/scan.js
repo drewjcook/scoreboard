@@ -1,7 +1,7 @@
 /* The camera and barcodes. Everything here runs on the phone: the reader (zxing, in scan/) finds the barcode,
    and food/<n>.txt holds the packaged-food list from USDA FoodData Central (October 2026, public domain).
    Each line: barcode, name, one serving, then calories, protein, carbs, saturated and unsaturated fat per serving.
-   A barcode lives in file number (barcode mod 120). */
+   A barcode lives in file number (barcode mod 120). What isn't there is looked up on Open Food Facts, by the server. */
 const Scan = (() => {
   const FILES = 120, seen = {};
   let ready = null;
@@ -54,15 +54,28 @@ const Scan = (() => {
   const jpeg = (img) => draw(img, 1600).toDataURL('image/jpeg', 0.86).split(',')[1];
 
   // ----------------- live camera
+  const SEVERAL = /back (triple|dual wide)/i;
   const from = (video) => navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1920 }, height: { ideal: 1080 }, ...video } });
+  let lens = '';   // the one that worked last time, so it opens faster the next
   const camera = async (video) => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
-    let s = await from({ facingMode: { ideal: 'environment' } });
     const off = (q) => q.getTracks().forEach((t) => t.stop());
-    try {   // on an iPhone with several back cameras, this one switches to the close-up lens by itself, so near barcodes stay sharp
-      const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'), best = all.find((d) => /back (triple|dual wide)/i.test(d.label));
-      if (best && best.label !== s.getVideoTracks()[0].label) { off(s); s = await from({ deviceId: { exact: best.deviceId } }).catch(() => from({ facingMode: { ideal: 'environment' } })); }
-    } catch (e) { /* keep the first one */ }
+    let s = lens ? await from({ deviceId: { exact: lens } }).catch(() => null) : null;
+    if (!s) {
+      s = await from({ facingMode: { ideal: 'environment' } });
+      try {   // on an iPhone with several back cameras, this one switches to the close-up lens by itself, so near barcodes stay sharp
+        const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'), best = all.find((d) => SEVERAL.test(d.label));
+        if (best && best.label !== s.getVideoTracks()[0].label) { off(s); s = await from({ deviceId: { exact: best.deviceId } }).catch(() => from({ facingMode: { ideal: 'environment' } })); }
+      } catch (e) { /* keep the first one */ }
+    }
+    const t = s.getVideoTracks()[0];
+    try {   // those cameras can start on the 0.5x lens, which makes a barcode half the size. Twice their widest is the ordinary 1x
+      const can = t.getCapabilities ? t.getCapabilities() : {}, want = {};
+      if (can.zoom && SEVERAL.test(t.label)) want.zoom = Math.min(can.zoom.max, can.zoom.min * 2);
+      if (Array.isArray(can.focusMode) && can.focusMode.includes('continuous')) want.focusMode = 'continuous';
+      if (Object.keys(want).length) await t.applyConstraints({ advanced: [want] });
+      lens = t.getSettings().deviceId || '';
+    } catch (e) { /* it still works, only wider */ }
     video.srcObject = s; video.muted = true; video.setAttribute('playsinline', '');
     await video.play();
     return () => { off(s); video.srcObject = null; };
@@ -70,28 +83,51 @@ const Scan = (() => {
   // the part of the video you can see: it fills the screen, so its sides or its top and bottom are cut off
   const seenPart = (video) => { const W = video.videoWidth, H = video.videoHeight, k = Math.max(video.clientWidth / W, video.clientHeight / H) || 1, w = Math.min(W, video.clientWidth / k), h = Math.min(H, video.clientHeight / k); return { x: (W - w) / 2, y: (H - h) / 2, w, h, k }; };
   const still = (video) => { const p = seenPart(video), c = document.createElement('canvas'); c.width = Math.round(p.w); c.height = Math.round(p.h); c.getContext('2d').drawImage(video, p.x, p.y, p.w, p.h, 0, 0, c.width, c.height); return c; };
-  // looks for a barcode until alive() says stop. The same one has to be read twice. Gives the code and where it is on screen
-  const live = async (video, alive, hit) => {
+  // how crisp the middle of the picture is: the size of the jumps between neighbouring pixels
+  const small = document.createElement('canvas');
+  const crisp = (video) => {
+    const p = seenPart(video), n = Math.round(Math.min(360, p.w, p.h)), x = small.getContext('2d', { willReadFrequently: true });
+    small.width = small.height = n; x.drawImage(video, p.x + (p.w - n) / 2, p.y + (p.h - n) / 2, n, n, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data; let sum = 0, all = 0;
+    for (let i = 0, end = d.length - n * 4 - 8; i < end; i += 8) { const g = d[i + 1], a = g - d[i + 9], b = g - d[i + n * 4 + 1]; sum += a * a + b * b; all += g; }
+    return sum / (all + 1);
+  };
+  const frame = (video) => new Promise((ok) => { const t = setTimeout(ok, 90); if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => { clearTimeout(t); ok(); }); });
+  // the sharpest of the next few frames. Hands shake and the lens takes a moment, so one frame picked at random is often a blurry one
+  const sharp = async (video, on) => {
+    const from = performance.now(); let best = null, top = -1, at = 0;
+    while (on()) {
+      const t = performance.now() - from, q = crisp(video);
+      if (q > top * 1.03) { top = q; best = still(video); at = t; }
+      if (t > 1100 || (t > 340 && t - at > 170)) break;
+      await frame(video);
+    }
+    return best;
+  };
+  // looks for a barcode until alive() says stop. aim(corners) says whether it's where you're pointing. It has to be read more than once,
+  // and the short kinds, which a blurry picture can fake, more often than that. Gives the code and where it is on screen
+  const live = async (video, alive, aim, hit) => {
     const z = await warm(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-    let last = '', turnNo = 0;
+    let last = '', n = 0, first = 0, seenAt = 0, turnNo = 0;
     while (alive()) {
       if (video.videoWidth && video.readyState > 1) {
         const p = seenPart(video), tilt = [0, 0, 0, 35, 0, 0, 0, -35][turnNo++ % 8], part = turnNo % 3 ? 0.62 : 1, w = Math.min(video.videoWidth, p.w * 1.3), h = p.h * part, s = Math.min(1, 1100 / Math.max(w, h)), a = tilt * Math.PI / 180;
         c.width = Math.round(w * s); c.height = Math.round(h * s);
         x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
         x.translate(c.width / 2, c.height / 2); x.rotate(a); x.drawImage(video, (video.videoWidth - w) / 2, p.y + (p.h - h) / 2, w, h, -c.width / 2, -c.height / 2, c.width, c.height);
-        const found = await z.readBarcodes(x.getImageData(0, 0, c.width, c.height), { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1 }).catch(() => []);
-        const b = found[0], g = b && b.isValid !== false && tidy(b.text, /UPC-?E/.test(b.format));
+        const found = await z.readBarcodes(x.getImageData(0, 0, c.width, c.height), { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], tryHarder: true, tryRotate: true, tryInvert: turnNo % 5 === 0, maxNumberOfSymbols: 1 }).catch(() => []);
+        const b = found[0], brief = b && /UPC-?E|EAN-?8/.test(b.format), g = b && b.isValid !== false && tidy(b.text, /UPC-?E/.test(b.format));
         if (g && alive()) {
-          if (g === last) {
-            const q = b.position, pts = q ? [q.topLeft, q.topRight, q.bottomRight, q.bottomLeft].map((o) => { const dx = o.x - c.width / 2, dy = o.y - c.height / 2; return { x: (dx * Math.cos(a) + dy * Math.sin(a)) / s * p.k + video.clientWidth / 2, y: (dy * Math.cos(a) - dx * Math.sin(a)) / s * p.k + video.clientHeight / 2 }; }) : null;
-            hit(g, pts); return;
+          const q = b.position, t = performance.now(), pts = q ? [q.topLeft, q.topRight, q.bottomRight, q.bottomLeft].map((o) => { const dx = o.x - c.width / 2, dy = o.y - c.height / 2; return { x: (dx * Math.cos(a) + dy * Math.sin(a)) / s * p.k + video.clientWidth / 2, y: (dy * Math.cos(a) - dx * Math.sin(a)) / s * p.k + video.clientHeight / 2 }; }) : null;
+          if (aim(pts)) {
+            if (g !== last || t - seenAt > 900) { last = g; n = 0; first = t; }
+            n++; seenAt = t;
+            if (n >= (brief ? 4 : 2) && t - first >= (brief ? 450 : 160)) { hit(g, pts); return; }
           }
-          last = g;
         }
       }
-      await new Promise((r) => setTimeout(r, last ? 20 : 70));
+      await new Promise((r) => setTimeout(r, performance.now() - seenAt < 900 && last ? 20 : 70));
     }
   };
-  return { warm, open, read, find, jpeg, tidy, long, weigh, camera, still, live };
+  return { warm, open, read, find, jpeg, tidy, long, weigh, camera, sharp, live };
 })();

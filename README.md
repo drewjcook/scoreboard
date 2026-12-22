@@ -13,7 +13,8 @@ There is nothing personal in this repository. What you log lives in your own Clo
 | `public/scan/` | The barcode reader, [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.8 (MIT) |
 | `src/index.js` | The server: passcode, saving, the sleep link |
 | `src/claude.js` | Every question asked of Claude, and the model prices |
-| `src/sleep.js` | Reads Apple Watch sleep sent by an iPhone Shortcut |
+| `src/sleep.js` | Reads sleep sent from Apple Health by an iPhone Shortcut |
+| `src/food.js` | Looks up a barcode that isn't in the list on [Open Food Facts](https://world.openfoodfacts.org) (data under the Open Database License). Only the barcode is sent |
 
 Cloudflare deploys this again every time the `main` branch changes.
 
@@ -21,7 +22,7 @@ Cloudflare deploys this again every time the `main` branch changes.
 
 1. After editing anything in `public/`, run `node tools/version.js` so phones notice there's a new version.
 2. `npm install`, then `npm run dev` runs it on your computer.
-3. `node test/sleep.test.js` checks the sleep reader.
+3. `node test/sleep.test.js` checks the sleep reader, and `node test/food.test.js` checks the barcode lookup.
 
 ## Friends
 

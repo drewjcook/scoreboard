@@ -48,7 +48,7 @@ class App extends Lifting {
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f) this.photoFile(f); });
     this.resume(); this.line();
     Store.start(() => { this.takeSleep(); this.changed(); if (!this.state.inWork && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) this.closeCam(); if (document.visibilityState === 'visible') this.checkPals(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') this.checkPals(); });
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
@@ -606,61 +606,81 @@ class App extends Lifting {
     return stops.length > 1 ? 'linear-gradient(90deg,' + stops.join(',') + ')' : '#fff';
   }
 
-  // ----------------- the camera. A barcode is picked up by itself; the button takes a photo of food or a label
+  // ----------------- the camera. A barcode held in the frame is picked up by itself; only the button takes a photo
   openCam(opts = {}) {
     if (this.state.cam) this.dropCam();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     this.stopRoll(); this.shot = null;
-    const me = this.camId = {}, W = this.W, H = this.H, w = opts.label ? 230 : 290, h = opts.label ? 340 : 170;
-    this.camFor = opts;
-    Object.entries({ bx: (W - w) / 2, by: H * 0.42 - h / 2, bw: w, bh: h }).forEach(([k, v]) => this.place(k, v));
+    const me = this.camId = {}; this.camFor = opts;
+    this.frameTo(opts.label ? 'label' : 'code', true);
     this.sp('cam').done = null; this.place('cam', 0); this.to('cam', 1, { k: 300, c: 32 });
     this.after = async () => {
-      const video = this.$('video'), alive = () => this.camId === me && !!this.state.cam && !this.state.cam.still;
+      const video = this.$('video'), alive = () => { const c = this.state.cam; return this.camId === me && !!c && !c.still && !c.busy; };
+      this.$('still').textContent = '';   // the last photo would sit on top of the live picture
       Scan.warm().catch(() => {});
       try {
         const stop = await Scan.camera(video);
         if (!alive()) { stop(); return; }
-        this.camStop = stop; this.setState({ cam: { ...this.state.cam, ready: true } });
-        if (!opts.label) Scan.live(video, alive, (code, pts) => this.gotCode(code, pts)).catch(() => {});
-      } catch (e) { if (alive()) this.setState({ cam: { ...this.state.cam, err: true } }); }
+        this.camStop = stop; this.camNow({ ready: true });
+        if (!opts.label) Scan.live(video, alive, (pts) => this.aimed(pts), (code, pts) => this.gotCode(code, pts)).catch(() => {});
+      } catch (e) { if (alive()) this.camNow({ err: true }); }
     };
     this.sp('sheet').done = null; this.place('sheet', 0);
-    this.setState({ sheet: null, cam: { still: false, ready: false, err: false, hit: false } });
+    this.setState({ sheet: null, cam: { still: false, ready: false, err: false, hit: false, busy: false, note: null } });
+  }
+  camNow(more) { if (this.state.cam) this.setState({ cam: { ...this.state.cam, ...more } }); }
+  frameTo(what, now) {   // the corners on screen: wide for a barcode, tall for a label
+    const W = this.W, H = this.H, w = what === 'label' ? 230 : 290, h = what === 'label' ? Math.min(340, H - 296) : 170, y = what === 'label' && !now ? (H + 70) / 2 : H * 0.42, at = { bx: (W - w) / 2, by: y - h / 2, bw: w, bh: h };
+    Object.entries(at).forEach(([k, v]) => (now ? this.place(k, v) : this.to(k, v, { k: 260, c: 24 })));
+  }
+  aimed(pts) {   // a barcode at the edge of the picture, or far away, isn't what you're pointing at
+    if (!pts) return true;
+    const X = pts.map((p) => p.x), Y = pts.map((p) => p.y), x = (Math.max(...X) + Math.min(...X)) / 2, y = (Math.max(...Y) + Math.min(...Y)) / 2, s = (n) => this.sp(n).x;
+    return Math.max(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)) > 70 && x > s('bx') - 20 && x < s('bx') + s('bw') + 20 && y > s('by') - 50 && y < s('by') + s('bh') + 50;
   }
   dropCam() { this.camId = null; if (this.camStop) { this.camStop(); this.camStop = null; } }
-  closeCam() { this.dropCam(); if (!this.state.cam) return; this.sp('cam').done = () => this.setState({ cam: null }); this.to('cam', 0, { k: 340, c: 36, e: 0.004 }); }
-  freeze(canvas) {   // the picture stays put while Claude looks at it
+  closeCam() {   // the picture keeps moving until it's off the screen
+    this.camId = null; if (!this.state.cam) { this.dropCam(); return; }
+    this.sp('cam').done = () => { this.dropCam(); this.setState({ cam: null }); }; this.to('cam', 0, { k: 340, c: 36, e: 0.004 });
+  }
+  freeze(canvas) {   // the photo stays put while Claude looks at it
     canvas.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
     const box = this.$('still'); if (box) { box.textContent = ''; box.append(canvas); }
     this.dropCam();
   }
-  gotCode(code, pts) {
-    const v = this.$('video'), k = this.el.getBoundingClientRect().width / this.el.offsetWidth || 1;
-    if (!v) return;
-    this.freeze(Scan.still(v));
+  async gotCode(code, pts) {   // nothing is photographed: the corners close on the barcode and the camera stays live while it's looked up
     if (pts) {
-      const X = pts.map((p) => p.x), Y = pts.map((p) => p.y), pad = 22, o = { k: 420, c: 26 };   // the frame jumps onto the barcode
+      const X = pts.map((p) => p.x), Y = pts.map((p) => p.y), pad = 22, o = { k: 420, c: 26 };
       const w = Math.max(120, Math.max(...X) - Math.min(...X) + pad * 2), h = Math.max(90, Math.max(...Y) - Math.min(...Y) + pad * 2);
       this.to('bx', (Math.max(...X) + Math.min(...X)) / 2 - w / 2, o); this.to('by', (Math.max(...Y) + Math.min(...Y)) / 2 - h / 2, o); this.to('bw', w, o); this.to('bh', h, o);
     }
     if (navigator.vibrate) navigator.vibrate(12);
-    this.setState({ cam: { ...this.state.cam, still: true, hit: true } });
-    const me = this.shot = {}; this.later(() => { if (this.shot !== me || !this.state.cam) return; this.scanTo({ step: 'look', say: 'Looking it up' }); this.lookUp(code, () => this.shot === me && this.state.sheet === 'scan'); }, 420);
+    this.camNow({ hit: true });
+    const me = this.shot = {}, on = () => this.shot === me && !!this.state.cam && !this.state.cam.still && !this.state.cam.busy && !this.state.sheet;
+    this.later(() => { if (on() && this.state.cam.hit) this.camNow({ note: { t: 'Looking it up' } }); }, 700);
+    const [r] = await Promise.all([this.fromCode(code), new Promise((ok) => this.later(ok, 380))]);
+    if (!on()) return;
+    if (r.kept) { this.howMuch(r.kept, true); this.closeCam(); return; }
+    if (r.item) { this.show(r.item, { code, from: r.from }); this.closeCam(); return; }
+    // not in either list: the same camera is now ready for the label, whenever you are
+    this.camFor = { label: true, code }; this.frameTo('label'); this.camNow({ hit: false, note: { t: 'Not in the food lists', p: r.say || 'Photograph the nutrition label instead. Next time, the barcode is enough.', code } });
   }
-  snap() {
-    const v = this.$('video');
-    if (!v || !v.videoWidth || this.state.cam.still) return;
-    const pic = Scan.still(v), send = Scan.jpeg(pic);
+  async snap() {
+    const v = this.$('video'), me = this.camId, opts = this.camFor;
+    if (!v || !v.videoWidth || this.state.cam.still || this.state.cam.busy) return;
+    this.shot = null; this.camNow({ busy: true, hit: false, note: null });
+    const pic = await Scan.sharp(v, () => this.camId === me);
+    if (!pic || this.camId !== me || !this.state.cam) return;
+    const send = Scan.jpeg(pic);
     this.freeze(pic); this.move(this.$('still'), [{ filter: 'brightness(4)' }, { filter: 'brightness(1)' }], { duration: 260, easing: 'ease-out' });
-    this.setState({ cam: { ...this.state.cam, still: true } });
-    this.estimate({ pic: send }, '', null, this.camFor);
+    this.camNow({ still: true, busy: false });
+    this.estimate({ pic: send }, '', null, opts);
   }
   async photoFile(file) {
     const opts = this.camFor || {}, me = this.shot = {}, img = await Scan.open(file).catch(() => null);
     if (this.shot !== me || !this.state.cam) return;
     if (!img) { this.scanTo({ step: 'fail', say: 'That photo wouldn\u2019t open. Try another one.' }); return; }
-    img.alt = ''; this.freeze(img); this.setState({ cam: { ...this.state.cam, still: true, err: false } });
+    img.alt = ''; this.freeze(img); this.camNow({ still: true, err: false, hit: false, note: null });
     if (!opts.label) { this.scanTo({ step: 'look', say: 'Looking at the photo' }); const code = await Scan.read(img).catch(() => null), on = () => this.shot === me && this.state.sheet === 'scan'; if (!on()) return; if (code) { this.lookUp(code, on); return; } }
     this.estimate({ pic: Scan.jpeg(img) }, '', null, opts);
   }
@@ -671,11 +691,19 @@ class App extends Lifting {
     c.style.transform = 'translateY(' + ((1 - this.sp('cam', 0).x) * 104).toFixed(3) + '%)';
     m.style.transform = 'translate(' + this.sp('bx').x.toFixed(1) + 'px,' + (this.sp('by').x + up).toFixed(1) + 'px)'; m.style.width = Math.max(60, this.sp('bw').x).toFixed(1) + 'px'; m.style.height = Math.max(60, this.sp('bh').x).toFixed(1) + 'px';
   }
-  async lookUp(code, on) {
-    const kept = (Store.data.app.meals || []).find((m) => m.code === code);   // scanned before: your own version wins
-    let item = kept, say = '';
-    if (!item) { this.setState({ scan: { step: 'look', say: 'Looking it up' } }); try { item = await Scan.find(code); } catch (e) { say = 'The food list didn\u2019t load. Check your signal, or photograph the nutrition label.'; } if (!on()) return; }
-    if (!item) this.setState({ scan: { step: 'missing', code, say } }); else if (kept) this.howMuch(kept, true); else this.show(item, { code, from: 'list' });
+  // a barcode scanned before is your own version; then the list in the app; then Open Food Facts
+  async fromCode(code) {
+    const kept = (Store.data.app.meals || []).find((m) => m.code === code); let lost = false;
+    if (kept) return { kept };
+    try { const item = await Scan.find(code); if (item) return { item, from: 'list' }; } catch (e) { lost = true; }
+    try { const { got } = await Net.get('code?c=' + code); if (got) return { item: got, from: 'off' }; } catch (e) { lost = lost || e.code === 'offline'; }
+    return lost ? { say: 'The food lists didn\u2019t load. Check your signal, or photograph the nutrition label.' } : {};
+  }
+  async lookUp(code, on) {   // for a barcode found in a photo, where the sheet is already open
+    this.setState({ scan: { step: 'look', say: 'Looking it up' } });
+    const r = await this.fromCode(code);
+    if (!on()) return;
+    if (r.kept) this.howMuch(r.kept, true); else if (r.item) this.show(r.item, { code, from: r.from }); else this.setState({ scan: { step: 'missing', code, say: r.say || '' } });
   }
   // the same food logged before under this name: near enough the same calories by weight, or by serving when there's no weight
   twin(it) { const m = this.meals().find((x) => x.n.toLowerCase() === it.n.trim().toLowerCase()); if (!m) return null; const by = m.g && it.g, a = by ? m.c / m.g : m.c, b = by ? it.c / it.g : it.c; return Math.abs(a - b) <= Math.max(a, b) * 0.15 ? { m, k: by ? it.g / m.g : 1 } : null; }
@@ -805,7 +833,7 @@ class App extends Lifting {
     this.stopRoll(); this.sp('sheet').done = () => { this.setState({ sheet: null, guess: '' }); if (then) then(); }; this.to('sheet', 0, { k: 340, c: 36, e: 0.004 });
   }
   sheetG() { return { start: (axis) => (axis === 'y' ? undefined : false), move: (g) => this.place('sheet', Math.min(1.02, 1 - g.dy / (this.H * 0.8))), end: (g, v) => { if (!v.cancel && (g.dy > 120 || v.vy > 700)) this.closeSheet(); else this.to('sheet', 1, { k: 260, c: 28 }); } }; }
-  drawSheet() { const s = this.$('sheet'); if (!s) return; const x = this.sp('sheet', 0).x; s.style.transform = 'translateY(' + ((1 - x) * 100).toFixed(3) + '%)'; this.$('shade').style.opacity = this.state.cam ? 0 : Math.max(0, Math.min(1, x)) * 0.7; const d = this.dragRow; if (d && d.el) d.el.style.transform = 'translateY(' + d.y.toFixed(1) + 'px)'; }
+  drawSheet() { const s = this.$('sheet'); if (!s) return; const x = this.sp('sheet', 0).x; s.style.transform = 'translateY(' + ((1 - x) * 100).toFixed(3) + '%)'; this.$('shade').style.opacity = Math.max(0, Math.min(1, x)) * 0.7 * (this.state.cam ? Math.max(0, Math.min(1, 1 - this.sp('cam').x)) : 1); const d = this.dragRow; if (d && d.el) d.el.style.transform = 'translateY(' + d.y.toFixed(1) + 'px)'; }
   // today's list: from the open workout, or one being put together
   list() { return this.state.inWork ? this.EX : (this.build || []); }
   setsOf(i) { return this.state.inWork ? (this.state.log[i] || []).length : 0; }
@@ -912,7 +940,7 @@ class App extends Lifting {
       ready: LK.ready.length > 0, wait: !LK.ready.length, linkT: LK.top ? 'Good days follow ' + good[LK.top.k][LK.top.r > 0 ? 0 : 1] : 'Nothing stands out yet', linkN: LK.top ? 'How closely each tracks a strong workout. 1.00 is perfect.' : 'These are all small enough to be luck.' + (s.view ? '' : ' Keep logging.'), bars: LK.ready.map((x) => ({ n: NAME[x.k], w: (Math.abs(x.r) / max * 100).toFixed(1) + '%', v: (x.r < 0 ? '\u2212' : '') + Math.abs(x.r).toFixed(2), c: LK.top && x.k === LK.top.k ? '#FFE500' : '#fff' })), waitW: Math.min(100, LK.most / LK.need * 100) + '%', waitN: s.view ? LK.most + ' of ' + LK.need + ' workouts so far.' : LK.most + ' of ' + LK.need + ' workouts. Then you\u2019ll see what your best days have in common.',
       plotOn: !!plot, dots: plot ? plot.dots : [], fit: plot ? plot.fit : 'M0 0', plotLo: plot ? plot.lo : '', plotHi: plot ? plot.hi : '', plotBox: '0 0 ' + (W - 40) + ' 126', saveLifts: () => this.save('lifts'), saveDays: () => this.save('days'), said: s.said || 'Spreadsheet files of everything you\u2019ve logged',
       // sheets
-      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), sheetT: s.sheet === 'watch' ? 'Apple Watch sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'pals' ? 'Friends' : s.sheet === 'split' ? 'Your days' : s.sheet === 'ask' ? 'Swap trends with ' + (s.ask || {}).name + '?' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the list' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? 'Something else' : s.inWork ? 'Today\u2019s exercises' : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
+      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), sheetT: s.sheet === 'watch' ? 'Apple Watch sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'pals' ? 'Friends' : s.sheet === 'split' ? 'Your days' : s.sheet === 'ask' ? 'Swap trends with ' + (s.ask || {}).name + '?' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the food lists' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? 'Something else' : s.inWork ? 'Today\u2019s exercises' : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
       exList: list.map((x, i) => ({ id: x.n, i, n: x.n, c: COLOR[x.m], sets: this.setsOf(i) ? plural(this.setsOf(i), 'set') : '', can: !this.setsOf(i) && (list.length > 1 || !s.inWork), say: 'Remove ' + x.n, cut: () => this.arrange(list.map((_, k) => k).filter((k) => k !== i)) })), muscles: Object.keys(MUSCLE).map((k) => ({ n: MUSCLE[k], c: k === s.muscle ? COLOR[k] : '#E4E4E4', on: k === s.muscle, go: () => this.setState({ muscle: k }) })), muscleC: COLOR[s.muscle],
       options: LIBRARY.concat(Store.data.app.custom || []).filter((x) => x.m === s.muscle && !names.includes(x.n)).map((x) => ({ id: x.n, n: x.n, add: () => this.addEx(x.n) })), freshV: s.fresh, freshSet: (e) => this.setState({ fresh: e.target.value }), freshKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.newEx(); } }, freshAdd: () => this.newEx(), freshHint: 'New ' + MUSCLE[s.muscle].toLowerCase() + ' exercise',
       meal: s.meal || EMPTY, mealN: (e) => this.setState({ meal: { ...s.meal, n: e.target.value } }), mealT: Object.fromEntries(FIELDS.map((f) => [f, (e) => this.setState({ meal: { ...this.state.meal, [f]: e.target.value.replace(/[^0-9.]/g, '') } })])), mealSave: () => this.saveMeal(), mealBtn: s.meal && s.meal.was ? 'Save' : 'Next', mealOld: !!(s.meal && s.meal.was), mealGone: () => { this.forget(s.meal.was); this.closeSheet(); },
@@ -920,13 +948,13 @@ class App extends Lifting {
       again: () => { if (sn.step === 'missing') this.openCam({ label: true, code: sn.code }); else if (['nokey', 'key', 'credit'].includes(sn.bad)) { this.closeCam(); this.openSet(); } else if (sn.src && (sn.src.text || sn.bad !== 'food')) this.estimate(sn.src, '', null, { code: sn.code, label: sn.label }); else this.openCam({ label: sn.label, code: sn.code }); },
       byHand: () => { this.shot = null; this.closeCam(); this.setState({ sheet: 'meal', guess: '', meal: { ...EMPTY, n: (sn.name || '').slice(0, 30), code: sn.code } }); },
       scanAsk: !!sn.ask, scanN: it.n || '', scanName: (e) => this.setState({ scan: { ...this.state.scan, bare: false, item: { ...this.state.scan.item, n: e.target.value.slice(0, sn.src ? 80 : 46) } } }), scanKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, scanBare: sn.bare ? 'Give it a name first' : 'Name', redo: !!(sn.src && it.n && it.n.trim() && it.n.trim() !== sn.named), redoGo: () => this.estimate(sn.src, it.n.trim(), { name: sn.named, serving: it.sv, grams: it.g, calories: it.c, protein: it.p, carbs: it.k, saturated: it.s, unsaturated: it.u }),
-      serving: sn.seen ? big1(sn.seen) + (it.g ? '. About ' + comma(it.g) + (it.ml ? ' ml' : ' g') + ' in all' : '') : it.sv ? (it.un && /^(1|a|an|one|the) /i.test(it.sv) ? '' : '1 ' + (it.un ? it.un[0] : 'serving') + ' is ') + it.sv + (it.g && !/\d ?(g|ml)\b/i.test(it.sv) ? ' (' + comma(it.g) + (it.ml ? ' ml)' : ' g)') : '') : '',
+      serving: sn.seen ? big1(sn.seen) + (it.g ? '. About ' + comma(it.g) + (it.ml ? ' ml' : ' g') + ' in all' : '') : it.sv ? (it.un && /^(1|a|an|one|the) /i.test(it.sv) ? '' : '1 ' + (it.un ? it.un[0] : 'serving') + ' is ') + it.sv + (it.g && !/\d ?(g|ml)\b/i.test(it.sv) ? ' (' + comma(it.g) + (it.ml ? ' ml)' : ' g)') : '') + (sn.from === 'off' ? '. From Open Food Facts' : '') : '',
       srv: show(sn.val || 1), srvOp: key === 'srv' ? 0 : 1, amtOp: key === 'srv' || s.amtT !== null ? 0 : 1, onSrv: key === 'srv', srvW: sn.unit ? wordOf(sn.unit, sn.val) : '', srvLess: () => this.nudge(-1), srvMore: () => this.nudge(1), lessT: '\u2212' + frac(un.by), moreT: '+' + frac(un.by), lessSay: un.by + ' ' + (sn.unit ? wordOf(sn.unit, un.by) : '') + ' less', moreSay: un.by + ' ' + (sn.unit ? wordOf(sn.unit, un.by) : '') + ' more',
       amtSay: 'How much, in ' + (sn.unit ? wordOf(sn.unit, 2) : 'servings'), amtV: s.amtT === null ? show(sn.val || 1) : s.amtT, amtInk: s.amtT === null ? 'transparent' : '#000', amtType: (e) => this.typeAmount(e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 6)), amtBlur: () => this.setState({ amtT: null }), amtKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.nudge(e.key === 'ArrowUp' ? 1 : -1); } },
       hasUnits: this.unitsOf(it).length > 1, units: this.unitsOf(it).map((k) => ({ n: k === 's' ? big1(wordOf('s', 2)) : UNITS[k].t, on: k === sn.unit, bg: k === sn.unit ? '#000' : '#E4E4E4', fg: k === sn.unit ? '#fff' : '#000', go: () => this.setUnit(k) })),
       parts: sn.step === 'found' ? [['Calories', 'c'], ['Protein', 'p'], ['Carbs', 'k'], ['Unsat fat', 'u'], ['Sat fat', 's']].map(([n, f]) => ({ n, v: per(f) + (f === 'c' || it[f] === undefined ? '' : ' g') })) : [], scanAdd: () => this.scanAdd(), addT: sn.had ? 'Save' : 'Add',
       wrongT: sn.from === 'saved' ? 'Edit this food' : sn.from === 'claude' ? 'Enter the numbers myself' : 'Wrong numbers? Photograph the label', wrong: () => { if (sn.from === 'saved' || sn.from === 'claude') { this.closeCam(); this.stopRoll(); this.setState({ sheet: 'meal', guess: '', meal: { ...EMPTY, was: sn.from === 'saved' ? it.n : '', n: it.n.slice(0, 46), ...Object.fromEntries(FIELDS.filter((f) => it[f] !== undefined).map((f) => [f, String(it[f])])) } }); } else this.openCam({ label: true, code: sn.code, name: it.n }); },
-      camOn: !!s.cam, camOpen: () => { if (!this.noClick) this.openCam(); }, camClose: () => this.closeCam(), camErr: !!cam.err, markC: cam.hit ? '#FFE500' : '#fff', markOp: cam.err || (cam.still && !cam.hit) ? 0 : 1, barY: cam.still || cam.err ? 'translateY(160px)' : 'none', noX: cam.still && s.sheet ? 'none' : 'flex', noSnap: !cam.ready || cam.still, snap: () => this.snap(), snapSay: this.camFor && this.camFor.label ? 'Photograph the label' : 'Photograph the food',
+      camOn: !!s.cam, camNote: !!cam.note, noteT: cam.note ? cam.note.t : '', noteP: cam.note ? cam.note.p || '' : '', noteHand: !!(cam.note && cam.note.code), noteGo: () => { const code = cam.note.code; this.shot = null; this.closeCam(); this.openSheet('meal', { meal: { ...EMPTY, code } }); }, snapIn: cam.busy ? 'scale(.72)' : 'none', camOpen: () => { if (!this.noClick) this.openCam(); }, camClose: () => this.closeCam(), camErr: !!cam.err, markC: cam.hit ? '#FFE500' : '#fff', markOp: cam.err || cam.still ? 0 : 1, barY: cam.still || cam.err ? 'translateY(160px)' : 'none', noX: cam.still && s.sheet ? 'none' : 'flex', noSnap: !cam.ready || cam.still || cam.busy, snap: () => this.snap(), snapSay: this.camFor && this.camFor.label ? 'Photograph the label' : 'Photograph the food',
       avgOn: !!AV, avgT: AV ? comma(AV.c) + ' cal, over ' + (s.view ? 'the' : 'your') + ' last ' + AV.days + ' full days' : '', avg: AV ? [['Protein', 'p', 4, '#FFE500'], ['Carbs', 'k', 4, '#4C93FF'], ['Unsat fat', 'u', 9, '#35D07F'], ['Sat fat', 's', 9, '#FF8A5C']].map(([n, f, e, c]) => ({ n, c, v: Math.round(AV[f]) + ' g', w: (AV[f] * e / Math.max(1, AV.p * 4 + AV.k * 4 + AV.u * 9 + AV.s * 9) * 100).toFixed(2) + '%' })) : [],
       nightOn: !!NT, nightT: NT ? hm(NT.d + NT.r + NT.c + NT.u) + ' asleep, over ' + (s.view ? 'the' : 'your') + ' last ' + NT.n + ' nights with the watch' : '', night: NT ? STAGES.map(([k, n, c]) => ({ n, c, v: hm(NT[k]), w: (NT[k] / (NT.d + NT.r + NT.c + NT.a) * 100).toFixed(2) + '%' })) : [],
       watchCopy: () => this.copyText(RECIPE(s.link), 'copied'), watchCopied: !s.link ? 'Getting your link' : s.said === 'copied' ? 'Copied' : s.said === 'no copy' ? 'Couldn\u2019t copy' : 'Copy the setup text', linkCopy: () => this.copyText(s.link, 'linked'), linkCopied: s.said === 'linked' ? 'Copied' : 'Copy just the link', noLink: !s.link,
