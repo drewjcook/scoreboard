@@ -61,7 +61,7 @@ class Motion extends DCLogic {
         const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1, b = e.currentTarget.getBoundingClientRect();
         const g = this.G = { h, id: e.pointerId, el: e.currentTarget, tgt: e.target, k, x0: e.clientX, y0: e.clientY, x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k, dx: 0, dy: 0, on: false, trail: [] };
         g.px = g.x; g.py = g.y;
-        if (h.now) { grab(g); h.start('', g); } else if (h.hold) g.wait = setTimeout(() => { if (this.G === g && !g.on && h.hold(g)) grab(g); }, 140);
+        if (h.now) { grab(g); h.start('', g); } else if (h.hold) g.wait = setTimeout(() => { if (this.G === g && !g.on && h.hold(g)) grab(g); }, h.wait ? h.wait(g) : 140);
       },
       move: (e) => {
         const g = this.G;

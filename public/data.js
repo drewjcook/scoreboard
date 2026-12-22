@@ -19,9 +19,12 @@ const LIBRARY = [
 ].map(([n, t, m, kind, w, r]) => ({ n, t, m, kind, w, r }));
 
 // name, how it reads when the block is tall, the two muscles that colour it
+// every day there is: its name, the name on two lines, and the two muscles it's coloured and rested by.
+// The first four are the split until someone picks their own under Edit days
 const DAYS = [
   ['Chest and tri', 'Chest\nand tri', 'chest', 'tri'], ['Back and bi', 'Back\nand bi', 'back', 'bi'],
-  ['Legs', 'Legs', 'legs', 'legs'], ['Shoulders and abs', 'Shoulders\nand abs', 'sh', 'abs']
+  ['Legs', 'Legs', 'legs', 'legs'], ['Shoulders and abs', 'Shoulders\nand abs', 'sh', 'abs'],
+  ['Push', 'Push', 'chest', 'tri'], ['Pull', 'Pull', 'back', 'bi']
 ];
 const STARTERS = {
   'Chest and tri': ['Bench press', 'Incline barbell', 'Pec deck', 'Dips', 'Cable pushdown', 'Overhead extension'],

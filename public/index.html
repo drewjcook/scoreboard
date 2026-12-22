@@ -51,11 +51,11 @@
 <button type="button" data-block="1" data-onclick="{{ d.go }}" aria-label="{{ d.say }}" style="position: absolute; left: 0; top: 0; width: 100%; height: {{ BH }}; padding: 0; border: 0; border-top: 3px solid #000; display: grid; grid-template-columns: 1fr 104px; text-align: left; color: #000; font-weight: 900; line-height: 0.88; will-change: transform"><span style="padding: 11px 0 0 20px; height: 100%; box-sizing: border-box; background: {{ d.c1 }}; font-size: {{ d.fs }}"><span data-bn="1" style="display: inline-block; white-space: pre-line; transform-origin: 0 0">{{ d.n }}</span></span><span style="padding: 11px 18px 0 0; height: 100%; box-sizing: border-box; text-align: right; background: {{ d.c2 }}; font-size: {{ d.ds }}">{{ d.rest }}</span></button>
 </sc-for>
 </div>
-<div style="position: absolute; left: 0; right: 0; top: calc({{ BH }} + 186px); display: grid; grid-template-columns: auto auto auto 1fr; gap: 3px; font-size: 26px; font-weight: 800">
-<button type="button" data-start="4" data-onclick="{{ goPush }}" style="height: 56px; padding: 0 20px; border: 0; background: #333; color: #fff">Push</button>
-<button type="button" data-start="5" data-onclick="{{ goPull }}" style="height: 56px; padding: 0 20px; border: 0; background: #333; color: #fff">Pull</button>
-<button type="button" data-onclick="{{ other }}" aria-pressed="{{ otherOn }}" style="height: 56px; padding: 0 18px; border: 0; background: {{ otherBg }}; color: {{ otherFg }}">{{ otherT }}</button>
-<button type="button" data-onclick="{{ cant }}" aria-pressed="{{ cantOn }}" style="height: 56px; padding: 0; border: 0; background: {{ cantBg }}; color: {{ cantFg }}; white-space: nowrap">{{ cantText }}</button>
+<div style="position: absolute; left: 0; right: 0; top: calc({{ BH }} + 186px); display: flex; gap: 3px; font-size: 26px; font-weight: 800">
+<sc-if value="{{ hasPush }}"><button type="button" data-start="4" data-hold="Push" data-onclick="{{ goPush }}" style="flex: none; height: 56px; padding: 0 20px; border: 0; background: {{ pushBg }}; color: #fff">Push</button></sc-if>
+<sc-if value="{{ hasPull }}"><button type="button" data-start="5" data-hold="Pull" data-onclick="{{ goPull }}" style="flex: none; height: 56px; padding: 0 20px; border: 0; background: {{ pullBg }}; color: #fff">Pull</button></sc-if>
+<button type="button" data-hold="Other" data-onclick="{{ other }}" aria-pressed="{{ otherOn }}" style="flex: none; height: 56px; padding: 0 18px; border: 0; background: {{ otherBg }}; color: {{ otherFg }}">{{ otherT }}</button>
+<button type="button" data-onclick="{{ cant }}" aria-pressed="{{ cantOn }}" style="flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; background: {{ cantBg }}; color: {{ cantFg }}; white-space: nowrap">{{ cantText }}</button>
 </div>
 </div>
 </div>
@@ -462,6 +462,12 @@
 <button type="button" data-key="1" data-onclick="{{ sumClose }}" style="position: absolute; left: 20px; right: 20px; bottom: calc({{ under }} + 24px); height: 60px; border: 0; background: #fff; color: #000; font-size: 32px; font-weight: 900">Back to days</button>
 </div>
 </sc-if>
+<!-- Held Push, Pull or Other -->
+<sc-if value="{{ popOn }}">
+<div data-onclick="{{ popClose }}" style="position: absolute; inset: 0"></div>
+<button type="button" data-a="pop" data-onclick="{{ popGo }}" style="position: absolute; left: {{ popX }}; top: {{ popY }}; width: 150px; height: 56px; padding: 0; border: 0; background: {{ popBg }}; color: #000; box-shadow: 0 0 0 4px #000; font-size: 28px; font-weight: 900; transition: background-color .1s">Edit days<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" style="position: absolute; left: {{ popTip }}; top: 55px; overflow: visible"><path d="M-5 5L11 18.5L27 5" fill="none" stroke="#000" stroke-width="4"></path><path d="M0 0h22L11 13z" fill="{{ popBg }}" style="transition: fill .1s"></path></svg></button>
+</sc-if>
+
 <!-- The camera -->
 <sc-if value="{{ camOn }}">
 <div data-a="cam" role="dialog" aria-label="Camera" style="position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff; transform: translateY(100%); will-change: transform">
@@ -531,6 +537,10 @@
 <button type="button" data-onclick="{{ keyGo }}" disabled="{{ keyOff }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px">{{ keyB }}</button>
 <button type="button" data-onclick="{{ leave }}" style="position: relative; display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Sign out on this device</button>
 </sc-if>
+<sc-if value="{{ shSplit }}">
+<div style="display: grid; gap: 3px"><sc-for list="{{ splits }}" as="d"><button type="button" key="{{ d.id }}" data-splitrow="{{ d.id }}" data-onclick="{{ d.go }}" aria-pressed="{{ d.on }}" aria-label="{{ d.say }}" style="position: relative; height: 62px; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 72px; color: #000; text-align: left; font-size: 34px; line-height: 62px; font-weight: 900; white-space: nowrap"><span style="padding-left: 16px; background: {{ d.c1 }}; transition: background-color .24s">{{ d.n }}</span><span style="display: flex; align-items: center; justify-content: center; background: {{ d.c2 }}; transition: background-color .24s"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="transform: {{ d.spin }}; transition: transform .24s cubic-bezier(.3,1.4,.5,1)"><path d="M11 0v22M0 11h22" stroke="currentColor" stroke-width="4.5"></path></svg></span></button></sc-for></div>
+<button type="button" data-onclick="{{ splitDone }}" style="box-sizing: border-box; width: 100%; height: 60px; margin-top: 14px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">Done</button>
+</sc-if>
 <sc-if value="{{ shPal }}">
 <p role="status" style="margin: 0 0 14px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ palT }}</p>
 <sc-for list="{{ pals }}" as="f"><div key="{{ f.id }}" style="padding: 10px 0 14px; border-top: 2px solid #E4E4E4"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px"><h3 style="margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 32px; line-height: 1.1; font-weight: 900">{{ f.n }}</h3><button type="button" data-onclick="{{ f.gone }}" style="flex: none; height: 44px; padding: 0; border: 0; background: transparent; color: #000; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ f.goneT }}</button></div>
@@ -551,6 +561,7 @@
 9</span></span></sc-for></div><sc-if value="{{ onMin }}"><div data-a="rollM" aria-hidden="true" style="position: absolute; z-index: 1; pointer-events: none; font-weight: 900; font-kerning: none; text-align: center; left: 0; right: 0; top: 0; height: 110px; font-size: 124px; line-height: 110px; letter-spacing: -0.02em;"></div></sc-if></div><span style="font-size: 30px; line-height: 1; font-weight: 900">minutes</span></div>
 <button type="button" data-onclick="{{ actLog }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900">{{ actT }}</button>
 <button type="button" data-onclick="{{ mix }}" style="box-sizing: border-box; width: 100%; height: 60px; border: 0; background: #000; color: #fff; font-size: 30px; font-weight: 900; margin-top: 3px; background: #FFE500; color: #000">Build a workout instead</button>
+<button type="button" data-onclick="{{ splitOpen }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Edit days</button>
 <sc-if value="{{ actOff }}"><button type="button" data-onclick="{{ actGone }}" style="width: 100%; height: 48px; margin-top: 6px; border: 0; background: transparent; color: #000; font-size: 24px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px">Remove what I logged</button></sc-if>
 </sc-if>
 </div>
