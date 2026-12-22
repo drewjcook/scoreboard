@@ -28,7 +28,7 @@ class Cardio extends Nights {
   usualFor(k) { const m = this.moved().find((x) => x.k === k); return { k, min: m ? m.min : 30, d: m && this.unit(k) ? m.d || 0 : 0 }; }   // starts from last time
   openMoves(from, day = this.now) {
     const done = [...new Set(this.moved().map((m) => m.k))].filter((k) => MOVES[k]), order = done.concat(Object.keys(MOVES).filter((k) => !done.includes(k)));
-    this.build = []; this.openSheet('other', { act: { ...this.usualFor(order[0]), day, from, order, all: false }, actT: null });
+    this.build = []; this.openSheet('other', { act: { ...this.usualFor(order[0]), day, from, order, all: false }, actT: null, pastDay: null });
   }
   setAct(more) { this.setState({ act: { ...this.state.act, ...more } }); }
   pickMove(k) { this.stopRoll(); this.setState({ act: { ...this.state.act, ...this.usualFor(k) }, actT: null }); }

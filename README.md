@@ -28,6 +28,10 @@ Cloudflare deploys this again every time the `main` branch changes.
 
 Anyone can log sleep by hand on Check-in: tap the bar for the same times as last night, drag it, or type them. Settings, Automatic sleep connects an iPhone Shortcut that sends sleep from Apple Health, which covers an Apple Watch and anything else that saves sleep there. Stages only appear on nights that have them. Tapping the hours slept opens every night (`public/nights.js`).
 
+## Forgotten days
+
+Swipe back to any day on the first page to log the workout or the cardio you missed. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer.
+
 ## Cardio
 
 Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each of the last eight weeks. The code is in `public/cardio.js`. Friends you swap trends with don't see it.

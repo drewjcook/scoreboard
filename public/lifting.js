@@ -245,7 +245,7 @@ class Lifting extends Motion {
   }
   flag(s) {
     const i = s.hot === null ? (this.seen === undefined ? s.ex : this.seen) : s.hot, x = this.EX[i], done = (s.log[i] || []).filter((a) => !a.warm).length, l = x.last[0], t = x.kind === 'time';
-    return { flagName: x.n, flagLine: done ? done + (done > 1 ? ' sets' : ' set') + ' done today' : l ? 'Last time ' + (t ? l[1] + ' s' : (l[0] || 'BW') + '×' + l[1]) : 'First time' };
+    return { flagName: x.n, flagLine: done ? done + (done > 1 ? ' sets' : ' set') + ' done' + (this.work && this.work.date !== this.now ? '' : ' today') : l ? 'Last time ' + (t ? l[1] + ' s' : (l[0] || 'BW') + '×' + l[1]) : 'First time' };
   }
   letGo() { clearTimeout(this.hold); }
   key(step) {
