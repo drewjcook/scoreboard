@@ -1,5 +1,6 @@
 #!/bin/bash
 # Every check of the whole app, or just the ones you name:   bash test/app/run.sh        bash test/app/run.sh cardio past_days
+#                                                        and part 2 of 6, so six computers can share it:   PART=2/6 bash test/app/run.sh
 # Needs, once:   npm install   and   pip install playwright pillow
 # (and   playwright install chromium   unless CHROME_PATH points at a Chrome, as it does in Claude Code's cloud)
 # Prints a line only for what fails. "bad 0" is a pass. Screenshots are in test/app/.out
@@ -15,9 +16,10 @@ start() {
   (cd "$ROOT" && exec env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy setsid npx wrangler dev --port 8787 --local-protocol https --persist-to "$STATE/data" --var CLAUDE_URL:http://127.0.0.1:8899 --var FOOD_URL:http://127.0.0.1:8899) >.out/server.log 2>&1 & PIDS="$PIDS $!"
   for _ in $(seq 60); do curl -sk https://127.0.0.1:8787/api/hello >/dev/null && return; sleep .5; done; echo "The server didn't start. See test/app/.out/server.log"; exit 1
 }
-mkdir -p .out; FAILED=0
+mkdir -p .out; FAILED=0; LINE=0
 # DAY sets the page's clock. Tests on the same line share one server, in that order, because later ones use what the first one set up
 while read -r day names; do
+  LINE=$((LINE + 1)); [ -z "$PART" ] || [ $((LINE % ${PART#*/})) = $((${PART%/*} % ${PART#*/})) ] || continue
   want=; for n in $names; do [ $# = 0 ] && want=1; for w in "$@"; do [ "$w" = "$n" ] && want=1; done; done
   [ "$want" ] || continue
   start; [ "$day" = now ] && day=
@@ -29,6 +31,7 @@ done <<'LIST'
 now server_api
 now server_claude
 now server_friends
+now server_lists
 now credit
 2026-12-21 first_open food settings
 2026-12-21 sizes
@@ -44,6 +47,10 @@ now sleep_arrives
 now sleep_screen
 now cardio
 now past_days
+now two_phones
+now backup
+now own_exercises
+now small_things
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts
 LIST
 exit $FAILED

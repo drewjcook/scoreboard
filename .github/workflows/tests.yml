@@ -1,0 +1,48 @@
+# Runs every test on each pull request, and again on main. Six computers share the browser tests, so it takes minutes rather than half an hour
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/sleep.test.js
+      - run: node test/food.test.js
+      - name: Phones will notice the update
+        run: node tools/version.js && git diff --exit-code public/sw.js || { echo "Run node tools/version.js and commit public/sw.js"; exit 1; }
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci --no-fund --no-audit && pip install playwright pillow
+      - run: bash test/app/run.sh
+        env:
+          PART: ${{ matrix.part }}/6
+          CHROME_PATH: /usr/bin/google-chrome
+          WRANGLER_SEND_METRICS: 'false'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots-${{ matrix.part }}
+          path: test/app/.out
+          include-hidden-files: true

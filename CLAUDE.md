@@ -31,7 +31,7 @@ When reporting back, use plain words and short numbered steps, and do the work r
 3. Test (below), and look at the screenshots, not only the results.
 4. Update README.md if something works differently.
 
-After it's merged, phones update like this: close the app, open it for about ten seconds, close it and open it again. To see which version is live, open `/sw.js?<any number>` at the live address and read `VERSION`.
+After it's merged, phones update like this: open the app, wait about ten seconds, and tap "Get the new version" on the first screen. Leaving the app and coming back does it too. A new icon only shows after the app is deleted from the Home Screen and added again. To see which version is live, open `/sw.js?<any number>` at the live address and read `VERSION`.
 
 ## Tests
 
@@ -40,10 +40,12 @@ node test/sleep.test.js                      # reading sleep from any shortcut
 node test/food.test.js                       # looking up a barcode
 bash test/app/run.sh                         # everything, in a real browser with a real local server (about 25 minutes)
 bash test/app/run.sh cardio past_days        # only the ones named
+PART=2/6 bash test/app/run.sh                # one sixth of them
 ```
 
 Once per computer: `npm install`, `pip install playwright pillow`, and `playwright install chromium` unless `CHROME_PATH` is set. Run the ones near your change while working, and all of them before a pull request that touches `app.js`, `motion.js`, `store.js` or `index.html`.
 
+- GitHub runs all of them on every pull request, in six parts (`.github/workflows/tests.yml`). Don't ask the owner to merge until they pass.
 - `bad 0` is a pass. Lines starting with `!` about failed requests are expected where a test turns the network off or gives a wrong key.
 - Screenshots land in `test/app/.out/`, several in a row in one picture.
 - `test/app/fake_services.py` stands in for Claude and Open Food Facts. No test spends money.
@@ -53,16 +55,19 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
 | `index.html` | All the markup, in `<template id="app">` and `<template id="gate">` |
 | `dc.js` | The tiny template engine: `{{ name }}`, `<sc-if>`, `<sc-for>`, `data-onclick`. Holes take a name, never an expression, so work values out in `renderVals()` |
-| `app.js` | Day picker, check-in, food, Trends, sheets, Settings, and `renderVals()` |
+| `app.js` | Day picker, check-in, Trends, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
 | `lifting.js` | The workout screen and rest timer |
 | `nights.js` | Every night of sleep |
 | `cardio.js` | Cardio and other activities |
+| `food.js` | What was eaten, how much, Claude's estimates, and the camera screen |
+| `exercises.js` | The exercise list, and adding, renaming or removing your own |
+| `settings.js` | The backup file, spreadsheets and the weight goal |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
 | `store.js`, `net.js` | Saving on the phone first, then to the server. Works with no signal |
@@ -76,6 +81,9 @@ Things that aren't obvious:
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A sleep link can only add sleep, nothing else.
+- Lists (`eat`, `cardio`, `meals`, `custom`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
+- A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
+- Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
 - Clearing a night that a watch sent marks it as yours, so it doesn't come straight back.
 
 ## iPhone facts learned the hard way

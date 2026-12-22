@@ -24,6 +24,7 @@ Cloudflare deploys this again every time the `main` branch changes.
 2. `npm install`, then `npm run dev` runs it on your computer.
 3. `node test/sleep.test.js` checks the sleep reader, and `node test/food.test.js` checks the barcode lookup.
 4. `bash test/app/run.sh` checks the whole app in a real browser against a real local server. The top of that file says what it needs. Name some to run only those, like `bash test/app/run.sh cardio`.
+5. Every pull request runs all of them on GitHub too (`.github/workflows/tests.yml`).
 
 ## Sleep
 
@@ -37,9 +38,25 @@ Swipe back to any day on the first page to log the workout or the cardio you mis
 
 Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each of the last eight weeks. The code is in `public/cardio.js`. Friends you swap trends with don't see it.
 
+## Keeping it safe
+
+The log is kept on the phone and on the server. Settings, Save a copy puts everything in one file, and Bring one back reads it: it fills in what's missing and leaves what's already there alone. The first-time setup can start from that file too. It holds the log, not the passcode, the Claude key or any links.
+
+Two phones can log at the same time, even with no signal. Food, activities, saved foods and your own exercises are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
+
+## Your own exercises
+
+Type a name in the exercise list to add one, counted by weight, body weight or time. Edit changes its name everywhere, or takes it off the list. Workouts that have it keep it.
+
+## Weight goal
+
+Trends asks once whether you want to gain, stay the same or lose, and words its advice to match. It's under Settings, Weight goal. Until it's answered, Trends gives the numbers and no opinion.
+
 ## Friends
 
 At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day. What each of them has cost you this month is under Settings, Claude. A friend with their own key isn't counted there.
+
+Removing a friend locks them out at once. Their log is kept for 30 days in case it was a mistake: Bring back, at the bottom of Friends, returns it with the same link and passcode. After that it's deleted for good.
 
 Two friends can swap trends once both have said yes, and either can stop it at any time. Only the numbers behind the Trends page are sent: exercises with their sets, weight, hours asleep and sleep stages, and each day's food totals. Food names, workout names, notes and times of day are left out.
 
