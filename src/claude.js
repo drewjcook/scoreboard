@@ -5,6 +5,7 @@ export const MODELS = {
   'claude-haiku-5-5': { name: 'Haiku 5.5', in: 0.1, out: 0.5 }
 };
 export const FIRST = 'claude-sonnet-5-6';
+export const cost = ({ model, i, o, w }) => { const m = MODELS[model]; return (m ? i / 1e6 * m.in + o / 1e6 * m.out : 0) + w * 0.01; };   // in dollars. A web search is a cent
 export class Trouble extends Error { constructor(code, say) { super(say); this.code = code; } }
 
 const HOME = 'https://api.anthropic.com', SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 2 };

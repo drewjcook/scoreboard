@@ -29,6 +29,7 @@ done <<'LIST'
 now server_api
 now server_claude
 now server_friends
+now credit
 2026-12-21 first_open food settings
 2026-12-21 sizes
 now delete_workout
