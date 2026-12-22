@@ -106,7 +106,7 @@ const Store = (() => {
       const { meals = [], custom = [], ...rest } = o.app, mine = data.app.meals || [], own = data.app.custom || [], add = {};
       const more = (Array.isArray(meals) ? meals : []).filter((m) => map(m) && m.n && !mine.some((x) => x.n === m.n)), ex = (Array.isArray(custom) ? custom : []).filter((m) => map(m) && m.n && !own.some((x) => x.n === m.n));
       if (more.length) { add.meals = mine.concat(more); n.meals = more.length; } if (ex.length) add.custom = own.concat(ex);
-      ['goal', 'dur', 'split', 'aim'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
+      ['goal', 'dur', 'split', 'aim', 'you'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
       if (Object.keys(add).length) setApp(add);
       return n;
     }

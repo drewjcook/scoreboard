@@ -15,6 +15,7 @@ class A:
         off=(datetime.datetime.fromisoformat(os.environ['DAY']+'T12:00')-datetime.datetime.now()).total_seconds()*1000 if os.environ.get('DAY') else 0
         if off: s.p.add_init_script('(()=>{const D=Date,o=%d;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+o)}static now(){return D.now()+o}}})()'%off)
         if mock: s.p.add_init_script(MOCK)
+        s.p.add_init_script("addEventListener('DOMContentLoaded',()=>{App.prototype.greet=()=>{}})")   # no questions here; about_you.py answers them
         if seed is not None: s.p.add_init_script("if(!localStorage.getItem('MOCK-SERVER'))localStorage.setItem('MOCK-SERVER',%s)"%json.dumps(json.dumps(seed)))
         s.p.goto(f'http://127.0.0.1:{port}/index.html'); s.p.wait_for_timeout(900); s.c=s.x.new_cdp_session(s.p); s.S=[]; s.W=w; s.H=h
     def T(s,kind,x=0,y=0): s.c.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':[] if kind in('End','Cancel') else [{'x':x,'y':y}]})

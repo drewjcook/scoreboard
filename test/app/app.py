@@ -7,7 +7,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); MADE=HERE+'/.made/'; OUT=HERE+'
 B='https://localhost:8787'
 EXE=os.environ.get('CHROME_PATH') or None   # Claude Code's cloud has Chrome here; otherwise Playwright's own Chromium is used
 class A:
-    def __init__(s,pw,w=402,h=874,st=0,sb=34,engine='chromium',args=[],reduced=False,perms=['camera','clipboard-read','clipboard-write'],state=None,scale=1,css='',url=B,init=''):
+    def __init__(s,pw,w=402,h=874,st=0,sb=34,engine='chromium',args=[],reduced=False,perms=['camera','clipboard-read','clipboard-write'],state=None,scale=1,css='',url=B,init='',ask=False):
         s.b=getattr(pw,engine).launch(args=args+['--ignore-certificate-errors'],executable_path=EXE) if engine=='chromium' else getattr(pw,engine).launch()
         k=dict(viewport={'width':w,'height':h},device_scale_factor=scale,has_touch=True,is_mobile=True,ignore_https_errors=True,reduced_motion='reduce' if reduced else 'no-preference',storage_state=state)
         if engine=='chromium': k['permissions']=perms
@@ -16,6 +16,7 @@ class A:
         s.p.add_init_script("addEventListener('DOMContentLoaded',()=>{const c=document.createElement('style');c.textContent='#safe{padding-top:%dpx!important;padding-bottom:%dpx!important}%s';document.head.append(c)})"%(st,sb,css))
         off=(datetime.datetime.fromisoformat(os.environ['DAY']+'T12:00')-datetime.datetime.now()).total_seconds()*1000 if os.environ.get('DAY') else 0
         if off: s.p.add_init_script('(()=>{const D=Date,o=%d;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+o)}static now(){return D.now()+o}}})()'%off)
+        if not ask: s.p.add_init_script("addEventListener('DOMContentLoaded',()=>{App.prototype.greet=()=>{}})")   # about_you.py is the one that answers the questions
         s.p.add_init_script(init) if init else None; s.p.goto(url); s.w(1200); s.c=s.x.new_cdp_session(s.p) if engine=='chromium' else None
     def w(s,ms): s.p.wait_for_timeout(ms)
     def T(s,kind,x=0,y=0): s.c.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':[] if kind in('End','Cancel') else [{'x':x,'y':y}]})
