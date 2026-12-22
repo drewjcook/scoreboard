@@ -31,6 +31,7 @@ class A:
     def code(s,c,ms=900):
         for d in c: s.btn(d,60)
         s.w(ms)
+        s.p.locator('[data-a=cells][aria-label^="6 of"]').wait_for(state='detached',timeout=15000)   # still being checked. Typing it again now would hit a screen that's about to go
     def into(s):
         for _ in range(8):
             t=s.text()
