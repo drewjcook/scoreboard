@@ -96,6 +96,7 @@ Things that aren't obvious:
 - "Describe a Shortcut" is only on iOS 27 phones with Apple Intelligence.
 - Someone with no sleep recorded sends an empty message. That's a working connection, and the app says "Connected".
 - A Home Screen app can be dragged up and down by a few points unless it's stopped (`screen.js`).
+- The smallest pinch turns double-tap zoom on for everything that isn't a button. `screen.js` and `app.css` stop both. Anything that can be tapped but isn't a button needs `data-tap`, or a quick second tap on it is ignored.
 - Phones with several lenses can start on the wrong one. `scan.js` picks 1x and remembers the lens.
 - The camera must never take a photo by itself. It used to, whenever a barcode was in view.
 
