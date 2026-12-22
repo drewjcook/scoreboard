@@ -9,7 +9,7 @@
    behind the Trends page, once both of you have said yes. Either one can stop that at any time. */
 import { DurableObject } from 'cloudflare:workers';
 import * as Claude from './claude.js';
-import { nights, plain } from './sleep.js';
+import { nights, samples, missing, plain } from './sleep.js';
 import { product } from './food.js';
 
 const FRIEND = /^\/f\/([a-z2-9]{10})(\/.*)?$/, box = (env, who) => env.BOX.get(env.BOX.idFromName(who === 'main' ? 'main' : 'friend:' + who));
@@ -19,7 +19,7 @@ export default {
     const url = new URL(req.url), f = url.pathname.match(FRIEND), who = f ? f[1] : 'main';
     if (f && !f[2]) return Response.redirect(url.origin + url.pathname + '/', 302);
     if (f) url.pathname = f[2];
-    if (/^\/(api|s)\//.test(url.pathname)) { const r = new Request(url, req); r.headers.set('x-who', who); return box(env, who).fetch(r); }
+    if (/^\/(api|s)\//.test(url.pathname)) { const r = new Request(url, req); r.headers.set('x-who', who); r.headers.set('x-zone', (req.cf && req.cf.timezone) || ''); return box(env, who).fetch(r); }
     return f ? env.ASSETS.fetch(new Request(url, req)) : new Response('Not found', { status: 404 });   // the same app files, at the friend's own address
   }
 };
@@ -171,12 +171,21 @@ export class Box extends DurableObject {
   async sleep(req, token) {
     const t = this.get('link'), say = (s, code = 200) => new Response(s + '\n', { status: code, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     if (!t || !same(token, t)) return say('This sleep link isn\u2019t right. Copy it again from Scoreboard.', 404);
-    if (req.method !== 'POST') return say('The link works. The shortcut has to send to it with the method set to POST.', 405);
+    const old = this.get('sleep') || { nights: {} }, all = old.nights, now = Date.now(), note = (why, saw) => this.put('sleep', { at: now, n: 0, why, ...(saw ? { saw } : {}), nights: all });
+    if (req.method !== 'POST') { if (!old.n || now - old.at > 6e5) note('get'); return say('The link works. The shortcut has to send to it with the method set to POST.', 405); }
     if (+(req.headers.get('content-length') || 0) > 2e6) return say('That was too much at once. Send the last 3 days.', 413);
-    const got = nights(await plain(req)), dates = Object.keys(got).sort(), old = this.get('sleep') || { nights: {} }, all = old.nights, full = (n) => n.st.d + n.st.r + n.st.c + n.st.u;
-    dates.forEach((d) => { if (!all[d] || full(got[d]) >= full(all[d])) all[d] = got[d]; });
-    this.put('sleep', { at: Date.now(), n: dates.length, nights: Object.fromEntries(Object.keys(all).sort().slice(-10).map((d) => [d, all[d]])) });
-    if (!dates.length) return say('Scoreboard got the message but found no sleep in it. Check that each line has the value, the start date and the end date.', 422);
+    const text = await plain(req), mine = samples(text, req.headers.get('x-zone') || '', now);
+    // some shortcuts send one stretch at a time, so messages close together count as one
+    this.run = this.run && now - this.run.at < 9e4 ? { at: now, rows: this.run.rows.concat(mine).slice(-4000) } : { at: now, rows: mine };
+    const got = nights(this.run.rows), dates = Object.keys(got).sort(), full = (n) => n.st.d + n.st.r + n.st.c + n.st.u;
+    if (!mine.length || !dates.length) {
+      const why = missing(text, this.run.rows);
+      if (!dates.length) note(why, why === 'none' ? text.replace(/\s+/g, ' ').trim().slice(0, 90) : '');
+      return say('Scoreboard got the message but found no sleep in it. Open Automatic sleep in Scoreboard to see why.', 422);
+    }
+    // the newest message is right about every night in it but the first, which can be cut off where the message starts
+    dates.forEach((d, i) => { if (!all[d] || i || full(got[d]) >= full(all[d])) all[d] = got[d]; });
+    this.put('sleep', { at: now, n: dates.length, nights: Object.fromEntries(Object.keys(all).sort().slice(-10).map((d) => [d, all[d]])) });
     const last = got[dates[dates.length - 1]], m = full(last);
     return say('Scoreboard has your sleep: ' + Math.floor(m / 60) + ' h ' + m % 60 + ' min last night.');
   }

@@ -14,7 +14,7 @@ const hm = (m) => Math.floor(Math.round(m) / 60) + ':' + String(Math.round(m) % 
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 // pasted into "Describe a Shortcut" on iOS 27, with your own link in it
-const RECIPE = (link) => 'Make a shortcut named Scoreboard sleep. Find my Sleep samples in Health with a start date in the last 3 days, sorted by start date, oldest first, with no limit. For each sample, make one line of text with its value, its start date and time, and its end date and time, separated by commas. Combine the lines with new lines between them. Then send that text to ' + link + ' with a POST request whose body is JSON with one text field named sleep. Do not show the result.';
+const RECIPE = (link) => 'Make a shortcut named Scoreboard sleep with exactly these three actions, in this order, and no repeat or loop. First, Find Health Samples where Type is Sleep and Start Date is in the last 7 days, with no limit. Second, a Text action with three lines: the Value of the Health Samples, then the Start Date of the Health Samples, then the End Date of the Health Samples. Third, Get Contents of URL ' + link + ' with the method POST and a JSON request body that has one text field named sleep, containing the Text. Do not show the result.';
 // the ways to say how much: `of` is how many of them make one serving of food x
 const UNITS = {
   s: { step: 0.25, by: 0.5, min: 0.25, max: 99, dec: 2, round: 100, of: () => 1 },
@@ -598,8 +598,8 @@ class App extends Nights {
   keepNights(nights) {
     let n = 0;
     Object.keys(nights).forEach((k) => {
-      const d = Store.day(k), { bed, wake, st, seg } = nights[k], full = (s) => s.d + s.r + s.c + s.u;
-      if (k > this.now || d.src === 'me' || (d.st && (d.seg === seg || full(st) < full(d.st)))) return;   // yours, already here, or only part of a night
+      const d = Store.day(k), { bed, wake, st, seg } = nights[k], same = d.seg === seg && d.bed === bed && d.wake === wake;
+      if (k > this.now || d.src === 'me' || same) return;   // yours, or already here
       Store.setDay(k, { bed, wake, st, seg, src: 'watch' }); n++;
     });
     return n;
@@ -965,7 +965,13 @@ class App extends Nights {
       avgOn: !!AV, avgT: AV ? comma(AV.c) + ' cal, over ' + (s.view ? 'the' : 'your') + ' last ' + AV.days + ' full days' : '', avg: AV ? [['Protein', 'p', 4, '#FFE500'], ['Carbs', 'k', 4, '#4C93FF'], ['Unsat fat', 'u', 9, '#35D07F'], ['Sat fat', 's', 9, '#FF8A5C']].map(([n, f, e, c]) => ({ n, c, v: Math.round(AV[f]) + ' g', w: (AV[f] * e / Math.max(1, AV.p * 4 + AV.k * 4 + AV.u * 9 + AV.s * 9) * 100).toFixed(2) + '%' })) : [],
       ...this.nightVals(), handOn: !NT && !s.view && !!HN, hand: HN ? [{ v: hm(HN.min), n: 'a night' }, { v: HN.bed, n: 'asleep' }, { v: HN.wake, n: 'awake' }] : [], handT: HN ? 'Over your last ' + HN.n + ' nights' : '', nightInk: s.view ? 'none' : 'underline', nightOn: !!NT, nightT: NT ? hm(NT.d + NT.r + NT.c + NT.u) + ' asleep, over ' + (s.view ? 'the' : 'your') + ' last ' + NT.n + ' tracked nights' : '', night: NT ? STAGES.map(([k, n, c]) => ({ n, c, v: hm(NT[k]), w: (NT[k] / (NT.d + NT.r + NT.c + NT.a) * 100).toFixed(2) + '%' })) : [],
       watchCopy: () => this.copyText(RECIPE(s.link), 'copied'), watchCopied: !s.link ? 'Getting your link' : s.said === 'copied' ? 'Copied' : s.said === 'no copy' ? 'Couldn\u2019t copy' : 'Copy the setup text', linkCopy: () => this.copyText(s.link, 'linked'), linkCopied: s.said === 'linked' ? 'Copied' : 'Copy just the link', noLink: !s.link,
-      shWatch: s.sheet === 'watch', watchOpen: () => this.openWatch(), watchT: !at ? 'Nothing has arrived yet. Once this is set up, last night\u2019s sleep and its stages fill in by themselves.' : sp.n ? 'Working. Last arrived ' + when + '.' : 'Something arrived ' + when + ', but there was no sleep in it. Check the Text step.',
+      shWatch: s.sheet === 'watch', watchOpen: () => this.openWatch(), watchT: !at ? 'Nothing has arrived yet. Once this is set up, last night\u2019s sleep fills in by itself. Already ran the shortcut? Its link may be from someone else\u2019s Scoreboard, so copy it from this screen.' : sp.n ? 'Working. Last arrived ' + when + '.' : 'Your shortcut got through ' + when + ', but ' + ({
+        empty: 'there was no sleep in it. Open the Health app and check that Sleep shows your nights. Then tap your picture there, Apps, Shortcuts, and turn on Sleep.',
+        get: 'it didn\u2019t send anything. In Get Contents of URL, set Method to POST.',
+        times: 'it left out the times. The Text step needs the Start Date on its second line and the End Date on its third.',
+        stages: 'it left out whether you were asleep. The first line of the Text step needs the Value of the Health Samples.',
+        short: 'it held less than two hours of sleep.'
+      }[sp.why] || 'there was no sleep in it.' + (sp.saw ? ' It began with \u201c' + sp.saw + '\u201d' : '')), ownLink: Net.own,
       popOn: !!s.pop, popX: s.pop ? px(s.pop.x) : '0px', popY: s.pop ? px(s.pop.y) : '0px', popTip: s.pop ? px(s.pop.tip - 11) : '0px', popBg: s.pop && s.pop.on ? '#FFE500' : '#fff', popGo: () => { if (!this.noClick) this.openSplit(); }, popClose: () => this.closePop(),
       hasPush: !this.split().some((d) => d[0] === 'Push'), hasPull: !this.split().some((d) => d[0] === 'Pull'), pushBg: s.pop && s.pop.from === 'Push' ? '#5A5A5A' : '#333', pullBg: s.pop && s.pop.from === 'Pull' ? '#5A5A5A' : '#333',
       shSplit: s.sheet === 'split', splitOpen: () => this.openSplit(), splitDone: () => this.closeSheet(), splits: (() => { const on = this.split(), off = DAYS.filter((d) => !on.includes(d)); return on.concat(off).map((d) => { const y = on.includes(d); return { id: d[0], n: d[0], on: y, c1: y ? COLOR[d[2]] : '#E4E4E4', c2: y ? COLOR[d[3]] : '#D4D4D4', spin: y ? 'rotate(45deg)' : 'none', say: (y ? 'Take out ' : 'Add ') + d[0], go: () => this.toggleDay(d[0]) }; }); })(),
