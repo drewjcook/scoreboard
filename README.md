@@ -39,9 +39,13 @@ Other on the first page logs a machine, a run, a climb or anything else that isn
 
 ## Friends
 
-At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day.
+At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day. What each of them has cost you this month is under Settings, Claude. A friend with their own key isn't counted there.
 
 Two friends can swap trends once both have said yes, and either can stop it at any time. Only the numbers behind the Trends page are sent: exercises with their sets, weight, hours asleep and sleep stages, and each day's food totals. Food names, workout names, notes and times of day are left out.
+
+## Claude credit
+
+Claude has no way for an app to ask how much credit is left. Under Settings, Claude, you type in the amount from the Billing page once, and the server takes off what each request costs. It's an estimate: anything else that uses the same Claude account isn't seen, so type it in again after adding credit. If Claude says there's none left, it shows $0.00.
 
 ## Settings you can add in Cloudflare
 

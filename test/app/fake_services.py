@@ -20,6 +20,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if any(k in q for k in('temperature','top_p')): return err(400,'invalid_request_error','temperature')
         if 'BAD' in key: return err(401,'authentication_error','invalid x-api-key')
         if 'POOR' in key: return err(400,'invalid_request_error','Your credit balance is too low to access the Anthropic API.')
+        if 'spent up' in txt: return err(400,'invalid_request_error','Your credit balance is too low to access the Anthropic API.')
         ans=lambda t,**k: s.out(200,{'type':'message','role':'assistant','model':q['model'],'stop_reason':k.get('stop','end_turn'),'content':k.get('content') or [{'type':'thinking','thinking':'','signature':'x'},{'type':'text','text':t}],'usage':{'input_tokens':1000,'output_tokens':300,'server_tool_use':{'web_search_requests':k.get('w',0)}}})
         if 'word ok' in txt: return ans('ok')
         F=dict(name='Eggs',serving='1 large egg',unit='egg',units='eggs',grams=50,drink=False,count=3,measure='',calories=72,protein=6.3,carbs=0.4,saturated=1.6,unsaturated=2.7,source='')

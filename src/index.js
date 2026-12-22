@@ -4,6 +4,7 @@
      meta      the passcode (scrambled), the Claude key, the sleep link, settings
      sessions  phones and computers that are signed in (scrambled)
      used      what Claude has been asked for, by day, for the cost shown in the app
+     spent     the same, by who asked: you, or a friend on your key
    A friend you invite gets a Box of their own at /f/<ten random letters>/, with its own passcode and its own log.
    Neither can read the other's log. Two things can be shared: your Claude key, when you turn that on, and the numbers
    behind the Trends page, once both of you have said yes. Either one can stop that at any time. */
@@ -44,13 +45,15 @@ export class Box extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.made = this.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'").toArray().length > 0;
+    if (this.made) this.make();   // a Box from before a table was added gets it here
   }
   make() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS docs (p TEXT PRIMARY KEY, body TEXT, v INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS docs_v ON docs (v);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, at INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS used (day TEXT, model TEXT, calls INTEGER, i INTEGER, o INTEGER, w INTEGER, PRIMARY KEY (day, model));`);
+      CREATE TABLE IF NOT EXISTS used (day TEXT, model TEXT, calls INTEGER, i INTEGER, o INTEGER, w INTEGER, PRIMARY KEY (day, model));
+      CREATE TABLE IF NOT EXISTS spent (day TEXT, who TEXT, model TEXT, calls INTEGER, i INTEGER, o INTEGER, w INTEGER, PRIMARY KEY (day, who, model));`);
     this.made = true;
   }
   get(k) { const r = this.sql.exec('SELECT body FROM meta WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.body) : null; }
@@ -82,6 +85,7 @@ export class Box extends DurableObject {
     if (at === '/api/push' && post) return this.push(body.docs);
     if (at === '/api/leave' && post) { this.sql.exec('DELETE FROM sessions WHERE h = ?', inside); return reply({ ok: true }, 200, { 'set-cookie': this.cookie() + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0' }); }
     if (at === '/api/key' && post) return this.key(String(body.key || '').trim());
+    if (at === '/api/credit' && post) return this.credit(body.left);
     if (at === '/api/model' && post) { if (!Claude.MODELS[body.model]) return no(400, 'model'); this.put('model', body.model); return this.hello(inside); }
     if (at === '/api/sleep-link' && post) return reply({ url: url.origin + (this.who === 'main' ? '' : '/f/' + this.who) + '/s/' + this.link(body.fresh) });
     if (at === '/api/code' && !post) { const code = url.searchParams.get('c') || ''; return /^\d{6,14}$/.test(code) ? reply({ got: await product(code, this.env.FOOD_URL) }) : no(400, 'code'); }
@@ -113,8 +117,16 @@ export class Box extends DurableObject {
     const guest = this.who !== 'main', set = !!((!guest && this.env.PASSCODE) || this.get('pass'));
     if (!inside) return reply({ set, in: false, guest });
     const key = this.mine(), lent = guest && !key && await box(this.env, 'main').lends(this.who), month = new Date().toISOString().slice(0, 7);
-    const cost = this.sql.exec("SELECT model, SUM(calls) AS n, SUM(i) AS i, SUM(o) AS o, SUM(w) AS w FROM used WHERE day LIKE ? GROUP BY model", month + '%').toArray().reduce((a, r) => { const m = Claude.MODELS[r.model]; return a + (m ? r.i / 1e6 * m.in + r.o / 1e6 * m.out : 0) + r.w * 0.01; }, 0);
-    return reply({ set, in: true, guest, lent, key: key ? key.slice(-4) : '', model: this.model(), models: Object.entries(Claude.MODELS).map(([id, m]) => ({ id, name: m.name })), cost });
+    const cost = this.sql.exec('SELECT model, SUM(i) AS i, SUM(o) AS o, SUM(w) AS w FROM used WHERE day LIKE ? GROUP BY model', month + '%').toArray().reduce((a, r) => a + Claude.cost(r), 0), credit = key ? this.get('credit') : null;
+    return reply({ set, in: true, guest, lent, key: key ? key.slice(-4) : '', model: this.model(), models: Object.entries(Claude.MODELS).map(([id, m]) => ({ id, name: m.name })), cost, left: credit ? Math.max(0, credit.left) : null, split: guest || !key ? null : this.split(month, cost) });
+  }
+  // this month's cost by who asked. `before` is what was spent before friends were counted one by one
+  split(month, cost) {
+    const by = {}, list = this.get('friends') || [];
+    this.sql.exec('SELECT who, model, SUM(i) AS i, SUM(o) AS o, SUM(w) AS w FROM spent WHERE day LIKE ? GROUP BY who, model', month + '%').toArray().forEach((r) => { by[r.who] = (by[r.who] || 0) + Claude.cost(r); });
+    const friends = list.filter((f) => f.share || by[f.slug]).map((f) => ({ name: f.name, cost: by[f.slug] || 0 })), known = Object.values(by).reduce((a, c) => a + c, 0), me = by.main || 0;
+    const gone = Object.keys(by).filter((k) => k !== 'main' && !list.some((f) => f.slug === k)).reduce((a, k) => a + by[k], 0);
+    return friends.length || gone ? { me, friends, gone, before: Math.max(0, cost - known) } : null;
   }
   async enter(pass) {   // the first passcode ever entered becomes the passcode; after that it has to match
     if (!/^\d{6}$/.test(pass)) return no(400, 'digits');
@@ -198,8 +210,18 @@ export class Box extends DurableObject {
     this.put('key', key);
     return this.hello(true);
   }
-  log(u) {
-    const day = new Date().toISOString().slice(0, 10);
+  // Claude has no way to ask what credit is left. You copy it from the Billing page, and each request takes its cost off
+  credit(left) {
+    if (!this.mine()) return no(409, 'nokey', { say: 'Add your Claude key first.' });
+    if (left !== null && !(typeof left === 'number' && left >= 0 && left <= 100000)) return no(400, 'credit', { say: 'That isn\u2019t an amount. Try something like 5.00.' });
+    this.put('credit', left === null ? null : { left });
+    return this.hello(true);
+  }
+  dry() { if (this.get('credit')) this.put('credit', { left: 0 }); }   // Claude said there's none left, which beats the sum
+  log(u, who = 'main') {
+    const day = new Date().toISOString().slice(0, 10), c = this.get('credit'), cost = Claude.cost(u);
+    if (c && cost) this.put('credit', c.left > 0 ? { left: c.left - cost } : null);   // it worked with nothing left, so credit was added: ask again
+    this.sql.exec('INSERT INTO spent (day, who, model, calls, i, o, w) VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6) ON CONFLICT (day, who, model) DO UPDATE SET calls = calls + 1, i = i + ?4, o = o + ?5, w = w + ?6', day, who, u.model, u.i, u.o, u.w);
     this.sql.exec('INSERT INTO used (day, model, calls, i, o, w) VALUES (?1, ?2, 1, ?3, ?4, ?5) ON CONFLICT (day, model) DO UPDATE SET calls = calls + 1, i = i + ?3, o = o + ?4, w = w + ?5', day, u.model, u.i, u.o, u.w);
   }
   mine() { return (this.who === 'main' && this.env.ANTHROPIC_API_KEY) || this.get('key') || ''; }
@@ -209,12 +231,14 @@ export class Box extends DurableObject {
       const owner = box(this.env, 'main'), lent = await owner.lend(this.who), used = [];
       if (!lent) return no(409, 'nokey', { say: 'Food estimates need a Claude key. Add your own, or ask the friend who invited you to share theirs.' });
       if (lent.full) return no(429, 'limit', { say: 'That\u2019s ' + LENT + ' requests today, the most you can make on a friend\u2019s key.' });
-      try { return reply({ got: await run({ key: lent.key, home, model: lent.model, log: (u) => used.push(u) }) }); } finally { for (const u of used) await owner.log(u); }
+      const bill = async () => { for (const u of used) await owner.log(u, this.who); };
+      let got; try { got = await run({ key: lent.key, home, model: lent.model, log: (u) => used.push(u) }); } catch (e) { await bill(); if (e.code === 'credit') await owner.dry(); throw e; }
+      await bill(); return reply({ got });
     }
     if (!key) return no(409, 'nokey', { say: 'Add your Claude key first.' });
     const today = this.sql.exec('SELECT SUM(calls) AS n FROM used WHERE day = ?', new Date().toISOString().slice(0, 10)).toArray()[0].n || 0;
     if (today >= DAILY) return no(429, 'limit', { say: 'That\u2019s ' + DAILY + ' requests today, the most Scoreboard allows.' });
-    return reply({ got: await run({ key, home, model: this.model(), log: (u) => this.log(u) }) });
+    try { return reply({ got: await run({ key, home, model: this.model(), log: (u) => this.log(u) }) }); } catch (e) { if (e.code === 'credit') this.dry(); throw e; }
   }
 
   // ---------------- friends. Your Box keeps the list; each friend's Box is opened, and emptied, from here
