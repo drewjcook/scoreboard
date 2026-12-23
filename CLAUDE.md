@@ -68,7 +68,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `cardio.js` | Cardio and other activities |
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
-| `exercises.js` | The exercise list, and adding, renaming or removing your own |
+| `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
 | `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
@@ -87,12 +87,13 @@ Things that aren't obvious:
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A sleep link can only add sleep, nothing else.
-- Lists (`eat`, `cardio`, `meals`, `custom`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
+- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
+- An iPhone only opens the keyboard for a box it can see, in the same moment as the tap. `openCue()` in `exercises.js` opens the box by hand and focuses it before anything is drawn again.
 - Clearing a night that a watch sent marks it as yours, so it doesn't come straight back.
 
 ## iPhone facts learned the hard way

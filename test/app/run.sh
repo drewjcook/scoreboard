@@ -56,6 +56,7 @@ now find_food
 now old_days
 now four_tabs
 now sets_a_week
+now exercise_note
 2026-12-22 about_you
 now no_zoom
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts

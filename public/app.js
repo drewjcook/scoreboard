@@ -22,7 +22,7 @@ class App extends Checkin {
     const app = Store.data.app;
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
-      page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
+      page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, cue: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
       sheet: null, muscle: 'chest', fresh: '', freshK: 'load', own: null, newer: false, quiz: null, meal: null, pastDay: null, act: { k: 'Treadmill', min: 30, d: 0 }, actT: null, col: null, scan: null, amtT: null, cam: null, nt: null, up: '', link: '', acct: null, pop: null, view: null, ask: null, me: '', palMe: '', meT: '', pals: [], palsLeft: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', cashV: '', cashFix: false, cashing: false, fill: '', lift: '', fr: kept(), scrub: null, wsc: null, said: ''
     };
     this.tf = this.tt = Array(POINTS).fill(0);
@@ -63,6 +63,7 @@ class App extends Checkin {
     this.P = 8 + 52 + this.m.num + this.m.step + this.m.gap * 2 + 52 + this.m.log + this.m.pad;
     this.tw = Math.min(88, Math.floor((W - 34) / 4));   // one tab
     this.fw = Math.min(50, Math.floor((W - 128) / 5));   // one of the five Rested numbers
+    this.circ = W < 370 ? 44 : 48;   // one of the Reps left circles
     this.BH = H - 183 - 56 - 60 - this.m.foot - 14;
     return true;
   }
@@ -533,7 +534,7 @@ class App extends Checkin {
       parts: sn.step === 'found' ? [['Calories', 'c'], ['Protein', 'p'], ['Carbs', 'k'], ['Unsat fat', 'u'], ['Sat fat', 's']].map(([n, f]) => ({ n, v: per(f) + (f === 'c' || it[f] === undefined ? '' : ' g') })) : [], scanAdd: () => this.scanAdd(), addT: sn.had ? 'Save' : 'Add',
       wrongT: sn.from === 'saved' ? 'Edit this food' : sn.from === 'claude' ? 'Enter the numbers myself' : 'Wrong numbers? Photograph the label', wrong: () => { if (sn.from === 'saved' || sn.from === 'claude') { this.closeCam(); this.stopRoll(); this.setState({ sheet: 'meal', guess: '', meal: { ...EMPTY, was: sn.from === 'saved' ? it.n : '', n: it.n.slice(0, 46), ...Object.fromEntries(FIELDS.filter((f) => it[f] !== undefined).map((f) => [f, String(it[f])])) } }); } else this.openCam({ label: true, code: sn.code, name: it.n }); },
       camOn: !!s.cam, camNote: !!cam.note, noteT: cam.note ? cam.note.t : '', noteP: cam.note ? cam.note.p || '' : '', noteHand: !!(cam.note && cam.note.code), noteGo: () => { const code = cam.note.code; this.shot = null; this.closeCam(); this.openSheet('meal', { meal: { ...EMPTY, code } }); }, snapIn: cam.busy ? 'scale(.72)' : 'none', camOpen: () => { if (!this.noClick) this.openCam(); }, camClose: () => this.closeCam(), camErr: !!cam.err, markC: cam.hit ? '#FFE500' : '#fff', markOp: cam.err || cam.still ? 0 : 1, barY: cam.still || cam.err ? 'translateY(160px)' : 'none', noX: cam.still && s.sheet ? 'none' : 'flex', noSnap: !cam.ready || cam.still || cam.busy, snap: () => this.snap(), snapSay: this.camFor && this.camFor.label ? 'Photograph the label' : 'Photograph the food',
-      ...this.nightVals(), ...this.ownVals(), ...this.settingsVals(), ...this.youVals(), ...this.trendsVals(),
+      ...this.nightVals(), ...this.ownVals(), ...this.cueVals(v.name), circ: this.circ + 'px', warmP: W < 370 ? '0 5px' : '0 10px', ...this.settingsVals(), ...this.youVals(), ...this.trendsVals(),
       watchCopy: () => this.copyText(RECIPE(s.link), 'copied'), watchCopied: !s.link ? 'Getting your link' : s.said === 'copied' ? 'Copied' : s.said === 'no copy' ? 'Couldn\u2019t copy' : 'Copy the setup text', linkCopy: () => this.copyText(s.link, 'linked'), linkCopied: s.said === 'linked' ? 'Copied' : 'Copy just the link', noLink: !s.link,
       shWatch: s.sheet === 'watch', watchOpen: () => this.openWatch(), watchT: !at ? 'Nothing has arrived yet. Once this is set up, last night\u2019s sleep fills in by itself. Already ran the shortcut? Its link may be from someone else\u2019s Scoreboard, so copy it from this screen.' : sp.n ? 'Working. Last arrived ' + when + '.' : sp.why === 'empty' ? 'Connected. Your shortcut got through ' + when + ', with no sleep to send yet. The first night you track fills in the next time it runs. If the Health app already shows your sleep, tap your picture there, then Apps, Shortcuts, and turn on Sleep.' : 'Your shortcut got through ' + when + ', but ' + ({
         get: 'it didn\u2019t send anything. In Get Contents of URL, set Method to POST.',

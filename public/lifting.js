@@ -291,7 +291,7 @@ class Lifting extends Motion {
     l.style.transition = r.style.transition = 'transform .12s';
   }
   segG() {
-    const at = (g) => Math.min(3, Math.max(0, (g.x - 24) / 53));
+    const at = (g) => Math.min(3, Math.max(0, (g.x - this.circ / 2) / (this.circ + 5)));
     return {
       start: (axis, g) => { const s = this.sp('seg'); if (this.state.l === null) s.x = at(g); this.sliding = true; this.to('segOn', 1, { k: 420, c: 30 }); },
       move: (g) => { const a = at(g), l = Math.round(a); this.to('seg', a, { k: 900, c: 60 }); if (l !== this.state.l) this.setState({ l }); },
@@ -310,7 +310,7 @@ class Lifting extends Motion {
   drawSeg() {
     const d = this.$('disc');
     if (!d) return;
-    const x = this.sp('seg', 0).x * 53;
+    const x = this.sp('seg', 0).x * (this.circ + 5);
     d.style.transform = 'translateX(' + x.toFixed(2) + 'px) scale(' + Math.max(0, this.sp('segOn', 0).x).toFixed(3) + ')';
     this.$('discIn').style.transform = 'translateX(' + (-x).toFixed(2) + 'px)';
   }

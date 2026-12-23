@@ -60,6 +60,10 @@ The log is kept on the phone and on the server. Settings, Save a copy puts every
 
 Two phones can log at the same time, even with no signal. Food, activities, saved foods and your own exercises are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
 
+## A note on an exercise
+
+Add a note, under the sets in a workout, keeps one line with that exercise, like "seat on 4". It shows under the name every time, and a tap changes it. Clearing it takes it off. Friends you swap trends with don't see it.
+
 ## Your own exercises
 
 Type a name in the exercise list to add one, counted by weight, body weight or time. Edit changes its name everywhere, or takes it off the list. Workouts that have it keep it.
