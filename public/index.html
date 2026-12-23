@@ -20,10 +20,10 @@
 <div id="safe"></div>
 <div id="app"><div id="wait">Scoreboard</div></div>
 <template id="page">
-<div style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; overflow: hidden; background: #000">
+<div data-still="1" style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; overflow: hidden; background: #000">
 <div ref="{{ root }}" style="position: absolute; left: 0; top: 0; width: {{ W }}; height: {{ H }}; transform: {{ place }}; transform-origin: 0 0; background: #000; color: #fff; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
 <!-- Lift: days slide sideways, today's blocks slide up and down -->
-<section data-a="p0" aria-label="Lift" style="position: absolute; inset: 0; overflow: hidden; background: #000">
+<section data-a="p0" data-still="1" aria-label="Lift" style="position: absolute; inset: 0; overflow: hidden; background: #000">
 <div data-a="home" data-onpointerdown="{{ g.home.down }}" data-onpointermove="{{ g.home.move }}" data-onpointerup="{{ g.home.up }}" data-onpointercancel="{{ g.home.cancel }}" style="position: absolute; inset: 0; touch-action: none">
 <sc-for list="{{ past }}" as="p">
 <div data-day="{{ p.i }}" key="{{ p.i }}" style="position: absolute; inset: 0; will-change: transform">
@@ -34,8 +34,8 @@
 </div>
 <div style="position: absolute; left: 0; right: 0; top: 180px; bottom: calc({{ mz.foot }} + 74px); display: grid; grid-template-columns: 1fr {{ p.side }}; color: {{ p.ink }}">
 <div style="padding: 16px 20px; background: {{ p.c1 }}; overflow: hidden"><h2 style="margin: 0; font-size: {{ p.size }}; line-height: 0.88; font-weight: 900">{{ p.name }}</h2><div style="margin-top: 16px; font-size: 36px; line-height: 1.05; font-weight: 900">{{ p.big }}</div>
-<div style="margin-top: 14px"><sc-for list="{{ p.lines }}" as="l"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 3px solid; font-size: 26px; line-height: 1; font-weight: 800"><span>{{ l.a }}</span><span style="white-space: nowrap">{{ l.b }}</span></div></sc-for></div>
-<sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 20px; border: 0; background: #000; color: #fff; font-size: 26px; font-weight: 800">Edit workout</button></sc-if><sc-if value="{{ p.canLift }}"><button type="button" data-onclick="{{ p.lift }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 20px; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: 26px; font-weight: 800">Log workout</button></sc-if><sc-if value="{{ p.canMove }}"><button type="button" data-onclick="{{ p.editMove }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 20px; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: 26px; font-weight: 800">{{ p.moveT }}</button></sc-if></div>
+<div style="margin-top: 14px"><sc-for list="{{ p.lines }}" as="l"><div style="display: flex; justify-content: space-between; gap: 12px; padding: {{ p.lineP }} 0; border-top: 3px solid; font-size: {{ p.lineF }}; line-height: 1; font-weight: 800"><span>{{ l.a }}</span><span style="white-space: nowrap">{{ l.b }}</span></div></sc-for></div>
+<sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: #000; color: #fff; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">Edit workout</button></sc-if><sc-if value="{{ p.canLift }}"><button type="button" data-onclick="{{ p.lift }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">Log workout</button></sc-if><sc-if value="{{ p.canMove }}"><button type="button" data-onclick="{{ p.editMove }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">{{ p.moveT }}</button></sc-if></div>
 <div style="background: {{ p.c2 }}"></div>
 </div>
 </div>
@@ -292,7 +292,7 @@
 
 <!-- A workout -->
 <sc-if value="{{ inWork }}">
-<div data-a="work" style="position: absolute; inset: 0; display: flex; overflow: hidden; background: #000">
+<div data-a="work" data-still="1" style="position: absolute; inset: 0; display: flex; overflow: hidden; background: #000">
 
 <div data-a="page" data-ontouchstart="{{ touchStart }}" data-ontouchmove="{{ touchMove }}" data-ontouchend="{{ touchEnd }}" style="position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y">
 
@@ -724,7 +724,7 @@
 </div>
 </template>
 <template id="gate">
-<div ref="{{ root }}" style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; overflow: hidden; background: #000; color: #fff; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
+<div data-still="1" ref="{{ root }}" style="position: absolute; left: {{ fL }}; top: {{ fT }}; width: {{ fW }}; height: {{ fH }}; overflow: hidden; background: #000; color: #fff; font-family: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
 <sc-if value="{{ pad }}">
 <div style="position: absolute; left: 20px; right: 20px; top: 26px"><h1 data-a="gT" style="margin: 0; font-size: 84px; line-height: .86; font-weight: 900; white-space: pre-line">{{ title }}</h1></div>
 <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><p role="status" style="min-height: 26px; margin: 0 0 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 700">{{ say }}</p>

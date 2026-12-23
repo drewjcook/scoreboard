@@ -89,7 +89,11 @@ class App extends Trends {
   lastOf(n, date, id) { const w = this.finished().find((q) => q.id !== id && q.date <= date && q.ex.some((x) => x.n === n && x.sets.some((s) => !s.warm))); return w ? w.ex.find((x) => x.n === n).sets.filter((s) => !s.warm).map((s) => [s.w, s.r]) : []; }
   exOf(x, date, id) { const k = this.known(x.n) || x; return { n: x.n, t: k.t || x.n.slice(0, 10), m: k.m, kind: k.kind, w: k.w || 0, r: k.r || 10, last: this.lastOf(x.n, date, id) }; }
   listFor(name, date = this.now) { const w = this.finished().find((q) => q.name === name); return (w ? w.ex : (STARTERS[name] || []).map((n) => ({ n }))).map((x) => this.exOf(x, date)); }
-  bests() { const L = this.lifts(); this.best = this.EX.map((x) => (L[x.n] ? Math.round(Math.max(...L[x.n].pts.map((p) => p.v))) : 0)); }
+  bests() {
+    const L = this.lifts(), bw = this.heavy(), top = (x) => Math.max(0, ...this.finished().flatMap((w) => w.ex.filter((y) => y.n === x.n).map((y) => Stats.best(y, bw) || 0)));
+    this.best = this.EX.map((x) => (!L[x.n] ? 0 : Math.round(x.kind === 'body' ? top(x) : Math.max(...L[x.n].pts.map((p) => p.v)))));   // pull-ups and dips all count at today's weight, so only getting stronger is a new best
+  }
+  heavy() { return Stats.weightOn(Store.data.days, this.now); }
   resume() {
     const w = this.works().find((q) => !q.done);
     if (!w) return;
@@ -225,6 +229,13 @@ class App extends Trends {
   }
   hover(h) { if (h === this.hv) return; this.hv = h; this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 330, c: 27 })); }
   blockAt(y) { if (y < 153 || y > 213 + this.BH) return null; const t = this.tops((i) => this.heft(i)); let i = t.length - 1; while (i > 0 && y - 183 < t[i]) i--; return i; }
+  // a past day on any phone: the name shrinks and the lines close up until every exercise fits. The buttons always do
+  dayFit(name, wide, big, n, btns) {
+    const rows = (t, size) => t.split(' ').reduce(([k, at], x) => { const z = this.wideAs(x + ' ', size); return at + z - this.wideAs(' ', size) > wide && at ? [k + 1, z] : [k, at + z]; }, [1, 0])[0];
+    const said = btns.reduce((a, t) => a + this.wideAs(t, 1), 0), pad = btns.length > 1 && said * 26 + 80 + 6 > wide ? 12 : 20, btn = Math.max(18, Math.min(26, Math.floor((wide - pad * 2 * btns.length - 6) / Math.max(1, said)))), tall = this.H - 254 - this.m.foot;
+    const T = (name.length > 14 ? [60, 48] : [80, 60, 48]).map((size) => ({ size, free: tall - 16 - rows(name, size) * size * 0.88 - (big ? 54 : 16) - 14 - 56 - 8 })), t = T.find((x) => x.free >= n * 34) || T[T.length - 1], row = Math.max(34, Math.min(45, Math.floor(t.free / Math.max(1, n))));
+    return { size: t.size, row, room: Math.max(2, Math.floor(t.free / row)), btn, pad };
+  }
   oldest() { return this.memo('old', () => { const k = Object.keys(Store.data.days).concat(this.works().map((w) => w.date)).sort()[0]; return Math.max(7, k ? Stats.num(this.now) - Stats.num(k) : 0); }); }
   homeG() {
     const inBlocks = (g) => this.state.back === 0 && g.tgt.closest('[data-block]');
@@ -339,9 +350,12 @@ class App extends Trends {
     const C = this.moves(key), one = !w && C.length === 1 ? C[0] : null, mins = C.reduce((q, m) => q + m.min, 0);
     if (C.length) ms.push('cardio');
     if (one) { if (one.d) lines.push({ a: this.unit(one.k).t === 'floors' ? 'Climbed' : 'Distance', b: this.far(one.k, one.d) }, { a: 'Average', b: this.pace(one.k, one.min, one.d) }); } else C.forEach((m) => lines.push({ a: m.k, b: this.short(m) }));
-    const name = w ? W.map((q) => q.name).join(' + ') : one ? one.k : C.length ? 'Cardio' : d.mark ? 'Rest day' : Object.keys(d).length ? 'No workout' : 'Nothing logged', dark = !w && !C.length, room = Math.max(3, Math.floor((this.BH - 230) / 48)), keep = Math.min(C.length, w ? Math.max(1, room - 3) : room);
-    return { i: b, ...this.figures(key, b), name, size: name.length > 14 ? '60px' : '80px', c1: dark ? '#262626' : COLOR[ms[0]] || '#D9D9D9', c2: ms[1] ? COLOR[ms[1]] : '', side: ms[1] ? '84px' : '0px', ink: dark ? '#fff' : '#000',
-      big: w ? plural(sets, 'set') + (lb ? ', ' + comma(lb) + ' lb' : '') : mins ? this.hours(mins) : '', lines: w && lines.length > room ? lines.slice(0, room - keep).concat(lines.slice(-C.length || lines.length).slice(0, keep)) : lines.slice(0, room), can: !!w, edit: () => { if (!this.noClick && w) this.openWork(w); },
+    const name = w ? W.map((q) => q.name).join(' + ') : one ? one.k : C.length ? 'Cardio' : d.mark ? 'Rest day' : Object.keys(d).length ? 'No workout' : 'Nothing logged', dark = !w && !C.length;
+    const btns = [w && 'Edit workout', !w && this.split().some((q) => q[0] !== 'Cardio') && 'Log workout', (!w || C.length > 0) && (C.length ? 'Edit cardio' : 'Log cardio')].filter(Boolean), F = this.dayFit(name, this.W - 40 - (ms[1] ? 84 : 0), !!w || mins > 0, lines.length, btns), keep = Math.min(C.length, Math.max(1, F.room - 3));
+    const fit = lines.length <= F.room ? lines : w ? lines.slice(0, Math.max(1, F.room - 1 - keep)).concat(lines.slice(lines.length - C.length).slice(0, Math.min(keep, F.room - 2))) : lines.slice(0, F.room - 1);
+    if (fit !== lines) fit.push({ a: lines.length - fit.length + ' more', b: '' });
+    return { i: b, ...this.figures(key, b), name, size: F.size + 'px', c1: dark ? '#262626' : COLOR[ms[0]] || '#D9D9D9', c2: ms[1] ? COLOR[ms[1]] : '', side: ms[1] ? '84px' : '0px', ink: dark ? '#fff' : '#000',
+      big: w ? plural(sets, 'set') + (lb ? ', ' + comma(lb) + ' lb' : '') : mins ? this.hours(mins) : '', lineF: F.row < 40 ? '23px' : '26px', lineP: (F.row - 3 - (F.row < 40 ? 23 : 26)) / 2 + 'px', btnF: F.btn + 'px', btnP: F.pad + 'px', lines: fit, can: !!w, edit: () => { if (!this.noClick && w) this.openWork(w); },
       canLift: !w && this.split().some((q) => q[0] !== 'Cardio'), lift: () => { if (!this.noClick) this.openPast(key); }, canMove: !w || C.length > 0, moveT: C.length ? 'Edit cardio' : 'Log cardio', moveBg: dark ? '#fff' : '#000', moveFg: dark ? '#000' : '#fff', editMove: () => { if (!this.noClick) this.openMoves('block', key); } };
   }
   hours(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
