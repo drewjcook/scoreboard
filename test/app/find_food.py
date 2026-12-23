@@ -4,7 +4,7 @@ M=[('Eggs',{'g':50,'un':['egg','eggs']}),('Chicken burrito bowl',{'g':500}),('Ch
 with sync_playwright() as pw:
   for w,h,sb in ((402,874,34),(350,640,0)):
     print(w,h); a=A(pw,w=w,h=h,sb=sb); a.code('482915',1200); a.into(); a.w(500); asked=[]; a.p.on('request',lambda r: asked.append(r.url) if r.url.endswith('/api/food') else None)
-    a.p.evaluate("(m)=>{Store.setApp({meals:m});Store.setDay(Object.keys(Store.data.days).sort().pop()||'2000-01-01',{})}",[{'n':n,'c':100,'p':10,'k':5,'s':1,'u':2,'sv':'1 serving',**x} for n,x in M]); a.w(900); a.p.reload(); a.w(1500); a.btn('Check-in',900)
+    a.p.evaluate("(m)=>{Store.setApp({meals:m});Store.setDay(Object.keys(Store.data.days).sort().pop()||'2000-01-01',{})}",[{'n':n,'c':100,'p':10,'k':5,'s':1,'u':2,'sv':'1 serving',**x} for n,x in M]); a.w(900); a.p.reload(); a.w(1500); a.btn('Food',900)
     L=lambda: a.js("[...document.querySelectorAll('[data-meal]')].map(e=>e.dataset.meal)"); eat=lambda: {e['n']:e['q'] for e in a.js("(Object.keys(Store.data.days).sort().map(k=>Store.data.days[k].eat).filter(Boolean).pop())||[]")}; I=a.p.locator('#food')
     def typed(t): I.fill(t); a.w(120); return L()
     full=L(); I.tap(); a.w(400); y=I.bounding_box()['y']; ok(0<=y<30,'the box goes to the top, above the keyboard: %d'%y); a.shot()

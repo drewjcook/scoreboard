@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     a.js("navigator.clipboard.writeText('nope')"); a.btn('Paste',500); ok('isn\u2019t a Scoreboard copy' in a.text(),'wrong paste is named')
     a.js("navigator.clipboard.writeText(%s)"%json.dumps(OLD)); a.btn('Paste',700); a.shot(); ok('1 day, 1 workout and 3 foods' in a.text(),'counts what came over: '+a.text().split('\n')[2])
     a.btn('Open Scoreboard',1500); a.shot(); ok('184.4' in a.text(),'app opens with the data')
-    a.btn('Check-in',900); a.shot(); a.btn('Trends',900); a.shot()
+    a.btn('Check-in',900); a.shot(); a.btn('Food',900); a.shot(); a.btn('Trends',900); a.shot()
     a.x.storage_state(path=OUT+'state.json')
     a.p.reload(); a.w(1500); ok('184.4' in a.text(),'opens straight to the app next time'); ok(a.js("Store.pending()")==0,'nothing waiting'); 
     a.sheet(OUT+'g1.png'); errs(a); print('bad',ok.bad)

@@ -10,7 +10,7 @@ rows=lambda day,sh=0,N=N:[(s,f(day,a+sh),f(day,b+sh)) for s,a,b in N]
 lists=lambda R:{'sleep':'\n'.join('\n'.join(r[i] for r in R) for i in range(3))}
 P="document.querySelector('[data-a=sheet] [role=status]').innerText"
 def main(pw):
-    a=A(pw,h=815,sb=34); a.into(); a.btn('Trends',800); a.js("document.querySelector('[data-a=p2]').scrollTop=99999"); a.pref('Automatic sleep',900); ok('Nothing has arrived' in a.js(P),'nothing yet'); a.shot(); a.btn('Copy just the link',300); u=a.js('navigator.clipboard.readText()'); a.btn('Copy the setup text',300); r=a.js('navigator.clipboard.readText()'); ok(u in r and 'three actions' in r,'setup text has the link'); print('      ',r)
+    a=A(pw,h=815,sb=34); a.into(); a.btn('Trends',800); a.js("document.querySelector('[data-a=p3]').scrollTop=99999"); a.pref('Automatic sleep',900); ok('Nothing has arrived' in a.js(P),'nothing yet'); a.shot(); a.btn('Copy just the link',300); u=a.js('navigator.clipboard.readText()'); a.btn('Copy the setup text',300); r=a.js('navigator.clipboard.readText()'); ok(u in r and 'three actions' in r,'setup text has the link'); print('      ',r)
     def says(w,m): a.w(4700); t=a.js(P); ok(w in t,m+': '+t[:200])
     print('  ',post(u,'','GET')); says('Method to POST','sent with GET'); a.shot()
     print('  ',post(u,{'sleep':'\n\n'})); says('turn on Sleep','nothing in it'); a.shot()

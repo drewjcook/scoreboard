@@ -32,7 +32,9 @@ Anyone can log sleep by hand on Check-in: tap the bar for the same times as last
 
 ## Forgotten days
 
-Swipe back to any day on the first page to log the workout or the cardio you missed. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer. A past day lists every exercise. On a small phone the name and the lines shrink first, then the last line says how many more there are.
+Tap a day on the calendar, at the bottom of Check-in, to see what it held or fill in what's missing. Days are coloured by what was trained, and the calendar goes back to the first thing logged. Under Rested, one block opens that day's workout and the other its food. Nothing marks a day that was missed.
+
+Swiping back on the first page does the same for a workout or cardio. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer. A past day lists every exercise. On a small phone the name and the lines shrink first, then the last line says how many more there are.
 
 ## Trends
 
@@ -41,6 +43,8 @@ Every graph has its own length, from a week or eight weeks up to a year, and thi
 "Good days follow" compares each workout with that lift's own trend over the six weeks either side, so a long diet or a plateau doesn't count as bad days.
 
 ## Food
+
+Food has its own tab: protein so far, the rest of the day's numbers, and everything you've eaten before with today's on top. The arrows at the top go to other days. The code is in `public/food.js`.
 
 Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
@@ -62,7 +66,7 @@ Type a name in the exercise list to add one, counted by weight, body weight or t
 
 Three questions the first time the app opens: what you're after, how many days you can lift and what your day is like. "All of it" is for anyone who wants every goal at once: body weight stays put while muscle goes on and fat comes off. Each can be skipped, and all of them are under Settings, About you. They set the weight goal, a protein goal from your body weight, and the days on the first page. Days, a protein goal or workouts that are already yours are left alone.
 
-Check-in then shows one gray line for today: about how much food is left. Calories are a rough estimate from body weight until three weeks of food and weigh-ins show the real number. There are no streaks or reminders, nothing is said about a day that's over or about eating past a number, and no number under 1,500 calories is ever shown. The code is in `public/you.js`. Friends don't see the answers.
+Food then shows one gray line for today: about how much food is left. Calories are a rough estimate from body weight until three weeks of food and weigh-ins show the real number. There are no streaks or reminders, nothing is said about a day that's over or about eating past a number, and no number under 1,500 calories is ever shown. The code is in `public/you.js`. Friends don't see the answers.
 
 ## Weight goal
 

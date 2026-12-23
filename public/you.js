@@ -1,6 +1,6 @@
 /* About you: three short questions, asked once, and what the app does with the answers.
      app/main.you   { want: 'muscle', days: 4, work: 'sit' }, each only if it was answered. An old one may also have up, which nothing reads now
-   The gray line on Check-in is for today only. It never says anything about a day that's over, or about going past a number. */
+   The gray line on Food is for today only. It never says anything about a day that's over, or about going past a number. */
 const ASK = [
   { k: 'want', n: 'Goal', q: 'What are\nyou after?', a: [['strong', 'Get stronger'], ['muscle', 'Build muscle'], ['fat', 'Lose fat'], ['well', 'Feel healthy'], ['all', 'All of it']] },
   { k: 'days', n: 'Days you lift', q: 'How many\ndays can\nyou lift?', a: [1, 2, 3, 4, 5, 6].map((n) => [n, String(n)]) },

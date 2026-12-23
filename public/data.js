@@ -27,6 +27,8 @@ const DAYS = [
   ['Push', 'Push', 'chest', 'tri'], ['Pull', 'Pull', 'back', 'bi'],
   ['Cardio', 'Cardio', 'cardio', 'cardio']   // opens the cardio sheet, not a workout
 ];
+// the four pages, in the order they sit side by side
+const TAB = { lift: 0, check: 1, food: 2, trends: 3 };
 const STARTERS = {
   'Chest and tri': ['Bench press', 'Incline barbell', 'Pec deck', 'Dips', 'Cable pushdown', 'Overhead extension'],
   'Back and bi': ['Lat pulldown', 'T-bar row', 'Wide cable row', 'Narrow cable row', 'Bayesian cable curl', 'Hammer curl'],
@@ -35,4 +37,4 @@ const STARTERS = {
   'Push': ['Bench press', 'Incline barbell', 'Overhead press', 'Lateral raise', 'Cable pushdown', 'Overhead extension'],
   'Pull': ['Lat pulldown', 'T-bar row', 'Wide cable row', 'Rear delt fly', 'Bayesian cable curl', 'Hammer curl']
 };
-if (typeof module !== 'undefined') module.exports = { COLOR, SHADE, MUSCLE, LIBRARY, DAYS, STARTERS };
+if (typeof module !== 'undefined') module.exports = { TAB, COLOR, SHADE, MUSCLE, LIBRARY, DAYS, STARTERS };
