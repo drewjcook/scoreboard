@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
@@ -69,6 +69,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
+| `days.js` | The days in someone's split, the ones they've made themselves (`ownDays`), how rested each is, and which list a day opens with (`listFor`) |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
 | `macros.js` | Which food numbers someone follows, the big one, their targets (`fuel`), and the numbers at the top of Food (`MACRO` has every one) |
@@ -87,9 +88,10 @@ Things that aren't obvious:
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
+- Someone's own day is known by its name, in `app.split` and on every workout done on it, so renaming one renames those workouts. It can't have the name of a day in `DAYS`. It says Done only once that very day was done; the app's own days go by muscle.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A sleep link can only add sleep, nothing else.
-- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
+- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.

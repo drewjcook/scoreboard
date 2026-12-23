@@ -70,11 +70,12 @@ class Exercises extends Food {
     if (!n) { this.setState({ guess: 'Give it a name first.' }); return; }
     if (other && other.n !== o.was) { this.setState({ guess: 'You already have one called ' + other.n + '.' }); return; }
     const how = o.fixed || o.kind === x.kind ? {} : { kind: o.kind, ...FIRST_TIME[o.kind] }, next = { ...x, n, t: n === o.was ? x.t : n.slice(0, 10), m: o.m, ...how }, as = (e) => (e.n === o.was ? { ...e, n, t: next.t, m: next.m, kind: next.kind } : e), has = (a) => a.some((e) => e.n === o.was);
-    const jot = n !== o.was && Store.data.app.notes;
-    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}) });
+    const jot = n !== o.was && Store.data.app.notes, plan = Store.data.app.ownDays;
+    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(plan && plan.some((d) => has(d.ex)) ? { ownDays: plan.map((d) => (has(d.ex) ? { ...d, ex: d.ex.map(as) } : d)) } : {}) });
     Object.values(Store.data.works).forEach((w) => { if (has(w.ex)) Store.setWork({ ...w, ex: w.ex.map(as) }); });
     if (this.work && this.work.ex) this.work = { ...this.work, ex: this.work.ex.map(as) };
     if (this.build) this.build = this.build.map(as);
+    if (this.draft) this.draft.ex = this.draft.ex.map(as);
     this.changed();
     if (this.state.inWork && has(this.EX)) { const cur = this.EX[this.state.ex].n === o.was; this.EX = this.EX.map((e) => (e.n === o.was ? { ...as(e), ...how } : e)); this.bests(); this.listDirty = true; if (cur && how.kind) this.setState({ w: how.w, r: how.r }); }
     this.setState({ sheet: 'ex', own: null, guess: '', muscle: o.m, ...(this.state.lift === o.was ? { lift: n } : {}) });
