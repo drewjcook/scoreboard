@@ -56,20 +56,21 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Trends`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
 | `index.html` | All the markup, in `<template id="app">` and `<template id="gate">` |
 | `dc.js` | The tiny template engine: `{{ name }}`, `<sc-if>`, `<sc-for>`, `data-onclick`. Holes take a name, never an expression, so work values out in `renderVals()` |
-| `app.js` | Day picker, check-in, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
+| `app.js` | The four tabs, day picker, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
 | `lifting.js` | The workout screen and rest timer |
 | `nights.js` | Every night of sleep |
 | `cardio.js` | Cardio and other activities |
-| `food.js` | What was eaten, how much, Claude's estimates, and the camera screen |
+| `checkin.js` | Weight, sleep, how rested, and the calendar |
+| `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
 | `exercises.js` | The exercise list, and adding, renaming or removing your own |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
-| `you.js` | The three questions about someone, and the gray line about food on Check-in |
+| `you.js` | The three questions about someone, and the gray line about food on Food |
 | `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
@@ -81,6 +82,8 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 Things that aren't obvious:
 
 - A day ends at 3 am (`dayKey`).
+- The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
+- The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A sleep link can only add sleep, nothing else.

@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     if w==402: a.p.evaluate(PUT,[days,works])
     saved(a); a.btn('Trends',2000); a.shot()
     ok(a.js("[...document.querySelectorAll('[data-dot]')].length")>90,'lots of dots'); ok(a.js("[...document.querySelectorAll('[data-dot]')].every(e=>!e.getAnimations().length)"),'and every one is in place within two seconds')
-    P=lambda q: a.p.locator('[data-a=p2] '+q); txt=lambda q: P(q).first.inner_text().replace('\n',' '); see=lambda q: a.p.evaluate("q=>{const e=document.querySelector('[data-a=p2] '+q),p=document.querySelector('[data-a=p2]');p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-10}",q)
+    P=lambda q: a.p.locator('[data-a=p3] '+q); txt=lambda q: P(q).first.inner_text().replace('\n',' '); see=lambda q: a.p.evaluate("q=>{const e=document.querySelector('[data-a=p3] '+q),p=document.querySelector('[data-a=p3]');p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-10}",q)
     head=lambda: (lambda s:(-1 if s[0]=='\u2212' else 1)*int(s[1]))(a.js("""(()=>{const h=document.querySelector('[data-a=tNum]'),s=h.children[0].innerText.trim(),v=[...h.children].slice(1).filter(e=>parseFloat(getComputedStyle(e).width)>1).map(e=>{const m=new DOMMatrix(getComputedStyle(e.firstElementChild).transform);return Math.round(-m.m42/e.offsetHeight)}).join('');return [s,v]})()"""))
     # ---- the lift, at every length
     name=a.p.locator('[data-a=tCap]').get_attribute('aria-label').split('.')[0]; seen=[]

@@ -1,5 +1,5 @@
-/* The whole app: day picker, check-in, trends, pop-up sheets, and saving.
-   Page order inside the strip: 0 Lift, 1 Check-in, 2 Trends. A workout covers all three. */
+/* The whole app: the four tabs, the day picker, pop-up sheets, and saving.
+   Pages, side by side: Lift, Check-in, Food, Trends (TAB in data.js). A workout covers all four. */
 const BLANK = { n: '', t: '', m: 'chest', kind: 'load', w: 0, r: 0, last: [] };
 const words = (key, how) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', how); };
 const comma = (n) => Math.round(n).toLocaleString('en-US');
@@ -22,13 +22,13 @@ class App extends Checkin {
     const app = Store.data.app;
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
-      page: 0, back: 0, near: 0, cback: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
+      page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
       sheet: null, muscle: 'chest', fresh: '', freshK: 'load', own: null, newer: false, quiz: null, meal: null, pastDay: null, act: { k: 'Treadmill', min: 30, d: 0 }, actT: null, col: null, scan: null, amtT: null, cam: null, nt: null, up: '', link: '', acct: null, pop: null, view: null, ask: null, me: '', palMe: '', meT: '', pals: [], palsLeft: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', cashV: '', cashFix: false, cashing: false, fill: '', lift: '', fr: kept(), scrub: null, wsc: null, said: ''
     };
     this.tf = this.tt = Array(POINTS).fill(0);
     this.fit(); this.now = this.dayKey(); this.sort();
     const g = (h) => this.gest(h);
-    this.g = { home: g(this.homeG()), tabs: g(this.tabsG()), row: g(this.rowG()), rest: g(this.restG()), seg: g(this.segG()), sleep: g(this.sleepG()), five: g(this.fiveG()), meal: g(this.mealG()), chart: g(this.chartG()), lift: g(this.liftG()), wt: g(this.weightG()), sheet: g(this.sheetG()), order: g(this.orderG()), strip: g(this.stripG()), night: g(this.nightG()), cols: g(this.colsG()) };
+    this.g = { home: g(this.homeG()), tabs: g(this.tabsG()), row: g(this.rowG()), rest: g(this.restG()), seg: g(this.segG()), sleep: g(this.sleepG()), five: g(this.fiveG()), meal: g(this.mealG()), chart: g(this.chartG()), lift: g(this.liftG()), wt: g(this.weightG()), sheet: g(this.sheetG()), order: g(this.orderG()), strip: g(this.stripG()), night: g(this.nightG()), month: g(this.monthG()), cols: g(this.colsG()) };
   }
   componentDidMount() {
     this.q = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,14 +38,14 @@ class App extends Checkin {
     // a photo chosen from the library, or taken with the iPhone's own camera when the live one is blocked
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f && e.target.id === 'copy-file') this.bringCopy(f); else if (f) this.photoFile(f); });
     this.resume(); this.line();
-    Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== 1) this.menuAt = null; if (!this.state.inWork && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
+    Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.state.inWork && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') this.checkPals(); });
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
   componentDidUpdate() { this.saveWork(); this.syncSeg(); this.draw(); const f = this.after; this.after = null; if (f) f(); }
   componentWillUnmount() { clearInterval(this.clock); window.removeEventListener('resize', this.onSize); this.jobs.forEach(clearTimeout); this.letGo(); cancelAnimationFrame(this.raf); this.raf = 1; }
-  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); }
+  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); }
 
   // ================= size: fills any phone; on a computer it sits in a phone-sized frame
   fit() {
@@ -61,6 +61,8 @@ class App extends Checkin {
     this.low = Math.round(under / k); this.m.pad += this.low; this.m.foot += this.low;
     this.m.fs = Math.round(this.m.num * 150 / 132);
     this.P = 8 + 52 + this.m.num + this.m.step + this.m.gap * 2 + 52 + this.m.log + this.m.pad;
+    this.tw = Math.min(88, Math.floor((W - 34) / 4));   // one tab
+    this.fw = Math.min(50, Math.floor((W - 128) / 5));   // one of the five Rested numbers
     this.BH = H - 183 - 56 - 60 - this.m.foot - 14;
     return true;
   }
@@ -68,12 +70,13 @@ class App extends Checkin {
   // ================= dates and cached sums
   dayKey(t = Date.now()) { const d = new Date(t - 3 * 36e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }   // a day ends at 3 am
   ago(b) { return Stats.key(Stats.num(this.now) - b); }
+  dated(key, weekday) { return words(key, key.slice(0, 4) === this.now.slice(0, 4) ? { weekday, month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }   // says the year when it isn't this one
   minute() { const k = this.dayKey(); if (k !== this.now) { this.now = k; this.changed(); this.sort(); this.setState({}); } }
   changed() { this.ver++; }
   memo(k, f) {   // worked out once per change; the Trends sums wait until a workout is over so logging stays quick
     if (this.mv !== this.ver) { this.was = { ...this.was, ...this.mm }; this.mm = {}; this.mv = this.ver; }
     if (k in this.mm) return this.mm[k];
-    if (this.state && this.state.inWork && /^(shown|wt|avg|night|burn|links|foods|plot|scale|old|cardio|reach|frames)/.test(k) && k in this.was) return this.was[k];
+    if (this.state && this.state.inWork && /^(shown|wt|avg|night|burn|links|foods|plot|scale|old|cardio|reach|frames|month|did)/.test(k) && k in this.was) return this.was[k];
     return (this.mm[k] = f());
   }
   works() { return this.memo('works', () => Object.values(Store.data.works).sort((a, b) => (a.date + a.id < b.date + b.id ? 1 : -1))); }   // newest first
@@ -172,24 +175,41 @@ class App extends Checkin {
   // ================= bottom tabs
   tabsG() {
     return {
-      tap: (g) => this.goTab(Math.min(2, Math.max(0, Math.floor((g.x - 5) / 98)))),
+      tap: (g) => this.goTab(Math.min(TAB.trends, Math.max(0, Math.floor((g.x - 5) / this.tw)))),
       start: () => { this.p0 = this.sp('page').x; },
-      move: (g) => this.place('page', this.rub(this.p0 + g.dx / 98, 0, 2)),
-      end: (g, v) => this.goTab(Math.min(2, Math.max(0, Math.round(this.sp('page').x + v.vx / 98 * 0.12))), v.vx / 98)
+      move: (g) => this.place('page', this.rub(this.p0 + g.dx / this.tw, 0, TAB.trends)),
+      end: (g, v) => this.goTab(Math.min(TAB.trends, Math.max(0, Math.round(this.sp('page').x + v.vx / this.tw * 0.12))), v.vx / this.tw)
     };
   }
-  goTab(n, v = 0, cback) {
-    const was = this.state.page;
+  // day: how many days ago to open it on. Without one it's today. Tapping the tab you're on goes back to today and to the top
+  goTab(n, v = 0, day) {
+    const was = this.state.page, lift = n === TAB.lift, p = this.$('p' + n);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     this.sp('page').v = v; this.to('page', n, { k: 260, c: 29 });
-    if (n !== 2 && this.state.view) { this.changed(); this.setState({ view: null, lift: '' }); }
-    if (n !== was) { this.stopRoll(); this.menuAt = null; if (n === 0) this.sort(); this.enter(n); }
-    if (n === 0 && was === 0 && this.state.back) this.goDay(0);
-    this.setState({ page: n, ...(n === 1 ? { cback: cback === undefined ? 0 : cback } : {}) });
+    if (n !== TAB.trends && this.state.view) { this.changed(); this.setState({ view: null, lift: '' }); }
+    if (n !== was) { this.stopRoll(); this.menuAt = null; if (lift) this.sort(); this.enter(n); this.later(() => this.leftTab(was), 450); }
+    else if (p && p.scrollTop) p.scrollTo({ top: 0, behavior: this.q && this.q.matches ? 'auto' : 'smooth' });
+    if (lift && day !== undefined) Object.assign(this.sp('day'), { x: -day, t: -day, v: 0, on: false }); else if (lift && was === n && this.state.back) this.goDay(0);
+    if (n === was && (n === TAB.check || n === TAB.food)) this.later(() => this.level(), 20);
+    if (n === TAB.check) this.place('mon', -this.monthsTo(this.ago(day || 0)));
+    this.setState({ page: n, ...(lift ? (day === undefined ? {} : { back: day, near: day }) : n === TAB.trends ? {} : { cback: day || 0, ...(n === TAB.check ? { mon: this.monthsTo(this.ago(day || 0)) } : {}) }) });
+  }
+  // once a page is out of sight it goes back to today and to the top, ready for next time
+  leftTab(n) {
+    const page = this.state.page, p = this.$('p' + n);
+    if (page === n) return;
+    if (n !== TAB.trends && p) p.scrollTop = 0;
+    if (n === TAB.lift && this.state.back) { this.place('day', 0); this.setState({ back: 0, near: 0 }); }
+    if (n === TAB.check || n === TAB.food) {
+      const cback = page === TAB.check || page === TAB.food ? this.state.cback : 0, mon = page === TAB.check ? this.state.mon : this.monthsTo(this.ago(cback));
+      if (mon !== this.state.mon) this.place('mon', -mon);
+      if (mon !== this.state.mon || cback !== this.state.cback) this.setState({ cback, mon });
+    }
   }
   enter(n) {
-    if (n === 1) { this.sp('five').x = 0; this.sp('pb').x = 0; this.later(() => this.level(), 30); }
-    if (n === 2) {
+    if (n === TAB.check) { this.sp('five').x = 0; this.later(() => this.level(), 30); }
+    if (n === TAB.food) { this.sp('pb').x = 0; this.later(() => this.level(), 30); }
+    if (n === TAB.trends) {
       this.el.querySelectorAll('[data-bar]').forEach((b, i) => this.move(b, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 520, delay: 160 + i * 80, easing: 'cubic-bezier(.2,1.2,.3,1)' }));
       this.scatter(420);
       ['tPath', 'wPath', 'fit'].forEach((p, i) => this.move(this.$(p), [{ strokeDasharray: '0 1.1' }, { strokeDasharray: '1.1 1.1' }], { duration: 700, delay: 90 + i * 160, easing: 'cubic-bezier(.4,0,.2,1)' }));
@@ -197,10 +217,10 @@ class App extends Checkin {
   }
   drawNav() {
     const x = this.sp('page', 0).x;
-    [0, 1, 2].forEach((i) => { const p = this.$('p' + i), d = i - x; if (p) { p.style.visibility = Math.abs(d) < 1 ? 'visible' : 'hidden'; p.style.transform = 'translateX(' + (d * this.W).toFixed(2) + 'px)'; } });
+    [0, 1, 2, 3].forEach((i) => { const p = this.$('p' + i), d = i - x; if (p) { p.style.visibility = Math.abs(d) < 1 ? 'visible' : 'hidden'; p.style.transform = 'translateX(' + (d * this.W).toFixed(2) + 'px)'; } });
     const a = this.$('pill');
     if (!a) return;
-    a.style.transform = 'translateX(' + (x * 98).toFixed(2) + 'px)'; this.$('pillIn').style.transform = 'translateX(' + (-x * 98).toFixed(2) + 'px)';
+    a.style.transform = 'translateX(' + (x * this.tw).toFixed(2) + 'px)'; this.$('pillIn').style.transform = 'translateX(' + (-x * this.tw).toFixed(2) + 'px)';
     this.$('tabs').style.transform = 'translateY(' + (this.sp('down', 0).x * 110).toFixed(2) + 'px)';
   }
 
@@ -225,7 +245,7 @@ class App extends Checkin {
     const hv = this.hv; this.hv = null; const t = this.tops((k) => this.heft(k)); this.hv = hv;
     const last = t.length - 1, h = (i < last ? t[i + 1] : this.BH) - t[i], r = this.days(i), d = this.DAY()[i], two = h > 134 && d[1].includes('\n'), long = d[0].length > 14;
     const fs = two ? Math.min(long ? 62 : 74, (h * 0.86 - 14) / 1.76) : Math.min(long ? 42 : last < 3 && d[0].length < 7 ? 104 : 58, h * 0.62);
-    return { n: two ? d[1] : d[0], fs: Math.round(fs) + 'px', ds: Math.round(r === 0 ? 36 : r === null ? 28 : Math.min(112, h * 0.72)) + 'px' };
+    return { n: two ? d[1] : d[0], fs: Math.round(fs) + 'px', ds: Math.round(r === 0 ? 36 : r === null ? 28 : Math.min(r > 99 ? 62 : r > 9 ? 92 : 112, h * 0.72)) + 'px' };
   }
   hover(h) { if (h === this.hv) return; this.hv = h; this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 330, c: 27 })); }
   blockAt(y) { if (y < 153 || y > 213 + this.BH) return null; const t = this.tops((i) => this.heft(i)); let i = t.length - 1; while (i > 0 && y - 183 < t[i]) i--; return i; }
@@ -336,12 +356,11 @@ class App extends Checkin {
   mark(m) { const d = Store.day(this.now), old = d.mark && d.mark.min ? [{ id: 'was', k: d.mark.k, min: d.mark.min }] : []; Store.setDay(this.now, { mark: d.mark && d.mark.k === m.k ? undefined : m, ...(old.length ? { cardio: old.concat(d.cardio || []) } : {}) }); this.changed(); this.setState({}); }
   // what a past day looks like
   recap(b) {
-    const key = this.ago(b), d = Store.day(key), W = this.works().filter((w) => w.date === key && w.ex.some((x) => x.sets.length)), w = W[0], ms = [], lines = [];
+    const key = this.ago(b), d = Store.day(key), W = this.works().filter((w) => w.date === key && w.ex.some((x) => x.sets.length)), w = W[0], did = this.did(key), ms = did.ms.slice(), lines = [];
     let sets = 0, lb = 0;
     W.forEach((q) => q.ex.forEach((x) => {
       const a = x.sets.filter((s) => !s.warm);
       if (!a.length) return;
-      if (!ms.includes(x.m)) ms.push(x.m);
       sets += a.length; if (x.kind !== 'time') a.forEach((s) => [s, ...s.d].forEach((z) => { lb += z.w * z.r; }));
       const top = a.reduce((p, s) => ((Stats.score(x.kind, s, 100) || 0) > (Stats.score(x.kind, p, 100) || 0) ? s : p));
       lines.push({ a: x.n, b: x.kind === 'time' ? Math.floor(top.r / 60) + ':' + String(top.r % 60).padStart(2, '0') : (x.kind === 'body' ? (top.w ? '+' + top.w : 'BW') : top.w) + '×' + top.r });
@@ -350,7 +369,7 @@ class App extends Checkin {
     const C = this.moves(key), one = !w && C.length === 1 ? C[0] : null, mins = C.reduce((q, m) => q + m.min, 0);
     if (C.length) ms.push('cardio');
     if (one) { if (one.d) lines.push({ a: this.unit(one.k).t === 'floors' ? 'Climbed' : 'Distance', b: this.far(one.k, one.d) }, { a: 'Average', b: this.pace(one.k, one.min, one.d) }); } else C.forEach((m) => lines.push({ a: m.k, b: this.short(m) }));
-    const name = w ? W.map((q) => q.name).join(' + ') : one ? one.k : C.length ? 'Cardio' : d.mark ? 'Rest day' : Object.keys(d).length ? 'No workout' : 'Nothing logged', dark = !w && !C.length;
+    const name = did.name || (Object.keys(d).length ? 'No workout' : 'Nothing logged'), dark = !w && !C.length;
     const btns = [w && 'Edit workout', !w && this.split().some((q) => q[0] !== 'Cardio') && 'Log workout', (!w || C.length > 0) && (C.length ? 'Edit cardio' : 'Log cardio')].filter(Boolean), F = this.dayFit(name, this.W - 40 - (ms[1] ? 84 : 0), !!w || mins > 0, lines.length, btns), keep = Math.min(C.length, Math.max(1, F.room - 3));
     const fit = lines.length <= F.room ? lines : w ? lines.slice(0, Math.max(1, F.room - 1 - keep)).concat(lines.slice(lines.length - C.length).slice(0, Math.min(keep, F.room - 2))) : lines.slice(0, F.room - 1);
     if (fit !== lines) fit.push({ a: lines.length - fit.length + ' more', b: '' });
@@ -360,9 +379,10 @@ class App extends Checkin {
   }
   hours(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
   figures(key, b) {
-    const d = Store.day(key), s = Stats.sleep(d), p = Stats.prot(d), dim = '#6E6E6E', step = (n) => () => { if (!this.noClick) this.goDay(Math.max(0, Math.min(this.oldest(), n))); };
-    return { date: words(key, { weekday: 'long', month: 'short', day: 'numeric' }), bw: d.bw ? d.bw.toFixed(1) : '--', bwC: d.bw ? '#fff' : dim, sleep: s === null ? '--' : Math.floor(s) + ':' + String(Math.round(s * 60) % 60).padStart(2, '0'), slC: s === null ? dim : '#fff', rested: d.five ? d.five + '/5' : '--', fvC: d.five ? '#fff' : dim, prot: p === null ? '--' : Math.round(p) + ' g', prC: p === null ? dim : '#fff',
-      back: step(b + 1), fwd: step(b - 1), first: b >= this.oldest(), today: b === 0, backC: b >= this.oldest() ? '#5A5A5A' : '#fff', fwdC: b === 0 ? '#5A5A5A' : '#fff', log: () => { if (!this.noClick) this.goTab(1, 0, b); }, noteL: '', noteR: '' };
+    const d = Store.day(key), s = Stats.sleep(d), p = Stats.prot(d), step = (n) => () => { if (!this.noClick) this.goDay(Math.max(0, Math.min(this.oldest(), n))); }, date = this.dated(key, 'long');
+    const to = (tab, what, v, u) => ({ v: v || '--', u, c: v ? '#fff' : '#6E6E6E', say: what + ', ' + (v ? v + (u === 'lb' ? ' lb' : '') : 'not logged') + '. Open ' + (tab === TAB.food ? 'food' : 'check-in'), go: () => { if (!this.noClick) this.goTab(tab, 0, b); } });
+    return { date, figs: [to(TAB.check, 'Weight', d.bw && d.bw.toFixed(1), 'lb'), to(TAB.check, 'Sleep', s !== null && Math.floor(s) + ':' + String(Math.round(s * 60) % 60).padStart(2, '0'), 'asleep'), to(TAB.check, 'Rested', d.five && d.five + '/5', 'rested'), to(TAB.food, 'Protein', p !== null && Math.round(p) + ' g', 'protein')],
+      back: step(b + 1), fwd: step(b - 1), first: b >= this.oldest(), today: b === 0, backC: b >= this.oldest() ? '#5A5A5A' : '#fff', fwdC: b === 0 ? '#5A5A5A' : '#fff', noteL: '', noteR: '' };
   }
 
   // ================= numbers that roll
@@ -371,7 +391,7 @@ class App extends Checkin {
     if (key === 'w') return { ...base, v: +s.w || 0, step: 5, min: 0, max: 995, box: 'roll', put: (w) => ({ w }) };
     if (key === 'r') { const t = this.EX[s.ex].kind === 'time'; return { ...base, v: +s.r || 0, step: t ? 5 : 1, min: t ? 5 : 1, max: t ? 600 : 99, box: 'roll', put: (r) => ({ r }) }; }
     if (key === 'bw') return { v: this.bw().v, step: 0.1, min: 80, max: 400, px: 22, u: 74, sh: 0.7, box: 'rollB', dec: 1, keep: 1, put: tmp, save: (bw) => this.check({ bw }) };
-    if (key === 'goal') return { v: this.goal(), step: 5, min: 40, max: 300, px: 36, u: 26, sh: 0.1, box: 'rollP', pre: 'of ', post: ' g', put: tmp, save: (goal) => { Store.setApp({ goal }); this.changed(); this.level(); } };
+    if (key === 'goal') return { v: this.goal(), step: 5, min: 40, max: 300, px: 36, u: 20, sh: 0.1, box: 'rollP', pre: 'of ', post: ' g', put: tmp, save: (goal) => { Store.setApp({ goal }); this.changed(); this.level(); } };
     if (key === 'min') return { v: s.act.min, step: 1, min: Math.min(1, s.act.min), max: 600, px: 15, u: 66, sh: 0.68, box: 'rollM', put: (min) => ({ act: { ...this.state.act, min } }) };
     if (key === 'dist') { const u = this.unit(s.act.k); return { v: s.act.d || 0, step: u.step, min: 0, max: u.max, px: u.px, u: 66, sh: 0.68, box: 'rollD', dec: u.dec, keep: u.dec, put: (d) => ({ act: { ...this.state.act, d } }) }; }
     if (key === 'srv') { const u = UNITS[s.scan.unit]; return { v: s.scan.val, step: u.step, min: Math.min(u.min, s.scan.val), max: Math.max(u.max, s.scan.val), px: 34, u: 62, sh: 0.68, box: 'rollS', dec: u.dec, put: (val) => ({ scan: { ...this.state.scan, val } }) }; }
@@ -420,7 +440,7 @@ class App extends Checkin {
     try {
       const got = await Net.get('trends?of=' + encodeURIComponent(f.slug));
       this.closeSheet(() => {
-        if (this.state.page !== 2) this.goTab(2);
+        if (this.state.page !== TAB.trends) this.goTab(TAB.trends);
         this.after = () => { this.turnTrends(); };
         this.changed(); this.setState({ view: { name: f.name, days: got.days || {}, works: got.works || {} }, lift: '', scrub: null, wsc: null });
       });
@@ -428,7 +448,7 @@ class App extends Checkin {
     this.seeing = false;
   }
   leaveView() { this.after = () => this.turnTrends(); this.changed(); this.setState({ view: null, lift: '', scrub: null, wsc: null }); }
-  turnTrends() { const p = this.$('p2'); p.scrollTop = 0; this.line(); this.move(p, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 340, easing: 'cubic-bezier(.45,.05,.3,1)' }); this.enter(2); this.draw(); }
+  turnTrends() { const p = this.$('p3'); p.scrollTop = 0; this.line(); this.move(p, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 340, easing: 'cubic-bezier(.45,.05,.3,1)' }); this.enter(TAB.trends); this.draw(); }
   palAdd() { const name = this.state.palN.trim(); if (!name) return; if (document.activeElement) document.activeElement.blur(); this.setState({ palN: '' }); this.palCall(() => Net.post('friends', { name })); }
   palSend(f) {
     const text = 'Here\u2019s your Scoreboard. Open it in Safari, tap Share, then Add to Home Screen, and open it from there.';
@@ -481,7 +501,7 @@ class App extends Checkin {
     const list = this.list(), names = list.map((x) => x.n);
 
     const cv = this.cardioVals();
-    return { ...v, g: this.g, W: px(W), H: px(H), fL: this.left + 'px', fT: this.top + 'px', fW: (W * this.k).toFixed(2) + 'px', fH: (H * this.k).toFixed(2) + 'px', under: px(this.low), place: 'scale(' + this.k + ')', mz: { num: px(m.num), fs: px(m.fs), step: px(m.step), log: px(m.log), gap: px(m.gap), pad: px(m.pad), foot: px(m.foot), P: px(this.P) }, BH: px(this.BH), barLeft: px((W - 304) / 2),
+    return { ...v, g: this.g, W: px(W), H: px(H), fL: this.left + 'px', fT: this.top + 'px', fW: (W * this.k).toFixed(2) + 'px', fH: (H * this.k).toFixed(2) + 'px', under: px(this.low), place: 'scale(' + this.k + ')', mz: { num: px(m.num), fs: px(m.fs), step: px(m.step), log: px(m.log), gap: px(m.gap), pad: px(m.pad), foot: px(m.foot), P: px(this.P) }, BH: px(this.BH), barLeft: px((W - this.tw * 4 - 10) / 2), barW: px(this.tw * 4 + 10), tw: px(this.tw), tw4: px(this.tw * 4), tabF: this.tw < 84 ? '23px' : '25px',
       num: { bw: num('bw'), rng: num('rng'), goal: num('goal'), min: num('min'), dist: num('dist'), srv: num('srv') }, tapNum: (e) => this.tapNum(e),
       // workout
       inWork: s.inWork, wasDone: !!(this.work && this.work.done && Store.data.works[this.work.id]), whenT: this.work && this.work.date !== this.now ? words(this.work.date, { month: 'short', day: 'numeric' }) : 'Today', wipe: () => this.deleteWork(), wipeT: s.sure ? 'Tap again to delete it' : 'Delete workout', wipeC: s.sure ? '#FF8A5C' : '#fff', finish: () => this.finish(), finishT: this.work && this.work.done ? 'Done' : 'Finish', rows: v.rows.map((x) => ({ ...x, swipe: x.set !== undefined && !x.on ? '1' : '0' })),
@@ -495,10 +515,10 @@ class App extends Checkin {
       goPush: () => this.startBtn(4, 'Push'), goPull: () => this.startBtn(5, 'Pull'), other: () => { if (!this.noClick) this.openMoves('other'); }, cant: () => { if (!this.noClick) this.mark({ k: 'rest' }); },
       otherOn: !!did, cantOn: !!(mk && mk.k === 'rest'), otherBg: did ? '#fff' : '#333', otherFg: did ? '#000' : '#fff', otherT: did ? did.k : 'Other', tabT: solo ? 'Cardio' : 'Lift', cantBg: mk && mk.k === 'rest' ? '#fff' : '#333', cantFg: mk && mk.k === 'rest' ? '#000' : '#fff', cantText: mk && mk.k === 'rest' ? 'Rest logged' : solo ? 'Rest day' : 'Can\u2019t lift',
       growC: s.grow ? s.grow.c : '#000', growT: s.grow ? s.grow.label : '', growF: s.grow ? s.grow.size : '74px',
-      tab0: (e) => { if (e.detail === 0) this.goTab(0); }, tab1: (e) => { if (e.detail === 0) this.goTab(1); }, tab2: (e) => { if (e.detail === 0) this.goTab(2); }, on0: s.page === 0, on1: s.page === 1, on2: s.page === 2,
+      ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [['tab' + i, (e) => { if (e.detail === 0) this.goTab(i); }], ['on' + i, s.page === i]])),
       ...this.checkVals(), ...this.foodVals(),
       // sheets
-      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), hasUp: !!s.up || s.sheet === 'own', upSay: s.up ? 'Back to Settings' : 'Back to the exercises', goUp: () => { if (s.sheet === 'own') this.setState({ sheet: 'ex', own: null, guess: '' }); else this.goUp(); }, shPrefs: s.sheet === 'prefs', prefsOpen: () => this.openPrefs(), prefDays: () => this.into(() => this.openSheet('split')), prefDaysT: plural(days.length, 'day'), prefSleep: () => this.into(() => this.openWatch()), prefClaude: () => this.into(() => this.openSet()), prefSleepT: !Store.sleep() ? 'Off' : Store.sleep().n ? 'On' : Store.sleep().why === 'empty' ? 'Connected' : 'Off', prefClaudeT: !s.acct ? '' : ac.key && ac.left != null ? 'About ' + cash(ac.left) + ' left' : s.acct.key || s.acct.lent ? 'On' : 'Needs a key', sheetT: s.sheet === 'prefs' ? 'Settings' : s.sheet === 'lifts' ? (this.span('lift') > 365 ? 'All time' : 'In the last ' + this.frames('lift')[this.frameAt('lift')].replace('1 year', 'year')) : s.sheet === 'aim' ? 'Weight goal' : s.sheet === 'you' ? 'About you' : s.sheet === 'own' ? 'Edit exercise' : s.sheet === 'watch' ? 'Automatic sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'pals' ? 'Friends' : s.sheet === 'past' ? words(s.pastDay, { weekday: 'long', month: 'short', day: 'numeric' }) : s.sheet === 'split' ? 'Your days' : s.sheet === 'ask' ? 'Swap trends with ' + (s.ask || {}).name + '?' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the food lists' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? cv.actSheet : s.inWork ? (this.work && this.work.date !== this.now ? 'Exercises' : 'Today\u2019s exercises') : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
+      sheetOn: !!s.sheet, shEx: s.sheet === 'ex', shMeal: s.sheet === 'meal', shOther: s.sheet === 'other', shScan: s.sheet === 'scan', close: () => { this.build = s.inWork ? this.build : []; if (s.inWork) this.sheetDone(); else this.closeSheet(); }, sheetMax: px(H - 60), hasUp: !!s.up || s.sheet === 'own', upSay: s.up ? 'Back to Settings' : 'Back to the exercises', goUp: () => { if (s.sheet === 'own') this.setState({ sheet: 'ex', own: null, guess: '' }); else this.goUp(); }, shPrefs: s.sheet === 'prefs', prefsOpen: () => this.openPrefs(), prefDays: () => this.into(() => this.openSheet('split')), prefDaysT: plural(days.length, 'day'), prefSleep: () => this.into(() => this.openWatch()), prefClaude: () => this.into(() => this.openSet()), prefSleepT: !Store.sleep() ? 'Off' : Store.sleep().n ? 'On' : Store.sleep().why === 'empty' ? 'Connected' : 'Off', prefClaudeT: !s.acct ? '' : ac.key && ac.left != null ? 'About ' + cash(ac.left) + ' left' : s.acct.key || s.acct.lent ? 'On' : 'Needs a key', sheetT: s.sheet === 'prefs' ? 'Settings' : s.sheet === 'lifts' ? (this.span('lift') > 365 ? 'All time' : 'In the last ' + this.frames('lift')[this.frameAt('lift')].replace('1 year', 'year')) : s.sheet === 'aim' ? 'Weight goal' : s.sheet === 'you' ? 'About you' : s.sheet === 'own' ? 'Edit exercise' : s.sheet === 'watch' ? 'Automatic sleep' : s.sheet === 'set' ? 'Claude' : s.sheet === 'pals' ? 'Friends' : s.sheet === 'past' ? this.dated(s.pastDay, 'long') : s.sheet === 'split' ? 'Your days' : s.sheet === 'ask' ? 'Swap trends with ' + (s.ask || {}).name + '?' : s.sheet === 'scan' ? (sn.step === 'found' ? (sn.from === 'claude' ? (sn.web ? 'From ' + sn.web : 'Claude\u2019s estimate') : sn.from === 'label' ? 'From the label' : it.n) : sn.step === 'missing' ? 'Not in the food lists' : sn.step === 'fail' ? (sn.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : sn.say) : s.sheet === 'meal' ? (s.meal && s.meal.was ? 'Edit meal' : 'Add a meal') : s.sheet === 'other' ? cv.actSheet : s.inWork ? (this.work && this.work.date !== this.now ? 'Exercises' : 'Today\u2019s exercises') : 'Pick your exercises', sheetGo: s.inWork ? 'Done' : names.length ? 'Start with ' + plural(names.length, 'exercise') : 'Pick at least one', sheetDone: () => this.sheetDone(), say: s.guess === 'busy' ? '' : s.guess,
       exList: list.map((x, i) => ({ id: x.n, i, n: x.n, c: COLOR[x.m], sets: this.setsOf(i) ? plural(this.setsOf(i), 'set') : '', can: !this.setsOf(i) && (list.length > 1 || !s.inWork), own: !!this.yours(x.n), edit: () => this.editOwn(x.n), editSay: 'Edit ' + x.n, say: 'Remove ' + x.n, cut: () => this.arrange(list.map((_, k) => k).filter((k) => k !== i)) })), muscles: Object.keys(MUSCLE).map((k) => ({ n: MUSCLE[k], c: k === s.muscle ? COLOR[k] : '#E4E4E4', on: k === s.muscle, go: () => this.setState({ muscle: k }) })), muscleC: COLOR[s.muscle],
       options: LIBRARY.concat(Store.data.app.custom || []).filter((x) => x.m === s.muscle && !names.includes(x.n)).map((x) => ({ id: x.n, n: x.n, own: !!this.yours(x.n), edit: () => this.editOwn(x.n), editSay: 'Edit ' + x.n, add: () => this.addEx(x.n) })), freshV: s.fresh, freshSet: (e) => this.setState({ fresh: e.target.value }), freshKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.newEx(); } }, freshAdd: () => this.newEx(), freshHint: 'New ' + MUSCLE[s.muscle].toLowerCase() + ' exercise',
       meal: s.meal || EMPTY, mealN: (e) => this.setState({ meal: { ...s.meal, n: e.target.value } }), mealT: Object.fromEntries(FIELDS.map((f) => [f, (e) => this.setState({ meal: { ...this.state.meal, [f]: e.target.value.replace(/[^0-9.]/g, '') } })])), mealSave: () => this.saveMeal(), mealBtn: s.meal && s.meal.was ? 'Save' : 'Next', mealOld: !!(s.meal && s.meal.was), mealGone: () => { this.forget(s.meal.was); this.closeSheet(); },

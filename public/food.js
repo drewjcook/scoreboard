@@ -50,7 +50,7 @@ class Food extends Cardio {
   // the list goes to the top of the page while the keyboard is up, so what matches shows above it
   foodFocus(on) {
     if (!on) { this.later(() => { if (!document.activeElement || document.activeElement.id !== 'food') this.setState({ finding: false }); }, 400); return; }   // not at once, or the list could shift under a tap that closes the keyboard
-    const p = this.$('p1'), f = this.$('foodBar');
+    const p = this.$('p2'), f = this.$('foodBar');
     this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
   }
   foundIt() { if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
@@ -85,13 +85,13 @@ class Food extends Cardio {
     const m = this.meals().find((x) => x.n === n);
     if (by > 0) this.foundIt();
     this.after = () => {
-      const row = [...this.el.querySelectorAll('[data-meal]')].find((r) => r.dataset.meal === n), P = this.box(this.$('p1'));
+      const row = [...this.el.querySelectorAll('[data-meal]')].find((r) => r.dataset.meal === n), page = this.$('p2'), P = this.box(page), down = page.scrollTop;
       if (!row) return;
       this.move(row.querySelector('[data-chip]'), [{ transform: 'scale(.6)' }, { transform: 'scale(1.18)', offset: 0.6 }, { transform: 'none' }], { duration: 300 });
       if (by > 0) {
         const a = this.box(row), b = this.box(this.$('prot')), show = { visibility: 'visible' };
-        this.move(this.$('fly'), [{ ...show, transform: 'translate(' + (this.W - 150) + 'px,' + (a.y - P.y + 6) + 'px)' }, { ...show, transform: 'translate(' + (b.x - P.x - 6) + 'px,' + (b.y - P.y) + 'px)' }], { duration: 260, easing: 'cubic-bezier(.5,0,.75,.4)' });
-        this.move(this.$('prot'), [{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'scale(1.22)', offset: 0.7 }, { transform: 'none' }], { duration: 480 });
+        this.move(this.$('fly'), [{ ...show, transform: 'translate(' + (this.W - 150) + 'px,' + (a.y - P.y + down + 6) + 'px)' }, { ...show, transform: 'translate(' + (b.x - P.x + b.w / 2 - 30) + 'px,' + (b.y - P.y + down + b.h / 2 - 20) + 'px)' }], { duration: 260, easing: 'cubic-bezier(.5,0,.75,.4)' });
+        this.move(this.$('prot'), [{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'scale(1.08)', offset: 0.7 }, { transform: 'none' }], { duration: 480 });
       }
     };
     this.setState({ flyT: '+' + Math.round(m.p * by) + ' g' }); this.setPortion(n, q);
@@ -297,14 +297,23 @@ class Food extends Cardio {
     this.changed();
     if (!f.was) this.howMuch(meals[0], true); else { this.closeSheet(); this.level(); }
   }
-  // ---- everything the food list shows
+  drawFood() {
+    const b = this.$('pbar'), el = this.mEl, u = this.$('mUnder');
+    if (b) b.style.transform = 'scaleX(' + Math.min(1, Math.max(0, this.sp('pb', 0).x)).toFixed(4) + ')';
+    if (!el) return;
+    const x = this.sp('meal').x, p = Math.min(1, Math.abs(x) / 80), z = 'scale(' + (p === 1 ? 1.12 : 0.75 + 0.2 * p).toFixed(3) + ')', l = this.$('mL'), r = this.$('mR');
+    el.style.transform = 'translateX(' + x.toFixed(2) + 'px)'; el.style.background = '#000';
+    u.style.visibility = Math.abs(x) > 1 ? 'inherit' : 'hidden'; u.style.background = x > 0 ? '#FFE500' : '#fff';
+    l.style.opacity = x > 0 ? 1 : 0; r.style.opacity = x > 0 ? 0 : 1; l.style.transform = r.style.transform = z;
+  }
+  // ---- everything the Food page shows
   goal() { const t = this.state.tmp; return t && t.key === 'goal' ? t.v : Store.data.app.goal || this.proteinFor() || 160; }
   foodVals() {
     const s = this.state, H = this.H, key = s.roll ? s.roll.key : '', px = (n) => n + 'px', num = (k) => (e) => this.grabNum(k, e), reel = (...a) => this.reel(...a), gaps = this.gaps(), show = (n) => String(Math.round(n * 100) / 100);
     const D = Store.day(this.ck()), eatNow = (D.eat || []).map((e) => ({ ...e, q: this.portion(e.n) })), prot = Math.round(eatNow.reduce((a, e) => a + e.p * e.q, 0)), cal = Math.round(eatNow.reduce((a, e) => a + e.c * e.q, 0));
     const sum3 = (f) => Math.round(eatNow.reduce((a, e) => a + (e[f] || 0) * e.q, 0));
     return {
-      prR: reel(prot, 3), goalT: 'of ' + this.goal() + ' g', goalOp: key === 'goal' ? 0 : 1, onGoal: key === 'goal', calK: reel(Math.floor(cal / 1000), 2).map((q) => (cal >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), calC: cal >= 1000 ? '.2em' : '0em', calR: reel(cal % 1000, 3, cal >= 1000), kR: reel(sum3('k'), 3), uR: reel(sum3('u'), 3), sR: reel(sum3('s'), 3),
+      prT: s.cback ? 'Protein, ' + this.dated(this.ck(), 'short') : 'Protein today', prOp: key === 'goal' ? 0.25 : 1, prR: reel(prot, 3), goalT: 'of ' + this.goal() + ' g', goalOp: key === 'goal' ? 0 : 1, onGoal: key === 'goal', calK: reel(Math.floor(cal / 1000), 2).map((q) => (cal >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), calC: cal >= 1000 ? '.2em' : '0em', calR: reel(cal % 1000, 3, cal >= 1000), kR: reel(sum3('k'), 3), uR: reel(sum3('u'), 3), sR: reel(sum3('s'), 3),
       gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : 'Fill in carbs and fat for ' + (gaps.length === 1 ? gaps[0].n : gaps.length + ' foods'), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
       foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + comma(x.c * (q || 1)) + ' cal, ' + Math.round(x.p * (q || 1)) + ' g protein', say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
     };
