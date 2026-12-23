@@ -60,7 +60,7 @@ class Motion extends DCLogic {
         if (e.button || (h.ok && !h.ok(e))) return;
         const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1, b = e.currentTarget.getBoundingClientRect();
         const g = this.G = { h, id: e.pointerId, el: e.currentTarget, tgt: e.target, k, x0: e.clientX, y0: e.clientY, x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k, dx: 0, dy: 0, on: false, trail: [] };
-        g.px = g.x; g.py = g.y;
+        g.px = g.x; g.py = g.y; g.quit = () => fin(true);
         if (h.now) { grab(g); h.start('', g); } else if (h.hold) g.wait = setTimeout(() => { if (this.G === g && !g.on && h.hold(g)) grab(g); }, h.wait ? h.wait(g) : 140);
       },
       move: (e) => {
@@ -79,6 +79,10 @@ class Motion extends DCLogic {
       up: () => fin(false), cancel: () => fin(true)
     };
   }
+  // the app was left with a finger still down. An iPhone doesn't always say the touch is over, and whatever was held would stay held
+  cutOff() { if (this.G) this.G.quit(); this.releaseNum(); }
+  // where swiping up leaves the app
+  edge(e) { return e.clientY > window.innerHeight - Math.max(20, this.under || 0); }
   spin(e) {
     const q = this.nd;
     if (!q) return;

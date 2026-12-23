@@ -316,19 +316,20 @@ class Lifting extends Motion {
   }
   restG() {
     return {
-      ok: (e) => !e.target.closest('button:not([data-clock]), [data-drag], [data-seg], input'),
-      start: (axis) => {
+      ok: (e) => !this.edge(e) && !e.target.closest('button:not([data-clock]), [data-drag], [data-seg], input'),
+      start: (axis, g) => {
         if (axis !== 'y') return false;
         const s = this.state;
-        this.r0 = s.run ? Math.max(0, s.dur - (Date.now() - this.t0) / 1000) : s.dur; this.stopRoll();
+        this.r0 = s.run ? Math.max(0, s.dur - (Date.now() - this.t0) / 1000) : s.dur; g.over = s.over; this.stopRoll();
         this.setState({ rd: { R: Math.round(this.r0 / 5) * 5, ref: s.dur }, tune: false, over: false });
       },
       move: (g) => {
         const s = this.state, R = Math.min(570, Math.max(s.run ? 0 : 30, Math.round((this.r0 - g.dy / this.P * s.dur) / 5) * 5));
         if (s.rd && R !== s.rd.R) this.setState({ rd: { R, ref: Math.max(s.dur, R) } });
       },
-      end: () => {
+      end: (g, v) => {
         const s = this.state, R = s.rd ? s.rd.R : s.dur;
+        if (v.cancel) { this.setState({ rd: null, over: g.over }); return; }   // leaving the app starts with a swipe up, and must not change the timer
         if (s.run) { const dur = Math.max(s.dur, R); this.t0 = Date.now() - (dur - R) * 1000; this.setState({ rd: null, dur, el: dur - R }); } else this.setState({ rd: null, dur: R });
       }
     };

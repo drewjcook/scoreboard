@@ -39,7 +39,7 @@ class App extends Checkin {
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f && e.target.id === 'copy-file') this.bringCopy(f); else if (f) this.photoFile(f); });
     this.resume(); this.line();
     Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.state.inWork && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') this.checkPals(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') { this.tick(); this.checkPals(); } else this.cutOff(); });
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
@@ -107,21 +107,21 @@ class App extends Checkin {
   openWork(w) {
     this.work = w; this.EX = w.ex.map((x) => this.exOf(x, w.date, w.id)); this.bests();
     const log = {}; w.ex.forEach((x, i) => { log[i] = this.copy(x.sets); });
-    const ex = Math.min(w.cur || 0, this.EX.length - 1), r = w.rest, el = r ? Math.floor((Date.now() - r.t0) / 1000) : 0, run = !!r && !w.done && el < r.dur;
-    if (run) this.t0 = r.t0;
-    this.saved = log; this.savedRest = run ? r.t0 + ':' + r.dur : ''; this.place('at', ex); this.place('down', 1); this.seen = undefined;
+    const ex = Math.min(w.cur || 0, this.EX.length - 1), r = w.rest, el = r ? Math.floor((Date.now() - r.t0) / 1000) : 0, on = !!r && !w.done, run = on && el < r.dur;   // a rest that ended while the app was closed still says so
+    if (on) this.t0 = r.t0;
+    this.saved = log; this.savedRest = on ? r.t0 + ':' + r.dur : ''; this.place('at', ex); this.place('down', 1); this.seen = undefined;
     this.after = () => this.enterWork();
-    this.setState({ inWork: true, name: w.name, ex, log, ...this.fresh(ex, log[ex]), run, el: run ? el : 0, over: false, ...(run ? { dur: r.dur } : {}) });
+    this.setState({ inWork: true, name: w.name, ex, log, ...this.fresh(ex, log[ex]), run, el: run ? el : 0, over: on && !run, ...(on ? { dur: r.dur } : {}) });
   }
   saveWork() {
     const s = this.state;
     if (!s.inWork || !this.work) return;
-    const rest = s.run ? this.t0 + ':' + s.dur : '';
+    const rest = s.run || s.over ? this.t0 + ':' + s.dur : '';
     if (s.log === this.saved && rest === this.savedRest && !this.listDirty) return;
     const any = Object.values(s.log).some((a) => a.length);
     this.saved = s.log; this.savedRest = rest; this.listDirty = false;
     if (!any && !Store.data.works[this.work.id]) return;
-    this.work = { ...this.work, upd: Date.now(), cur: s.ex, rest: s.run ? { t0: this.t0, dur: s.dur } : null, ex: this.EX.map((x, i) => ({ n: x.n, t: x.t, m: x.m, kind: x.kind, sets: s.log[i] || [] })) };
+    this.work = { ...this.work, upd: Date.now(), cur: s.ex, rest: s.run || s.over ? { t0: this.t0, dur: s.dur } : null, ex: this.EX.map((x, i) => ({ n: x.n, t: x.t, m: x.m, kind: x.kind, sets: s.log[i] || [] })) };
     Store.setWork(this.work); this.changed();
     if (s.dur !== (Store.data.app.dur || 180)) Store.setApp({ dur: s.dur });
   }
