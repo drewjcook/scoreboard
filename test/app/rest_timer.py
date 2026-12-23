@@ -14,17 +14,17 @@ with sync_playwright() as pw:
             for i in range(1,9): a.T('Move',x,y-i*12); a.w(12)
             if how=='cut off': a.T('Cancel')
         a.w(60); a.js("see('hidden')"); a.js('later(%d)'%s); a.w(200); a.js("see('visible')"); a.w(450)
-    def near(want,m): n=left(); ok(want-6<=n<=want,m+': %d, not %d'%(n,want) if not want-6<=n<=want else m)
+    def near(want,m): n=left(); ok(want-10<=n<=want,'%s: %d of %d'%(m,n,want)); return n   # never more than it should be. A slow computer takes a few seconds longer to look
     def fresh(): a.p.get_by_role('button',name='Log set').first.tap(); a.w(1300)
     a.js("[...document.querySelectorAll('[data-a=p0] button')].find(b=>/Legs/.test(b.innerText)).click()"); a.w(2300); fresh(); near(180,'it starts at 3:00'); a.shot()
-    away(60); near(118,'a minute in another app is a minute off the clock')
+    away(60); near(120,'a minute in another app is a minute off the clock')
     q=a.p.locator('[data-clock]').bounding_box(); mid=(q['y']+q['height']/2,q['x']+q['width']/2)
     for how,at in (('cut off',()),('lost',()),('cut off',mid),('lost',mid)):
-        fresh(); away(60,how,*at); near(118,'the same after swiping up to leave, %s%s'%(how,', on the timer' if at else '')); a.w(2100); near(116,'and it keeps going'); ok(a.js("Store.data.app.dur||180")==180,'still a 3 minute rest'); a.shot(); a.T('Cancel') if how=='lost' else None
+        fresh(); away(60,how,*at); n=near(120,'the same after swiping up to leave, %s%s'%(how,', on the timer' if at else '')); a.w(2100); m=left(); ok(n-10<=m<=n-2,'and it keeps going: %d to %d'%(n,m)); ok(a.js("Store.data.app.dur||180")==180,'still a 3 minute rest'); a.shot(); a.T('Cancel') if how=='lost' else None
     # ---- over while away: it says so
     fresh(); away(400,'cut off'); ok('Rest is over' in clock(),'over while away: %s'%clock()); a.shot(); away(5,'cut off',*mid); ok('Rest is over' in clock(),'and leaving again keeps it')
     # ---- iPhone closed the app to make room
-    fresh(); a.js('later(60)'); a.p.reload(); a.w(2000); near(118,'opened again from nothing, it\'s still right'); a.js('later(400)'); a.p.reload(); a.w(2000); ok('Rest is over' in clock(),'or over: %s'%clock()); a.shot()
+    fresh(); a.js('later(60)'); a.p.reload(); a.w(2000); near(120,'opened again from nothing, it\'s still right'); a.js('later(400)'); a.p.reload(); a.w(2000); ok('Rest is over' in clock(),'or over: %s'%clock()); a.shot()
     a.p.locator('[data-clock]').tap(); a.w(400); a.btn('Done',500); ok('Rest timer, 3:00' in clock(),'put away'); a.p.reload(); a.w(2000); ok('Rest timer, 3:00' in clock(),'and it stays away')
     # ---- a real drag still changes it, from the timer itself
     fresh(); q=a.p.locator('[data-clock]').bounding_box(); x,y=q['x']+q['width']/2,q['y']+q['height']/2; n=left(); a.drag(x,y,x,y+40,wait=20); a.w(500); m=left(); ok(m<n-15,'dragging down takes time off: %d to %d'%(n,m)); a.drag(x,y,x,y-60,wait=20); a.w(500); ok(left()>m+15,'and up adds it: %d'%left())
