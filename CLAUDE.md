@@ -64,7 +64,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `dc.js` | The tiny template engine: `{{ name }}`, `<sc-if>`, `<sc-for>`, `data-onclick`. Holes take a name, never an expression, so work values out in `renderVals()` |
 | `app.js` | The four tabs, day picker, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
 | `lifting.js` | The workout screen and rest timer |
-| `nights.js` | Every night of sleep |
+| `nights.js` | Every night of sleep, and sliding a finger through one (`lanesG`, `drawRun`) |
 | `cardio.js` | Cardio and other activities |
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
