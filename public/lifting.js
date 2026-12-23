@@ -177,7 +177,7 @@ class Lifting extends Motion {
       this.move(this.$('numR'), [0, -9, 8, -6, 4, 0].map((x) => ({ transform: 'translateX(' + x + 'px)' })), { duration: 280 });
       return;
     }
-    const kind = this.EX[s.ex].kind, est = edit || s.drop || s.warm || kind === 'body' ? 0 : Math.round(Stats.score(kind, { w, r, l: s.l }) || 0), was = this.best[s.ex];
+    const kind = this.EX[s.ex].kind, est = edit || s.drop || s.warm ? 0 : Math.round(Stats.score(kind, { w, r, l: s.l }, kind === 'body' ? this.heavy() : 0) || 0), was = this.best[s.ex];
     const before = v.rows.length;
     if (!edit) this.t0 = Date.now();
     this.after = () => {
@@ -233,7 +233,7 @@ class Lifting extends Motion {
       this.later(() => this.setState((s) => (s.pr ? { pr: { ...s.pr, n: to } } : {})), 330);
       this.later(() => this.closePr(), 2000);
     };
-    this.setState({ pr: { n: from, to, lift, time: this.EX[this.state.ex].kind === 'time' } });
+    this.setState({ pr: { n: from, to, lift, kind: this.EX[this.state.ex].kind } });
   }
   closePr() {
     const el = this.$('pr');
@@ -369,7 +369,7 @@ class Lifting extends Motion {
       tune: s.tune, plain: !s.tune, toggleTune: () => this.flipTune(!s.tune), less: () => this.tuneBy(-30), more: () => this.tuneBy(30),
       skipLabel: s.run ? 'Skip' : 'Done', skip: () => { this.flipTune(false); this.setState({ run: false, over: false, el: 0 }); },
       commit: () => this.commit(), second: () => this.second(),
-      prOn: !!s.pr, prReel: reel(s.pr ? s.pr.n : 0, 3), prLift: s.pr ? s.pr.lift : '', prUnit: s.pr && s.pr.time ? 'seconds held' : 'estimated max, from ' + (s.pr ? s.pr.lift : ''), prSay: s.pr ? 'New best, ' + s.pr.to + '. Close' : '', closePr: () => this.closePr(),
+      prOn: !!s.pr, prReel: reel(s.pr ? s.pr.n : 0, 3), prLift: s.pr ? s.pr.lift : '', prUnit: s.pr && s.pr.kind === 'time' ? 'seconds held' : (s.pr && s.pr.kind === 'body' ? 'with body weight, from ' : 'estimated max, from ') + (s.pr ? s.pr.lift : ''), prSay: s.pr ? 'New best, ' + s.pr.to + '. Close' : '', closePr: () => this.closePr(),
       touchStart: (e) => { const t = e.touches[0]; this.sw = e.target.closest('[data-key], [data-drag], [data-swipe="1"], [data-seg]') ? null : { x: t.clientX, y: t.clientY, dx: 0, lock: null }; },
       touchMove: (e) => {
         const t = e.touches[0], q = this.sw;

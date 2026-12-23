@@ -13,6 +13,10 @@ const UNITS = {
   oz: { step: 0.5, by: 1, min: 0.5, max: 99, dec: 1, round: 10, of: (x) => x.g / 28.3495, t: 'Ounces', w: 'ounces' }, fl: { step: 0.5, by: 1, min: 0.5, max: 99, dec: 1, round: 10, of: (x) => x.g / 29.5735, t: 'Fl oz', w: 'fl oz' }
 };
 const tidyQ = (q) => Math.round(q * 1000) / 1000;
+// names boiled down so "2 Eggs" finds "Egg": small letters, no accents, no filler, one form for one and many
+const SMALL = /^(a|an|and|of|the|with|x|some)$/;
+const gist = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().split(/[^a-z0-9%]+/).filter((w) => w && !SMALL.test(w)).map((w) => (w.length < 4 || /ss$/.test(w) ? w : w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/s$/, '')));
+const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 }, WEIGH = { g: 'g', gram: 'g', grams: 'g', oz: 'oz', ounce: 'oz', ounces: 'oz', ml: 'ml' };
 const EMPTY = { was: '', n: '', c: '', p: '', k: '', s: '', u: '' };
 
 class Food extends Cardio {
@@ -31,6 +35,25 @@ class Food extends Cardio {
     const at = new Map(this.menuAt.n.map((n, i) => [n, i])), of = (m) => (at.has(m.n) ? at.get(m.n) : -1);   // anything new since then goes first
     return all.slice().sort((a, b) => of(a) - of(b));
   }
+  // while you type, only the foods with every word you've typed so far. A number in front is how much, not part of the name
+  hits() {
+    const all = this.menu(), q = gist(this.howMany(this.state.food).name);
+    if (!q.length) return all;
+    return all.filter((m) => { const w = gist(m.n); return q.every((t) => w.some((x) => x.startsWith(t) || (t.length > 3 && x.includes(t)))); });
+  }
+  howMany(t) {   // "2 eggs", "200 g chicken breast", "half a bagel"
+    if (/^\d+([.,]\d*)?\s*$/.test(t)) return { name: '' };
+    const [, n, unit, name] = t.trim().match(/^(\d+(?:[.,]\d+)?(?=\s|g|oz|ounce|ml)|(?:a|an|one|two|three|four|five|six|half)(?=\s))\s*(?:(g|grams?|oz|ounces?|ml)\b)?\s*(.*)$/i) || [];
+    if (!n) return { name: t };
+    return { n: COUNT[n.toLowerCase()] || +n.replace(',', '.'), unit: unit ? WEIGH[unit.toLowerCase()] : 's', name };
+  }
+  // the list goes to the top of the page while the keyboard is up, so what matches shows above it
+  foodFocus(on) {
+    if (!on) { this.later(() => { if (!document.activeElement || document.activeElement.id !== 'food') this.setState({ finding: false }); }, 400); return; }   // not at once, or the list could shift under a tap that closes the keyboard
+    const p = this.$('p1'), f = this.$('foodBar');
+    this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
+  }
+  foundIt() { if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q) {
     const m = this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
@@ -60,6 +83,7 @@ class Food extends Cardio {
     const was = this.portion(n), q = tidyQ(Math.max(0, Math.min(99, was + by)));
     if (q === was) return;
     const m = this.meals().find((x) => x.n === n);
+    if (by > 0) this.foundIt();
     this.after = () => {
       const row = [...this.el.querySelectorAll('[data-meal]')].find((r) => r.dataset.meal === n), P = this.box(this.$('p1'));
       if (!row) return;
@@ -77,8 +101,10 @@ class Food extends Cardio {
     const said = this.state.food.trim().slice(0, 200);
     if (!said) return;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    const old = this.meals().find((m) => m.n.toLowerCase() === said.toLowerCase());
-    if (old) { this.howMuch(old, true); return; }
+    // one you've had before never goes to Claude again, however many you say you had
+    const all = this.meals(), same = all.find((m) => m.n.toLowerCase() === said.toLowerCase()), how = this.howMany(said), key = gist(how.name).join(' ');
+    const old = same || (key && all.find((m) => gist(m.n).join(' ') === key && (!how.n || this.unitsOf(m).includes(how.unit))));
+    if (old) { this.howMuch(old, true, !same && how.n ? [how.unit, this.fitTo(how.unit, how.n)] : null); return; }
     this.estimate({ text: said });
   }
   // src is { text } or { pic }; note is your correction of an earlier answer
@@ -103,8 +129,8 @@ class Food extends Cardio {
   show(item, more) { this.setState({ amtT: null }); this.scanTo({ step: 'found', item, unit: 's', val: 1, ...more }); }
   scanTo(scan) { if (this.state.sheet === 'scan') this.setState({ scan }); else this.openSheet('scan', { scan }); }
   // more: you're adding it again, so it opens at the amount you last had. Otherwise it's a change to what's already logged
-  howMuch(m, more) {
-    const la = m.la && this.unitsOf(m).includes(m.la[0]) ? m.la : null;
+  howMuch(m, more, said) {
+    const la = said || (m.la && this.unitsOf(m).includes(m.la[0]) ? m.la : null);
     if (more || !this.portion(m.n)) { this.setState({ food: '' }); this.show(m, { from: 'saved', ...(la ? { unit: la[0], val: la[1] } : {}) }); return; }
     const q = this.portion(m.n), odd = q && m.g && !Number.isInteger(Math.round(q * 1000) / 250), unit = odd ? (m.ml ? 'ml' : 'g') : 's'; this.setState({ food: '' }); this.show(m, { from: 'saved', had: true, unit, val: this.fitTo(unit, q * UNITS[unit].of(m)) });
   }

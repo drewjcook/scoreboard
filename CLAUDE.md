@@ -56,13 +56,13 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Trends`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
 | `index.html` | All the markup, in `<template id="app">` and `<template id="gate">` |
 | `dc.js` | The tiny template engine: `{{ name }}`, `<sc-if>`, `<sc-for>`, `data-onclick`. Holes take a name, never an expression, so work values out in `renderVals()` |
-| `app.js` | Day picker, check-in, Trends, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
+| `app.js` | Day picker, check-in, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
 | `lifting.js` | The workout screen and rest timer |
 | `nights.js` | Every night of sleep |
 | `cardio.js` | Cardio and other activities |
@@ -70,6 +70,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `exercises.js` | The exercise list, and adding, renaming or removing your own |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Check-in |
+| `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
 | `store.js`, `net.js` | Saving on the phone first, then to the server. Works with no signal |
