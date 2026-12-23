@@ -1,5 +1,6 @@
 /* The list of exercises: today's, the ones to pick from, and your own.
-     app/main.custom   [{ n: 'Cable squeeze', t: 'Cable sque', m: 'chest', kind: 'load', w: 20, r: 10 }], the same as LIBRARY in data.js */
+     app/main.custom   [{ n: 'Cable squeeze', t: 'Cable sque', m: 'chest', kind: 'load', w: 20, r: 10 }], the same as LIBRARY in data.js
+     app/main.notes    [{ n: 'Squat', t: 'Feet high, seat on 4' }], one line for an exercise, shown under its name every time */
 const KINDS = [['load', 'Weight'], ['body', 'Body weight'], ['time', 'Time']];
 const FIRST_TIME = { load: { w: 20, r: 10 }, body: { w: 0, r: 8 }, time: { w: 0, r: 45 } };   // what the first set starts from
 
@@ -32,6 +33,25 @@ class Exercises extends Food {
       end: () => { const el = this.dragRow.el; this.dragRow = null; el.style.zIndex = ''; el.style.background = ''; const y = el.style.transform; el.style.transform = ''; this.move(el, [{ transform: y }, { transform: 'none' }], { duration: 160 }); }
     };
   }
+  // ----------------- a note on an exercise, typed right where it shows
+  cueOf(n) { const x = (Store.data.app.notes || []).find((q) => q.n === n); return x ? x.t : ''; }
+  openCue() {   // the box is opened by hand first: an iPhone only brings up the keyboard for something it can see, in the same moment as the tap
+    const n = this.EX[this.state.ex].n, b = this.$('cueBox'), i = this.$('cue');
+    if (this.noClick || !i) return;
+    b.style.height = '44px'; i.style.opacity = 1; i.value = this.cueOf(n); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+    this.setState({ cue: { n, t: i.value } }); this.later(() => this.seeSet(), 30);
+  }
+  keepCue() {
+    const c = this.state.cue, t = c && c.t.replace(/\s+/g, ' ').trim();
+    if (!c) return;
+    if (t !== this.cueOf(c.n)) { const L = (Store.data.app.notes || []).filter((x) => x.n !== c.n).concat(t ? { n: c.n, t } : []); Store.setApp({ notes: L.length ? L : undefined }); this.changed(); }
+    this.setState({ cue: null }); this.later(() => this.seeSet(), 30);
+  }
+  seeSet() { if (this.state.inWork && this.$('list')) this.follow(Math.max(0, this.board().rows.findIndex((x) => x.on))); }   // the list just moved: keep the set you're on in view
+  cueVals(n) {
+    const c = this.state.cue, t = this.cueOf(n), on = !!c;
+    return { cueT: t, cueOn: !!t && !on, cueNone: !t && !on, cueH: on ? '44px' : t ? 'auto' : '0px', cueI: on ? 1 : 0, cueP: on ? 'auto' : 'none', cueV: on ? c.t : '', cueSay: 'Note for ' + n, cueGo: () => this.openCue(), cueType: (e) => this.setState({ cue: { n: c ? c.n : n, t: e.target.value.slice(0, 60) } }), cueKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, cueKeep: () => this.keepCue() };
+  }
   // ----------------- your own exercises: add one, rename it, move it to another muscle, or take it off the list
   yours(n) { return (Store.data.app.custom || []).find((x) => x.n === n); }
   called(n) { const t = n.toLowerCase(); return LIBRARY.concat(Store.data.app.custom || []).find((x) => x.n.toLowerCase() === t); }
@@ -50,7 +70,8 @@ class Exercises extends Food {
     if (!n) { this.setState({ guess: 'Give it a name first.' }); return; }
     if (other && other.n !== o.was) { this.setState({ guess: 'You already have one called ' + other.n + '.' }); return; }
     const how = o.fixed || o.kind === x.kind ? {} : { kind: o.kind, ...FIRST_TIME[o.kind] }, next = { ...x, n, t: n === o.was ? x.t : n.slice(0, 10), m: o.m, ...how }, as = (e) => (e.n === o.was ? { ...e, n, t: next.t, m: next.m, kind: next.kind } : e), has = (a) => a.some((e) => e.n === o.was);
-    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)) });
+    const jot = n !== o.was && Store.data.app.notes;
+    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}) });
     Object.values(Store.data.works).forEach((w) => { if (has(w.ex)) Store.setWork({ ...w, ex: w.ex.map(as) }); });
     if (this.work && this.work.ex) this.work = { ...this.work, ex: this.work.ex.map(as) };
     if (this.build) this.build = this.build.map(as);

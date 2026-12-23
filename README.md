@@ -40,6 +40,8 @@ Swiping back on the first page does the same for a workout or cardio. A workout 
 
 Every graph has its own length, from a week or eight weeks up to a year, and this phone remembers each one. "All time" shows up once a log is more than a year old. Tap the length to change it, or roll it on the lift. Tap the lift's name for a list of all of them, or swipe. The nights of sleep go from two weeks to six months, where each bar is a week's average. Calories you burn has no length, because it's only right for the last three or four weeks. The code is in `public/trends.js`.
 
+Sets a week counts working sets for each muscle, not warm-ups, and averages them over the length you pick. A newer log is only divided by its own weeks.
+
 "Good days follow" compares each workout with that lift's own trend over the six weeks either side, so a long diet or a plateau doesn't count as bad days.
 
 ## Food
@@ -57,6 +59,10 @@ Other on the first page logs a machine, a run, a climb or anything else that isn
 The log is kept on the phone and on the server. Settings, Save a copy puts everything in one file, and Bring one back reads it: it fills in what's missing and leaves what's already there alone. The first-time setup can start from that file too. It holds the log, not the passcode, the Claude key or any links.
 
 Two phones can log at the same time, even with no signal. Food, activities, saved foods and your own exercises are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
+
+## A note on an exercise
+
+Add a note, under the sets in a workout, keeps one line with that exercise, like "seat on 4". It shows under the name every time, and a tap changes it. Clearing it takes it off. Friends you swap trends with don't see it.
 
 ## Your own exercises
 

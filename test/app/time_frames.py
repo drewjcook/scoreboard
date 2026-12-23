@@ -10,8 +10,9 @@ for i in range(N):
     if i%6: d['st']={'d':80+i%30,'r':90+i%25,'c':230+i%50,'u':0,'a':6}; d['bed']=1380+i%50; d['wake']=1380+i%50+460
     if i%5==2: m={'id':'m%d'%i,'k':('Run','Bike')[i%2],'min':20+i%30,'d':round(2+i%4*.5,1)}; d['cardio']=[m]; moves[i]=m
     days[K(i)]=d
+slept=lambda i: (i%30+i%25+i%50-50)/6 if i%6 else 0   # longer nights, stronger days: without a real link Trends shows no dots
 for i in range(1,N,2):
-    ex=[LIFTS[(i//2*3+j)%len(LIFTS)] for j in range(3)]; works[K(i)+'-a']={'id':K(i)+'-a','date':K(i),'name':'Mix','start':1,'done':True,'ex':[{'n':n,'t':n,'m':m,'kind':'load','sets':[{'w':round((100+(N-i)*.1+R.uniform(-4,4))/2.5)*2.5,'r':8,'l':1,'d':[]}]} for n,m in ex]}
+    ex=[LIFTS[(i//2*3+j)%len(LIFTS)] for j in range(3)]; works[K(i)+'-a']={'id':K(i)+'-a','date':K(i),'name':'Mix','start':1,'done':True,'ex':[{'n':n,'t':n,'m':m,'kind':'load','sets':[{'w':round((100+(N-i)*.1+slept(i)+R.uniform(-4,4))/2.5)*2.5,'r':8,'l':1,'d':[]}]} for n,m in ex]}
 pts={}
 for w in sorted(works.values(),key=lambda w:w['date']):
     for x in w['ex']: pts.setdefault(x['n'],[]).append(((T-datetime.date.fromisoformat(w['date'])).days,x['sets'][0]['w']*(1+9/30)))
@@ -33,7 +34,7 @@ with sync_playwright() as pw:
     print(w,h); a=A(pw,w=w,h=h,sb=sb); a.code('482915',1200); a.into(); a.w(500)
     if w==402: a.p.evaluate(PUT,[days,works])
     saved(a); a.btn('Trends',2000); a.shot()
-    ok(a.js("[...document.querySelectorAll('[data-dot]')].length")>90,'lots of dots'); ok(a.js("[...document.querySelectorAll('[data-dot]')].every(e=>!e.getAnimations().length)"),'and every one is in place within two seconds')
+    ok('Good sleep' in a.text(),'the link in the made-up log is found'); ok(a.js("[...document.querySelectorAll('[data-dot]')].length")>90,'lots of dots'); ok(a.js("[...document.querySelectorAll('[data-dot]')].every(e=>!e.getAnimations().length)"),'and every one is in place within two seconds')
     P=lambda q: a.p.locator('[data-a=p3] '+q); txt=lambda q: P(q).first.inner_text().replace('\n',' '); see=lambda q: a.p.evaluate("q=>{const e=document.querySelector('[data-a=p3] '+q),p=document.querySelector('[data-a=p3]');p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-10}",q)
     head=lambda: (lambda s:(-1 if s[0]=='\u2212' else 1)*int(s[1]))(a.js("""(()=>{const h=document.querySelector('[data-a=tNum]'),s=h.children[0].innerText.trim(),v=[...h.children].slice(1).filter(e=>parseFloat(getComputedStyle(e).width)>1).map(e=>{const m=new DOMMatrix(getComputedStyle(e.firstElementChild).transform);return Math.round(-m.m42/e.offsetHeight)}).join('');return [s,v]})()"""))
     # ---- the lift, at every length

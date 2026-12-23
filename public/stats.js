@@ -43,6 +43,14 @@ const Stats = (() => {
     return out;
   };
 
+  // working sets a week for each muscle, most first. A log younger than the time asked for is only divided by its own weeks
+  const sets = (works, today, span) => {
+    const n = num(today), by = {}, W = works.filter((w) => w.ex.some((x) => x.sets.length)), first = Math.min(...W.map((w) => num(w.date)));
+    W.forEach((w) => { if (n - num(w.date) < span) w.ex.forEach((x) => { const k = x.sets.filter((s) => !s.warm).length; if (k) by[x.m] = (by[x.m] || 0) + k; }); });
+    const weeks = Math.max(7, Math.min(span, n - first + 1)) / 7;
+    return Object.keys(by).map((m) => ({ m, v: by[m] / weeks })).sort((a, b) => b.v - a.v);
+  };
+
   const cals = (d) => (d && d.eat && d.eat.length ? d.eat.reduce((a, e) => a + e.c * e.q, 0) : null);
   const prot = (d) => (d && d.eat && d.eat.length ? d.eat.reduce((a, e) => a + e.p * e.q, 0) : null);
   const FOOD = ['c', 'p', 'k', 's', 'u'];   // calories, protein, carbs, saturated and unsaturated fat
@@ -101,6 +109,6 @@ const Stats = (() => {
     const top = ready[0], real = top && Math.abs(top.r) >= bar / Math.sqrt(top.n);
     return { all: out, ready, top: real ? top : null, most: Math.max(0, ...out.map((o) => o.n)), need: NEED, line };
   };
-  return { FIT, num, key, mean, e1rm, score, best, weightOn, line, corr, lifts, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
+  return { FIT, num, key, mean, e1rm, score, best, weightOn, line, corr, lifts, sets, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;
