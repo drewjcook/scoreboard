@@ -297,4 +297,16 @@ class Food extends Cardio {
     this.changed();
     if (!f.was) this.howMuch(meals[0], true); else { this.closeSheet(); this.level(); }
   }
+  // ---- everything the food list shows
+  goal() { const t = this.state.tmp; return t && t.key === 'goal' ? t.v : Store.data.app.goal || this.proteinFor() || 160; }
+  foodVals() {
+    const s = this.state, H = this.H, key = s.roll ? s.roll.key : '', px = (n) => n + 'px', num = (k) => (e) => this.grabNum(k, e), reel = (...a) => this.reel(...a), gaps = this.gaps(), show = (n) => String(Math.round(n * 100) / 100);
+    const D = Store.day(this.ck()), eatNow = (D.eat || []).map((e) => ({ ...e, q: this.portion(e.n) })), prot = Math.round(eatNow.reduce((a, e) => a + e.p * e.q, 0)), cal = Math.round(eatNow.reduce((a, e) => a + e.c * e.q, 0));
+    const sum3 = (f) => Math.round(eatNow.reduce((a, e) => a + (e[f] || 0) * e.q, 0));
+    return {
+      prR: reel(prot, 3), goalT: 'of ' + this.goal() + ' g', goalOp: key === 'goal' ? 0 : 1, onGoal: key === 'goal', calK: reel(Math.floor(cal / 1000), 2).map((q) => (cal >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), calC: cal >= 1000 ? '.2em' : '0em', calR: reel(cal % 1000, 3, cal >= 1000), kR: reel(sum3('k'), 3), uR: reel(sum3('u'), 3), sR: reel(sum3('s'), 3),
+      gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : 'Fill in carbs and fat for ' + (gaps.length === 1 ? gaps[0].n : gaps.length + ' foods'), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
+      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + comma(x.c * (q || 1)) + ' cal, ' + Math.round(x.p * (q || 1)) + ' g protein', say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
+    };
+  }
 }
