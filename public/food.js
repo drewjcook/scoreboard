@@ -48,7 +48,11 @@ class Food extends Cardio {
     return { n: COUNT[n.toLowerCase()] || +n.replace(',', '.'), unit: unit ? WEIGH[unit.toLowerCase()] : 's', name };
   }
   // the list goes to the top of the page while the keyboard is up, so what matches shows above it
-  foodFocus(on) { this.setState({ finding: on }); if (on) { const p = this.$('p1'), f = this.$('foodBar'); this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; } }
+  foodFocus(on) {
+    if (!on) { this.later(() => { if (!document.activeElement || document.activeElement.id !== 'food') this.setState({ finding: false }); }, 400); return; }   // not at once, or the list could shift under a tap that closes the keyboard
+    const p = this.$('p1'), f = this.$('foodBar');
+    this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
+  }
   foundIt() { if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q) {

@@ -32,11 +32,21 @@ Anyone can log sleep by hand on Check-in: tap the bar for the same times as last
 
 ## Forgotten days
 
-Swipe back to any day on the first page to log the workout or the cardio you missed. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer.
+Swipe back to any day on the first page to log the workout or the cardio you missed. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer. A past day lists every exercise. On a small phone the name and the lines shrink first, then the last line says how many more there are.
+
+## Trends
+
+Every graph has its own length, from a week or eight weeks up to a year, and this phone remembers each one. "All time" shows up once a log is more than a year old. Tap the length to change it, or roll it on the lift. Tap the lift's name for a list of all of them, or swipe. The nights of sleep go from two weeks to six months, where each bar is a week's average. Calories you burn has no length, because it's only right for the last three or four weeks. The code is in `public/trends.js`.
+
+"Good days follow" compares each workout with that lift's own trend over the six weeks either side, so a long diet or a plateau doesn't count as bad days.
+
+## Food
+
+Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
 ## Cardio
 
-Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each of the last eight weeks. The code is in `public/cardio.js`. Friends you swap trends with don't see it.
+Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each week, as far back as you choose. The code is in `public/cardio.js`. Friends you swap trends with don't see it.
 
 ## Keeping it safe
 
