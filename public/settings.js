@@ -1,7 +1,7 @@
 /* What's behind Settings that isn't on another screen: a copy of everything, spreadsheets, and which way you want your weight to go. */
 const AIMS = [['gain', 'Gain'], ['hold', 'Stay the same'], ['lose', 'Lose']];
 
-class Settings extends Exercises {
+class Settings extends Days {
   // ----------------- which way you want your weight to go. Nobody's is assumed: until you say, Trends gives the numbers and no opinion
   aim() { return Store.data.app.aim; }
   setAim(aim) { Store.setApp({ aim }); this.changed(); this.setState({}); if (this.state.sheet === 'aim') this.later(() => { if (this.state.sheet === 'aim') this.goUp(); }, 220); }

@@ -64,7 +64,7 @@ Other on the first page logs a machine, a run, a climb or anything else that isn
 
 The log is kept on the phone and on the server. Settings, Save a copy puts everything in one file, and Bring one back reads it: it fills in what's missing and leaves what's already there alone. The first-time setup can start from that file too. It holds the log, not the passcode, the Claude key or any links.
 
-Two phones can log at the same time, even with no signal. Food, activities, saved foods and your own exercises are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
+Two phones can log at the same time, even with no signal. Food, activities, saved foods, your own exercises and your own days are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
 
 ## A note on an exercise
 
@@ -73,6 +73,12 @@ Add a note, under the sets in a workout, keeps one line with that exercise, like
 ## Your own exercises
 
 Type a name in the exercise list to add one, counted by weight, body weight or time. Edit changes its name everywhere, or takes it off the list. Workouts that have it keep it.
+
+## Your own days
+
+Other, Edit days (or Settings, Your days) picks the days on the first page. Make your own day adds one: a name and its exercises, in order. The first two muscles in the list are its colors, and what its days rested are counted by. It works like the days that come with the app, and can be mixed with them or replace them all. Between two of your own that are as rested as each other, like Upper A and Upper B, the one done longest ago is on top.
+
+A day opens with what was done on it last time, unless it's been edited since. Edit renames it, and the workouts done on it go by the new name too. Deleting one leaves its workouts alone. The code is in `public/days.js`. Friends don't see any of it.
 
 ## About you
 

@@ -50,6 +50,7 @@ now past_days
 now two_phones
 now backup
 now own_exercises
+now own_days
 now small_things
 now time_frames
 now find_food
