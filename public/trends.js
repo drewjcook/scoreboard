@@ -3,6 +3,7 @@
 const POINTS = 40;
 // how far back a graph can go, in days. Every graph has its own choice, and this phone remembers it
 const SPANS = { '7 days': 7, '2 weeks': 14, '8 weeks': 56, '6 months': 182, '1 year': 365, 'All time': 1e5 };
+const SPOKEN = { lift: 'Lift', move: 'Cardio', wt: 'Weight', day: 'Food', night: 'Sleep', good: 'Good days', strip: 'Nights' };   // what VoiceOver calls each graph's time range
 const FRAMES = { lift: ['8 weeks', '6 months', '1 year', 'All time'], move: ['8 weeks', '6 months', '1 year', 'All time'], wt: ['8 weeks', '6 months', '1 year', 'All time'], day: ['7 days', '8 weeks', '6 months', '1 year'], night: ['7 days', '8 weeks', '6 months', '1 year'], good: ['6 months', '1 year', 'All time'], strip: ['2 weeks', '8 weeks', '6 months'] };
 const signed = (n, d) => (n < 0 ? '\u2212' : '+') + Math.abs(n).toFixed(d);
 
@@ -35,7 +36,7 @@ class Trends extends You {
     d.forEach((b, i) => this.move(b, [{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.6 }, { transform: 'none' }], { duration: 260, delay: wait + i * gap }));
   }
   // {{ fr.wt.t }} and so on, the same for every graph. A tap goes to the next one along
-  frameVals() { return Object.fromEntries(Object.keys(FRAMES).map((k) => { const L = this.frames(k), i = this.frameAt(k); return [k, { t: L[i], say: 'Time range, ' + L[i], next: () => { if (!(k === 'lift' && this.dragged) && !this.noClick) this.setState(this.setFrame(k, (i + 1) % L.length)); } }]; })); }
+  frameVals() { return Object.fromEntries(Object.keys(FRAMES).map((k) => { const L = this.frames(k), i = this.frameAt(k); return [k, { t: L[i], say: SPOKEN[k] + ' time range, ' + L[i], next: () => { if (!(k === 'lift' && this.dragged) && !this.noClick) this.setState(this.setFrame(k, (i + 1) % L.length)); } }]; })); }
   wideAs(t, size) { const pen = this.pen = this.pen || document.createElement('canvas').getContext('2d'); pen.font = "900 100px 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif"; return pen.measureText(t).width * size / 100; }
   snug(t, room) { return Math.max(18, Math.min(30, Math.floor(room / this.wideAs(t, 1)))); }   // the biggest a line of heavy type can be, up to 30, and still fit
   inWords(t) { return t === 'All time' ? 'all time' : t || ''; }

@@ -27,7 +27,7 @@ def saved(a):
 with sync_playwright() as pw:
   # ---- three months in: no "All time", because a year already covers it
   a=A(pw,w=375,h=667,sb=0); a.code('482915',1200); a.into(); a.w(500); a.p.evaluate(PUT,[{k:d for k,d in days.items() if k>K(90)},{k:x for k,x in works.items() if x['date']>K(90)}]); saved(a); a.btn('Trends',1500); L=[]
-  for i in range(5): L.append(a.p.locator('[data-a=tHead] [data-drag] button').inner_text()); a.p.get_by_role('button',name='Time range').first.tap(); a.w(600)
+  for i in range(5): L.append(a.p.locator('[data-a=tHead] [data-drag] button').inner_text()); a.p.get_by_role('button',name='Lift time range').first.tap(); a.w(600)
   ok(L==['8 weeks','6 months','1 year','8 weeks','6 months'],'three months in: '+', '.join(L)); a.shot(); a.sheet(OUT+'g40c.png'); errs(a); a.b.close()
   for w,h,sb in ((402,874,34),(350,640,0)):
     print(w,h); a=A(pw,w=w,h=h,sb=sb); a.code('482915',1200); a.into(); a.w(500)
