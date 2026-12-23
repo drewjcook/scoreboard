@@ -107,7 +107,7 @@ const Store = (() => {
       const more = (Array.isArray(meals) ? meals : []).filter((m) => map(m) && m.n && !mine.some((x) => x.n === m.n)), ex = (Array.isArray(custom) ? custom : []).filter((m) => map(m) && m.n && !own.some((x) => x.n === m.n));
       if (more.length) { add.meals = mine.concat(more); n.meals = more.length; } if (ex.length) add.custom = own.concat(ex);
       const said = (Array.isArray(notes) ? notes : []).filter((m) => map(m) && m.n && typeof m.t === 'string' && !jot.some((x) => x.n === m.n)); if (said.length) add.notes = jot.concat(said);
-      ['goal', 'dur', 'split', 'aim', 'you'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
+      ['goal', 'target', 'dur', 'split', 'aim', 'you'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
       if (Object.keys(add).length) setApp(add);
       return n;
     }

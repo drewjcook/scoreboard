@@ -48,6 +48,8 @@ Sets a week counts working sets for each muscle, not warm-ups, and averages them
 
 Food has its own tab: protein so far, the rest of the day's numbers, and everything you've eaten before with today's on top. The arrows at the top go to other days. The code is in `public/food.js`.
 
+Tapping the day's numbers, or Settings, Food targets, is where anyone can set their own calories, protein, carbs and fat. A gray number is one the app worked out, a black one is yours, and clearing it goes back to the app's. Food shows "of 300 g carbs" and a thin bar only for the ones that are set. A fat target counts both kinds of fat. With protein, carbs and fat set and calories left alone, calories come from those three. Calories can't be set below 1,500, nothing is said about going past a number, and friends don't see them.
+
 Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
 ## Cardio

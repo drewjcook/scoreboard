@@ -70,7 +70,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
-| `you.js` | The three questions about someone, and the gray line about food on Food |
+| `you.js` | The three questions about someone, their food targets (`fuel`), and the gray line about food on Food |
 | `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
@@ -90,6 +90,7 @@ Things that aren't obvious:
 - Lists (`eat`, `cardio`, `meals`, `custom`, `notes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
+- Protein someone sets is in `app.goal`, as it always was. Their calories, carbs and fat are in `app.target`, each only if set. Fat means both kinds together.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
