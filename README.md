@@ -28,7 +28,7 @@ Cloudflare deploys this again every time the `main` branch changes.
 
 ## Sleep
 
-Anyone can log sleep by hand on Check-in: tap the bar for the same times as last night, drag it, or type them. Settings, Automatic sleep connects an iPhone Shortcut that sends sleep from Apple Health, which covers an Apple Watch and anything else that saves sleep there. Stages only appear on nights that have them. Tapping the hours slept opens every night (`public/nights.js`).
+Anyone can log sleep by hand on Check-in: tap the bar for the same times as last night, drag it, or type them. Settings, Automatic sleep connects an iPhone Shortcut that sends sleep from Apple Health, which covers an Apple Watch and anything else that saves sleep there. Stages only appear on nights that have them. Tapping the hours slept opens every night (`public/nights.js`). On a night with stages, a finger on the rows slides through it: the time, what was happening, and when that started and ended. Short stretches, like most times awake, catch the finger. A swipe on the big number changes the night.
 
 ## Forgotten days
 

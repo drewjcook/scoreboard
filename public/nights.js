@@ -1,5 +1,5 @@
 /* Every night you've logged, one at a time. Opens from the sleep on Check-in or on Trends.
-   A night with stages shows when each one happened. A night typed in shows its times against your usual ones. */
+   A night with stages shows when each one happened, and a finger on them slides through it. A night typed in shows its times against your usual ones. */
 const ROWS = ['a', 'r', 'c', 'd'];   // Awake on top, Deep at the bottom
 class Nights extends Lifting {
   inView() { return this.span('strip'); }   // nights in the strip at once
@@ -12,9 +12,9 @@ class Nights extends Lifting {
       const L = Array.from({ length: Math.max(SEEN, Stats.num(this.now) - Stats.num(first) + 1) }, (_, i) => {
         const key = this.ago(i), d = D[key] || {}, on = d.wake !== undefined && d.bed !== undefined;
         if (!on) return { key, on, five: d.five };
-        const st = Stats.staged(d) && d.seg ? d.st : null, bits = { a: [], r: [], c: [], d: [] }, all = d.wake - d.bed; let at = 0;
-        if (st) (d.seg.match(/[a-z]\d+/g) || []).forEach((q) => { const m = +q.slice(1), row = bits[q[0]] || bits.c, last = row[row.length - 1], x = at / all, w = m / all; if (last && Math.abs(last[0] + last[1] - x) < 1e-6) last[1] += w; else row.push([x, w]); at += m; });
-        return { key, on, bed: d.bed, wake: d.wake, five: d.five, st, bits, min: Math.round(Stats.sleep(d) * 60) };
+        const st = Stats.staged(d) && d.seg ? d.st : null, bits = { a: [], r: [], c: [], d: [] }, runs = [], all = d.wake - d.bed; let at = 0;
+        if (st) (d.seg.match(/[a-z]\d+/g) || []).forEach((q) => { const m = +q.slice(1), k = bits[q[0]] ? q[0] : 'c', row = bits[k], last = runs[runs.length - 1]; if (last && last.k === k) { last.b += m; row[row.length - 1][1] += m / all; } else { runs.push({ k, id: k + row.length, a: at, b: at + m }); row.push([at / all, m / all]); } at += m; });
+        return { key, on, bed: d.bed, wake: d.wake, five: d.five, st, bits, runs, min: Math.round(Stats.sleep(d) * 60) };
       }), on = L.filter((n) => n.on), lo = Math.max(-420, Math.min(...on.map((n) => n.bed)) - 12), hi = Math.max(lo + 600, Math.min(800, Math.max(...on.map((n) => n.wake)) + 12));
       return { L, lo, hi, slots: Object.fromEntries(ROWS.map((q) => [q, Math.min(40, Math.max(1, ...on.map((n) => n.bits[q].length)))])) };
     });
@@ -116,12 +116,39 @@ class Nights extends Lifting {
       }
     };
   }
+  // the rows: slide through the night. A stretch too thin to hit, like most times awake, catches a finger near it, but never one past the middle of the stretch next to it
+  lanesG() {
+    const page = this.nightG(), off = () => { const s = this.state.nt; if (s && s.hit !== undefined) this.setState({ nt: { ...s, hit: undefined } }); };
+    const go = (g) => {
+      const s = this.state.nt, n = s && this.nights().L[s.sel]; if (!n || !n.runs || !n.runs.length) return;
+      const all = n.wake - n.bed, one = all / (this.W - 108), m = Math.max(0, Math.min(1, (g.x - 88) / (this.W - 108))) * all; const near = (r) => (r ? Math.min(6 * one, (r.b - r.a) / 2) : 0); let hit = n.runs.findIndex((r) => m < r.b), best = Infinity;
+      if (hit < 0) hit = n.runs.length - 1;
+      n.runs.forEach((r, i) => { const d = Math.abs(m - (r.a + r.b) / 2); if (r.b - r.a < 14 * one && d < best && m >= r.a - near(n.runs[i - 1]) && m <= r.b + near(n.runs[i + 1])) { best = d; hit = i; } });
+      this.nAt = Math.max(n.runs[hit].a, Math.min(n.runs[hit].b, Math.round(m)));
+      if (s.hit !== hit) this.setState({ nt: { ...s, hit } }); else this.drawRun();
+    };
+    return {
+      now: true, start: (a, g) => { g.t0 = performance.now(); go(g); },
+      move: (g) => {
+        if (!g.way && Math.hypot(g.dx, g.dy) > 9) { g.way = g.dy > Math.abs(g.dx) * 1.3 && performance.now() - g.t0 < 300 ? 'y' : 'x'; if (g.way === 'y') off(); }   // a quick pull down still closes the page
+        if (g.way === 'y') page.move(g); else go(g);
+      },
+      end: (g, v) => { if (g.way === 'y') page.end(g, v); else off(); }
+    };
+  }
+  drawRun() {   // the line, and the time in the big number's place. These change with every minute, so they skip a full redraw
+    const line = this.$('nLine'), s = this.state.nt; if (!line || !s) return;
+    const n = this.nights().L[s.sel], t = this.clockT(n.bed + this.nAt), [h, m] = t[0].split(':');
+    line.style.transform = 'translateX(' + (88 + this.nAt / (n.wake - n.bed) * (this.W - 108)).toFixed(2) + 'px)';
+    [['nH', h], ['nM1', m[0]], ['nM2', m[1]], ['nAm', t[1]]].forEach(([k, v]) => { const e = this.$(k); if (e.textContent !== v) e.textContent = v; });
+  }
   drawNights() {
     const page = this.$('nights'), s = this.state.nt; if (!page || !s) return;
     const drop = this.sp('nDrop', 0).x, side = this.sp('nSide', 0).x, off = this.sp('nOff', 0).x;
     page.style.transform = drop ? 'translateY(' + (drop * 100).toFixed(3) + '%)' : 'none';
     this.$('nSlide').style.transform = side ? 'translateX(' + side.toFixed(2) + 'px)' : 'none';
     this.$('nTape').style.transform = 'translateX(' + (off * this.roomy().pitch).toFixed(2) + 'px)';
+    this.drawRun();
     const win = Math.round(off); if (win !== s.win) { clearTimeout(this.nWin); this.nWin = setTimeout(() => { const q = this.state.nt, w = Math.round(this.sp('nOff').x); if (q && w !== q.win) this.setState({ nt: { ...q, win: w } }); }, 0); }
   }
 
@@ -133,10 +160,13 @@ class Nights extends Lifting {
     const day = (k, how) => words(k, how), win = N.L.slice(s.win, s.win + SEEN), got = win.filter((x) => x.on), scale = R.bars / (N.hi - N.lo), Y = (m) => (m - N.lo) * scale, hours = [];
     for (let h = -480; h <= 780; h += 240) { const y = Y(h); if (y > 6 && y < R.bars - 4) hours.push({ y: px(y), t: px(y - 8), n: this.clockT(h)[0].replace(':00', '') + ' ' + this.clockT(h)[1] }); }
     const bed = n.on ? this.clockT(n.bed) : ['', ''], wake = n.on ? this.clockT(n.wake) : ['', ''], from = Math.max(0, s.win - 2), short = { month: 'short', day: 'numeric' };
+    const run = st && s.hit !== undefined ? n.runs[s.hit] : null, a = run && this.clockT(n.bed + run.a), z = run && this.clockT(n.bed + run.b), litW = run && Math.max(12, (run.b - run.a) / (n.wake - n.bed) * T), big = R.fs > 150;
     return {
-      nights: true, canNights: true, nightsOff: () => this.closeNights(), nM: { fs: px(R.fs), nh: px(R.nh), top: px(R.top), lane: px(R.lane), tall: px(R.tall), times: px(R.times), head: px(R.head), strip: px(R.strip), upper: px(R.head - 12), bars: px(R.bars), days: px(R.bars + 14), stripH: px(R.bars + 40), restT: px(74 + R.nh - 62), lv: R.lane >= 49 ? '32px' : '26px', ln: R.lane >= 49 ? '16px' : '14px', hand: px(R.top + 76), handFs: R.lane >= 46 ? '68px' : '48px' },
+      nights: true, canNights: true, nightsOff: () => this.closeNights(), nM: { fs: px(R.fs), nh: px(R.nh), top: px(R.top), lane: px(R.lane), tall: px(R.tall), times: px(R.times), head: px(R.head), strip: px(R.strip), upper: px(R.head - 12), bars: px(R.bars), days: px(R.bars + 14), stripH: px(R.bars + 40), restT: px(74 + R.nh - 62), lv: R.lane >= 49 ? '32px' : '26px', ln: R.lane >= 49 ? '16px' : '14px', hand: px(R.top + 76), handFs: R.lane >= 46 ? '68px' : '48px', hf: big ? '100px' : '75px', hh: big ? '80px' : '60px', hs: big && W >= 385 ? '32px' : '27px' },
+      nHit: !!run, nTot: run ? 0 : 1, nRun: run ? { n: of[run.k].name + ' ' + (run.b - run.a) + ' min', c: of[run.k].c, when: a[0] + ' to ' + z.join(' '), x: px(88 + (run.a + run.b) / 2 / (n.wake - n.bed) * T - litW / 2), w: px(litW), y: px(ROWS.indexOf(run.k) * (R.lane + 3)) } : {},
+      nSay: st ? n.runs.filter((r) => r.k === 'a').map((r) => 'Awake ' + this.clockT(n.bed + r.a).join(' ') + ' for ' + (r.b - r.a) + ' min').join(', ') || 'Never awake' : '',
       nDate: this.dated(n.key, 'long'), nOn: n.on, nNone: !n.on, nInk: n.on ? '#fff' : grey, nH: this.reel(n.on ? Math.floor(n.min / 60) : 0, 2), nMin: this.reel(n.on ? n.min % 60 : 0, 2, true), nFive: n.five ? n.five + '/5' : '--', nFiveC: n.five ? '#fff' : grey,
-      nLanes: ROWS.map((q, i) => ({ id: q, n: of[q].name, c: of[q].c, y: px(i * (R.lane + 3)), on: st ? 1 : 0, v: st ? hm(st[q]) : '0:00', bits: Array.from({ length: N.slots[q] }, (_, j) => { const b = st ? n.bits[q][j] : null, l = st ? n.bits[q] : [], end = l.length ? l[l.length - 1] : [0.5, 0], x = b ? b[0] : end[0] + end[1], id = q + j; if (b) this.nBits[id] = b; return { id, x: px(68 + x * T), w: b ? px(Math.max(1.5, b[1] * T)) : '0px' }; }) })),
+      nLanes: ROWS.map((q, i) => ({ id: q, n: of[q].name, c: of[q].c, y: px(i * (R.lane + 3)), on: st ? 1 : 0, v: st ? hm(st[q]) : '0:00', bits: Array.from({ length: N.slots[q] }, (_, j) => { const b = st ? n.bits[q][j] : null, l = st ? n.bits[q] : [], end = l.length ? l[l.length - 1] : [0.5, 0], x = b ? b[0] : end[0] + end[1], id = q + j; if (b) this.nBits[id] = b; return { id, o: !run || run.id === id ? 1 : 0.3, x: px(68 + x * T), w: b ? px(Math.max(1.5, b[1] * T)) : '0px' }; }) })),
       nStaged: !!st, nHand: n.on && !st, nX: ((n.on ? n.bed + 360 : 0) / 10.8).toFixed(3) + '%', nW: ((n.on ? n.wake - n.bed : 0) / 10.8).toFixed(3) + '%', nBed: bed.join(' '), nWake: wake.join(' '), nBedT: bed[0], nBedA: bed[1], nWakeT: wake[0], nWakeA: wake[1], nBedU: u ? this.offBy(n.bed, u.bed) : '', nWakeU: u ? this.offBy(n.wake, u.wake) : '',
       nLog: () => { const back = this.state.nt.sel; this.sp('nDrop').done = () => this.shutNights(); this.to('nDrop', 1, { k: 340, c: 36, e: 0.004 }); this.goTab(TAB.check, 0, back); },
       nWider: () => { if (!this.noClick) this.widerStrip(); }, nWiderSay: 'Nights shown, ' + this.frames('strip')[this.frameAt('strip')], nSpan: s.win === 0 ? 'Last ' + this.frames('strip')[this.frameAt('strip')] : day(win[win.length - 1].key, short) + ' to ' + day(win[0].key, short), nMean: got.length ? hm(Stats.mean(got.map((x) => x.min))) + ' a night' : '',
