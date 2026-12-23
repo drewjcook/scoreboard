@@ -1,6 +1,6 @@
 # cardio: its own day, the sheet, past days, Trends, what friends see, the spreadsheet
 from app import *
-T="Stats.key(Stats.num(new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10))%s)"
+T="Stats.key(Stats.num(new Date(Date.now()-3*36e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10))%s)"
 with sync_playwright() as pw:
   for w,h,sb in ((402,874,34),(375,667,0),(350,640,0)):
     print(w,h); a=A(pw,w=w,h=h,sb=sb,scale=1); a.code('482915',1200); a.into(); a.w(700)

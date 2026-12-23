@@ -6,6 +6,7 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); MADE=HERE+'/.made/'; OUT=HERE+'/.out/'; os.makedirs(OUT,exist_ok=True)
 B='https://localhost:8787'
 EXE=os.environ.get('CHROME_PATH') or None   # Claude Code's cloud has Chrome here; otherwise Playwright's own Chromium is used
+TODAY=lambda: (datetime.datetime.now()-datetime.timedelta(hours=3)).date()   # the app's day ends at 3 am, so at 1 am it's still yesterday. date.today() fails between midnight and 3
 class A:
     def __init__(s,pw,w=402,h=874,st=0,sb=34,engine='chromium',args=[],reduced=False,perms=['camera','clipboard-read','clipboard-write'],state=None,scale=1,css='',url=B,init='',ask=False):
         s.b=getattr(pw,engine).launch(args=args+['--ignore-certificate-errors'],executable_path=EXE) if engine=='chromium' else getattr(pw,engine).launch()

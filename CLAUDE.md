@@ -50,6 +50,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 - Screenshots land in `test/app/.out/`, several in a row in one picture.
 - `test/app/fake_services.py` stands in for Claude and Open Food Facts. No test spends money.
 - `run.sh` sets `DAY` for tests built around fixed dates. Without it they fail for the wrong reason.
+- A test that needs today's date takes it from `TODAY()` in `app.py`, never `date.today()`: the app's day ends at 3 am, so between midnight and 3 the two disagree.
 - `test/app/phone/` checks gestures with a made-up server inside the page. The rest use the real server.
 - New feature, new file: copy the shape of `test/app/past_days.py` and add it to the list in `run.sh`.
 
@@ -68,7 +69,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `food.js` | What was eaten, how much, Claude's estimates, and the camera screen |
 | `exercises.js` | The exercise list, and adding, renaming or removing your own |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
-| `you.js` | The four questions about someone, and the two gray lines on Check-in |
+| `you.js` | The three questions about someone, and the gray line about food on Check-in |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
 | `store.js`, `net.js` | Saving on the phone first, then to the server. Works with no signal |
@@ -85,6 +86,7 @@ Things that aren't obvious:
 - Lists (`eat`, `cardio`, `meals`, `custom`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
+- **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
 - Clearing a night that a watch sent marks it as yours, so it doesn't come straight back.
