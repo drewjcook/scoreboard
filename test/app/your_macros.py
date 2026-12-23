@@ -1,0 +1,48 @@
+# choosing which numbers to follow: fewer, more, a different big one, foods that don't have them yet, and no change for anyone who doesn't choose
+from app import *
+D=TODAY().isoformat()
+OLD="{n:'Rice bowl',c:740,p:62,k:72,s:5,u:15,q:1}"; NEW="{n:'Bean soup',c:300,p:15,k:45,s:1,u:4,fi:12,su:6,na:900,q:2}"
+FIT="""(()=>{const w=innerWidth,R=[...document.querySelector('[data-a=fuel]').firstElementChild.children].map(e=>{const q=[...e.children].slice(0,2).map(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect()});return{l:e.getBoundingClientRect().left,t:Math.round(e.getBoundingClientRect().top),r:Math.max(q[0].right,q[1].right)}});
+  return R.every((a,i)=>a.l>=19&&a.r<=w-18&&R.every((b,j)=>j<=i||a.t!==b.t||b.l>=a.r+5))})()"""
+with sync_playwright() as pw:
+  for i,(w,h,sb) in enumerate(((402,874,34),(375,667,0),(350,640,0))):
+    print(w,h); a=A(pw,w=w,h=h,sb=sb); a.code('482915',1200); a.into(); a.w(500); a.js("Net.post('key',{key:'sk-ant-api03-GOOD'+'x'.repeat(30)+'9Zq4'}).then(()=>1,()=>0)"); a.w(300)
+    def day(*e): a.js("Store.setDay('%s',{eat:[%s]})"%(D,','.join(e))); a.w(300); a.p.reload(); a.w(1500); a.btn('Food',1200)
+    a.js("Store.setApp({goal:undefined,target:undefined,macros:undefined,you:undefined,aim:undefined,meals:[{n:'Rice bowl',c:740,p:62,k:72,s:5,u:15},{n:'Bean soup',c:300,p:15,k:45,s:1,u:4,fi:12,su:6,na:900}]})"); day(OLD)
+    P=a.p.locator('[data-a=p2]'); S=a.p.locator('[data-a=sheet]'); box=lambda k: a.p.locator('#fuel-'+k); mac=lambda: a.js("Store.data.app.macros||null"); say=lambda: a.p.locator('[data-a=fuel]').get_attribute('aria-label'); C=lambda n: S.get_by_role('checkbox',name=n,exact=True); on=lambda n: C(n).get_attribute('aria-checked')=='true'
+    names=lambda: a.js("[...document.querySelectorAll('[data-a=fuel] [style*=\"font-size: 16px\"]')].map(e=>e.innerText)"); info=lambda n: a.p.locator('[data-meal="%s"]'%n).inner_text(); head=lambda: P.locator('h2').first.inner_text(); goal=lambda: P.locator('[data-drag]').first.inner_text().strip()
+    def tick(*n):
+        for x in n: C(x).tap(); a.w(250)
+    def sheet(): (a.p.locator('[data-a=fuel]') if a.p.locator('[data-a=fuel]').count() else P.locator('[data-drag]').first).tap(); a.w(900)
+    def big(n): S.get_by_text('Big number',exact=True).tap(); a.w(500); S.get_by_role('button',name=n,exact=True).tap(); a.w(500)
+    # ---- before choosing
+    ok(head()=='Protein today' and names()==['calories','carbs','unsat fat','sat fat'] and '740 cal, 62 g protein' in info('Rice bowl') and not P.get_by_text('Fill in').count() and mac() is None,'nothing changes for anyone who hasn\'t chosen: %s'%names())
+    sheet(); a.shot(); ok([on(n) for n in ('Calories','Protein','Carbs','Net carbs','Fat','Unsat fat','Sat fat','Fiber','Sugar','Sodium')]==[True,True,True,False,False,True,True,False,False,False],'and that\'s what is checked'); ok(all(C(n).bounding_box()['height']>=44 and C(n).bounding_box()['width']>=100 for n in ('Calories','Net carbs')),'easy to tap'); C('Sodium').scroll_into_view_if_needed(); a.w(200); y=C('Sodium').bounding_box(); ok(y['y']+y['height']<=h-sb,'all ten can be reached: %s'%y)
+    if i==0:
+      # ---- fewer, with calories big
+      tick('Carbs','Unsat fat','Sat fat'); big('Calories'); a.shot(); ok('Your macros' in S.inner_text() and mac()=={'on':['c','p'],'top':'c'},'calories big, protein under it: %s'%mac()); a.dlg('Close',900); a.shot()
+      ok(head()=='Calories today' and names()==['protein'] and goal()=='calories' and '740 cal, 62 g protein' in info('Rice bowl'),'Food follows: %s, %s'%(names(),goal())); a.btn('Lift',900); f=a.p.locator('button[aria-label^="Calories, 740"]').locator('visible=true'); ok(f.count()==1 and 'calories' in f.first.inner_text(),'so does Lift'); a.shot(); a.btn('Food',900)
+      x=P.locator('[data-drag]').first.bounding_box(); a.drag(x['x']+60,x['y']+22,x['x']+60,x['y']-20,wait=24); a.w(1800); c=a.js("(Store.data.app.target||{}).c"); ok(c and c>2000 and c%50==0,'a calorie target can be slid too: %s'%c); a.js("Store.setApp({target:{c:2400}})"); day(OLD,NEW); ok(goal()=='of 2,400' and [y for y in P.inner_text().split('\n') if y.startswith('About')]==['About 1,050 calories to go.'],'the line only has what has a target'); b=a.p.locator('[data-a=prot]').bounding_box(); ok(b['x']>=20 and b['x']+b['width']<=w-20,'four digits fit'); a.shot()
+      # ---- one is the fewest
+      sheet(); tick('Protein','Calories'); ok(mac()=={'on':['c'],'top':'c'} and 'Keep at least one' in S.inner_text(),'the last one stays'); a.dlg('Close',900); ok(a.p.locator('[data-a=fuel]').count()==0 and P.get_by_text('of 2,400').count()==1,'only the big number'); a.shot(); P.get_by_text('of 2,400').tap(); a.w(900)
+      # ---- protein left out: nothing about protein, anywhere
+      tick('Fiber'); a.dlg('Close',900); t=P.inner_text(); ok('protein' not in t.lower(),'protein is gone from Food'); ok('740 cal' in info('Rice bowl') and '600 cal, 24 g fiber' in info('Bean soup'),'each food has what\'s followed'); sheet(); big('Fiber'); tick('Calories'); a.dlg('Close',900); ok(head()=='Fiber today' and goal()=='grams' and not any(y.startswith(('About','All set')) for y in P.inner_text().split('\n')),'only fiber, and no gray line'); a.shot()
+      # ---- foods that don't have it yet
+      ok(P.get_by_text('Fill in fiber for Rice bowl').count()==1,'one food has no fiber'); day(OLD); ok(P.locator('[data-a=prot]').inner_text().strip()=='--','nobody knows yet, so it isn\'t 0'); a.btn('Lift',900); ok(a.p.locator('button[aria-label^="Fiber, not logged"]').locator('visible=true').count()==1,'nor on Lift'); a.btn('Food',900); a.shot()
+      P.get_by_text('Fill in fiber for Rice bowl').tap(); a.w(1800); e=a.js("Store.day('%s').eat[0]"%D); m=a.js("Store.data.app.meals.find(x=>x.n==='Rice bowl')"); ok(e['fi']==6 and e['su']==9 and e['na']==1250 and e['k']==72 and e['u']==15 and m['fi']==6 and not P.get_by_text('Fill in').count(),'filled in, and what was known stays: %s'%e); a.shot()
+      # ---- net carbs: all of a food's carbs until its fiber is known, and the food itself says so
+      sheet(); big('Net carbs'); a.dlg('Close',900); day(OLD,NEW); ok(P.locator('[data-a=prot]').inner_text().split('\n')[0]!='--' and 'net carbs' not in info('Rice bowl').split('Bean')[0] and '66 g net carbs' in info('Bean soup') and a.js("sumOf(Store.day('%s').eat,'net')"%D)==138,'net carbs: %s'%info('Bean soup').replace('\n',' ')); day(OLD.replace('u:15','u:15,fi:6,su:9,na:1250')); sheet(); big('Fiber'); tick('Net carbs'); a.dlg('Close',900)
+    else: a.dlg('Close',900)
+    # ---- everything
+    a.js("Store.setApp({macros:{on:['c','k','net','f','u','s','fi','su','na'],top:'fi'}})"); a.w(400); sheet(); big('Protein')
+    a.js("Store.setApp({goal:180,target:{c:2700,k:300,net:250,f:85,fi:35,na:2300}})"); a.w(300); a.dlg('Close',900); day(OLD.replace('u:15','u:15,fi:6,su:9,na:1250'),NEW); a.shot(); n=names(); ok(len(n)==9 and 'of 2,300 mg sodium' in n and 'of 250 g net carbs' in n and a.js(FIT),'all ten fit: %s'%n); ok('162 of 300 g of carbs, 132 of 250 g of net carbs, 30 of 85 g of fat' in say() and '30 of 35 g of fiber, 21 g of sugar, 3,050 of 2,300 mg of sodium' in say(),'and add up: %s'%say())
+    sheet(); a.p.locator('#fuel-na').scroll_into_view_if_needed(); box('na').tap(); a.w(250); a.p.keyboard.type('1800'); a.w(150); a.shot(); a.p.keyboard.press('Enter'); a.w(300); ok(a.js("Store.data.app.target.na")==1800,'a sodium target'); tick('Sodium'); ok('na' in a.js("Store.data.app.target") and box('na').count()==0,'unchecked keeps its target'); tick('Sodium'); ok(box('na').input_value()=='1,800','for when it\'s back'); a.dlg('Close',900)
+    # ---- one food: its numbers, typing them in, a new one from Claude, and the spreadsheet
+    a.p.locator('[data-meal="Bean soup"] button').first.tap(); a.w(900); t=S.inner_text(); a.shot(); ok('24 g' in t and '1,800 mg' in t and 'Net carbs' in t,'a food shows them all'); ok(a.js("[...document.querySelectorAll('[data-a=sheet] [style*=\"font-size: 36px\"]')].every(e=>{const r=e.getBoundingClientRect();return r.left>=19&&r.right<=innerWidth-18})"),'and they fit'); a.dlg('Edit this food',800); ok(a.p.locator('#meal-fiber').input_value()=='12' and a.p.locator('#meal-sodium').input_value()=='900','typed ones too'); a.p.locator('#meal-fiber').fill('14'); a.shot(); a.dlg('Save',1200); ok(a.js("Store.day('%s').eat.find(e=>e.n==='Bean soup').fi"%D)==14,'saved')
+    a.p.locator('#food').fill('3 eggs'); a.btn('Add',2500); a.dlg('Add',1500); e=a.js("Store.day('%s').eat.find(e=>e.n==='Eggs')"%D); ok(e['na']==71 and e['fi']==0 and e['su']==0.2,'Claude gives them for new food: %s'%e)
+    if i==0:
+        # a barcode on the app's own list, which has no fiber, sugar or sodium. Open Food Facts does, if it's clearly the same food
+        q=lambda c,want="['fi']": a.js("Food.prototype.fuller.call({wanted:()=>%s},{n:'x',c:%d,p:3,k:20,g:28},'99999000016')"%(want,c)); r=q(110); ok(r.get('fi')==2.2 and r.get('su')==5.6 and r.get('na')==112 and r['k']==20,'a barcode is filled out: %s'%r); ok('fi' not in q(40),'but not from a different food'); ok('fi' not in q(110,"['k','u','s']"),'or when nobody asked')
+        t=a.js("(async()=>{let f;const me={now:'%s',moves:()=>[],unit:()=>({}),give:(x)=>{f=x}};await Settings.prototype.save.call(me,'days');return f.text()})()"%D).split('\n'); H=t[0].split(','); R=next(x for x in t if x.startswith(D)).split(','); ok(R[H.index('fiber_g')]=='34.0' and float(R[H.index('sodium_mg')])==3263 and R[H.index('carbs_g')]!='','the spreadsheet has them: %s'%R[:20])
+    a.w(900); ok(a.js('Store.pending()')==0,'all on the server'); a.sheet(OUT+'macros_%d.png'%w); errs(a); a.b.close()
+  print('bad',ok.bad)

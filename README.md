@@ -48,7 +48,11 @@ Sets a week counts working sets for each muscle, not warm-ups, and averages them
 
 Food has its own tab: protein so far, the rest of the day's numbers, and everything you've eaten before with today's on top. The arrows at the top go to other days. The code is in `public/food.js`.
 
-Tapping the day's numbers, or Settings, Food targets, is where anyone can set their own calories, protein, carbs and fat. A gray number is one the app worked out, a black one is yours, and clearing it goes back to the app's. Food shows "of 300 g carbs" and a thin bar only for the ones that are set. A fat target counts both kinds of fat. With protein, carbs and fat set and calories left alone, calories come from those three. Calories can't be set below 1,500, nothing is said about going past a number, and friends don't see them.
+Tapping the day's numbers, or Settings, Your macros, is where anyone picks what Food shows: calories, protein, carbs, net carbs (carbs without the fiber), fat, unsaturated fat, saturated fat, fiber, sugar and sodium, as few or as many as they like, and which one is the big number. The big one is also on Lift. Until someone picks, it's protein over calories, carbs and the two fats. The code is in `public/macros.js`.
+
+Each one can have a target. A gray number is one the app worked out, a black one is yours, and clearing it goes back to the app's. Food shows "of 300 g carbs" and a thin bar only for the ones that are set. Fat is both kinds together. With protein, carbs and fat set and calories left alone, calories come from those three. Calories can't be set below 1,500, nothing is said about going past a number, and friends don't see any of it.
+
+Fiber, sugar and sodium started being kept in December 2026. A food without one shows "--", never 0, and a line under the box fills in what's missing with one question to Claude when it's tapped. The barcode list in the app doesn't have them, so for someone who follows one, a scan also asks Open Food Facts.
 
 Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
@@ -74,7 +78,7 @@ Type a name in the exercise list to add one, counted by weight, body weight or t
 
 Three questions the first time the app opens: what you're after, how many days you can lift and what your day is like. "All of it" is for anyone who wants every goal at once: body weight stays put while muscle goes on and fat comes off. Each can be skipped, and all of them are under Settings, About you. They set the weight goal, a protein goal from your body weight, and the days on the first page. Days, a protein goal or workouts that are already yours are left alone.
 
-Food then shows one gray line for today: about how much food is left. Calories are a rough estimate from body weight until three weeks of food and weigh-ins show the real number. There are no streaks or reminders, nothing is said about a day that's over or about eating past a number, and no number under 1,500 calories is ever shown. The code is in `public/you.js`. Friends don't see the answers.
+Food then shows one gray line for today: about how much food is left. Calories are a rough estimate from body weight until three weeks of food and weigh-ins show the real number. There are no streaks or reminders, nothing is said about a day that's over or about eating past a number, and no number under 1,500 calories is ever shown. It only mentions calories or protein if that's something they follow. The code is in `public/you.js`. Friends don't see the answers.
 
 ## Weight goal
 

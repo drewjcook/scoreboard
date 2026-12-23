@@ -7,7 +7,7 @@ const SPOKEN = { lift: 'Lift', move: 'Cardio', wt: 'Weight', day: 'Food', night:
 const FRAMES = { lift: ['8 weeks', '6 months', '1 year', 'All time'], sets: ['8 weeks', '6 months', '1 year', 'All time'], move: ['8 weeks', '6 months', '1 year', 'All time'], wt: ['8 weeks', '6 months', '1 year', 'All time'], day: ['7 days', '8 weeks', '6 months', '1 year'], night: ['7 days', '8 weeks', '6 months', '1 year'], good: ['6 months', '1 year', 'All time'], strip: ['2 weeks', '8 weeks', '6 months'] };
 const signed = (n, d) => (n < 0 ? '\u2212' : '+') + Math.abs(n).toFixed(d);
 
-class Trends extends You {
+class Trends extends Macros {
   tData() { return this.state.view || Store.data; }
   tDay(i) { return this.tData().days[this.ago(i)] || {}; }
   tWorks() { return this.state.view ? this.memo('vworks', () => Object.values(this.state.view.works)) : this.works(); }

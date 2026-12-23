@@ -8,7 +8,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         if s.path.startswith('/api/v2/product/'):   # stands in for Open Food Facts
             code=s.path.split('/')[4].split('?')[0]
-            if code=='0099999000016': return s.out(200,{'status':1,'product':{'brands':'Hy-Vee','product_name':'Oat clusters','serving_size':'55 g','serving_quantity':55,'serving_quantity_unit':'g','nutriments':{'energy-kcal_100g':400,'proteins_100g':10,'carbohydrates_100g':70,'fat_100g':9,'saturated-fat_100g':2}}})
+            if code=='0099999000016': return s.out(200,{'status':1,'product':{'brands':'Hy-Vee','product_name':'Oat clusters','serving_size':'55 g','serving_quantity':55,'serving_quantity_unit':'g','nutriments':{'energy-kcal_100g':400,'proteins_100g':10,'carbohydrates_100g':70,'fat_100g':9,'saturated-fat_100g':2,'fiber_100g':8,'sugars_100g':20,'sodium_100g':0.4}}})
             return s.out(404,{'status':0})
         s.out(200,LOG)
     def do_POST(s):
@@ -23,11 +23,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if 'spent up' in txt: return err(400,'invalid_request_error','Your credit balance is too low to access the Anthropic API.')
         ans=lambda t,**k: s.out(200,{'type':'message','role':'assistant','model':q['model'],'stop_reason':k.get('stop','end_turn'),'content':k.get('content') or [{'type':'thinking','thinking':'','signature':'x'},{'type':'text','text':t}],'usage':{'input_tokens':1000,'output_tokens':300,'server_tool_use':{'web_search_requests':k.get('w',0)}}})
         if 'word ok' in txt: return ans('ok')
-        F=dict(name='Eggs',serving='1 large egg',unit='egg',units='eggs',grams=50,drink=False,count=3,measure='',calories=72,protein=6.3,carbs=0.4,saturated=1.6,unsaturated=2.7,source='')
+        F=dict(name='Eggs',serving='1 large egg',unit='egg',units='eggs',grams=50,drink=False,count=3,measure='',calories=72,protein=6.3,carbs=0.4,saturated=1.6,unsaturated=2.7,fiber=0,sugar=0.2,sodium=71,source='')
         if img:
             if 'corrected' in txt: return ans(json.dumps(dict(F,kind='food',name='Turkey, rice, broccoli',seen='turkey 6 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=430,count=1,calories=520,protein=52,carbs=55,saturated=2,unsaturated=6)))
             return ans('Looking at the plate.\n'+json.dumps(dict(F,kind='food',name='Chicken, rice, broccoli',seen='chicken 5 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=410,count=1,calories=560,protein=48,carbs=56,saturated=3,unsaturated=11)))
-        if 'missing for one serving' in txt: return ans(json.dumps([dict(i=0,carbs=110,saturated=14,unsaturated=30)]))
+        if 'missing for one serving' in txt: return ans(json.dumps([dict(i=i,carbs=110,saturated=14,unsaturated=30,fiber=6,sugar=9,sodium=1250) for i in range(max(1,txt.count('"food"')))]))
         if 'hipotle' in txt:
             if len(q['messages'])==1: return ans('',stop='pause_turn',content=[{'type':'server_tool_use','id':'s1','name':'web_search','input':{'query':'chipotle'}}],w=1)
             if q['messages'][1]['content'][0]['type']!='server_tool_use': return err(400,'invalid_request_error','paused')

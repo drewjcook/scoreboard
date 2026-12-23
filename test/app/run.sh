@@ -59,6 +59,7 @@ now sets_a_week
 now exercise_note
 now slide_night
 now food_targets
+now your_macros
 2026-12-22 about_you
 now no_zoom
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts
