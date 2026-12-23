@@ -50,6 +50,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 - Screenshots land in `test/app/.out/`, several in a row in one picture.
 - `test/app/fake_services.py` stands in for Claude and Open Food Facts. No test spends money.
 - `run.sh` sets `DAY` for tests built around fixed dates. Without it they fail for the wrong reason.
+- A test that needs today's date takes it from `TODAY()` in `app.py`, never `date.today()`: the app's day ends at 3 am, so between midnight and 3 the two disagree.
 - `test/app/phone/` checks gestures with a made-up server inside the page. The rest use the real server.
 - New feature, new file: copy the shape of `test/app/past_days.py` and add it to the list in `run.sh`.
 

@@ -4,7 +4,7 @@ C=ssl._create_unverified_context()
 def post(u,b,m='POST',t='application/json'):
     c=http.client.HTTPSConnection('127.0.0.1',8787,context=C); c.request(m,'/'+u.split('/',3)[3],None if m=='GET' else (b if isinstance(b,str) else json.dumps(b)).encode(),{'content-type':t}); r=c.getresponse(); return r.status,r.read().decode().strip()
 N=[('Core',-10,12),('Deep',12,53),('Core',53,110),('REM',110,131),('Awake',131,136),('Core',136,260),('Deep',260,281),('REM',281,330),('Core',330,420),('REM',420,458)]
-T=datetime.date.today()
+T=TODAY()
 f=lambda day,m:(datetime.datetime.combine(day,datetime.time())+datetime.timedelta(minutes=m)).strftime('%b %-d, %Y at %-I:%M %p')
 rows=lambda day,sh=0,N=N:[(s,f(day,a+sh),f(day,b+sh)) for s,a,b in N]
 lists=lambda R:{'sleep':'\n'.join('\n'.join(r[i] for r in R) for i in range(3))}
