@@ -86,6 +86,7 @@ Things that aren't obvious:
 - The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
+- The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A sleep link can only add sleep, nothing else.
 - Lists (`eat`, `cardio`, `meals`, `custom`, `notes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
@@ -106,6 +107,7 @@ Things that aren't obvious:
 - iOS 26 has an Automation tab in Shortcuts. iOS 27 doesn't: the automation is added inside the shortcut, from Search. The steps in the app for iOS 27 come from published guides and haven't been confirmed on a real phone.
 - "Describe a Shortcut" is only on iOS 27 phones with Apple Intelligence.
 - Someone with no sleep recorded sends an empty message. That's a working connection, and the app says "Connected".
+- Swiping up to leave the app starts as a normal drag on whatever is at the bottom of the screen, and iPhone may never say it ended. The rest timer sits right there: leaving used to add time to it and freeze it. Drags near the bottom check `edge()`, a gesture that was cut off (`cancel`) must change nothing, and `cutOff()` lets go of everything when the app is left.
 - A Home Screen app can be dragged up and down by a few points unless it's stopped (`screen.js`).
 - The smallest pinch turns double-tap zoom on for everything that isn't a button. `screen.js` and `app.css` stop both. Anything that can be tapped but isn't a button needs `data-tap`, or a quick second tap on it is ignored.
 - Phones with several lenses can start on the wrong one. `scan.js` picks 1x and remembers the lens.
