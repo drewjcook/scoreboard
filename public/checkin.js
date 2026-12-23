@@ -15,7 +15,7 @@ class Checkin extends Trends {
     this.check(what === 'bw' ? { bw: undefined } : what === 'five' ? { five: undefined } : { bed: undefined, wake: undefined, st: undefined, seg: undefined, src: Store.day(this.ck()).src ? 'me' : undefined });
   }
   clearFive() { this.clear('five'); this.to('five', 0, { k: 380, c: 34 }); }
-  level() { const five = this.state.fv || Store.day(this.ck()).five || 0; this.to('five', five, { k: 120, c: 17 }); this.to('pb', (Stats.prot(Store.day(this.ck())) || 0) / this.goal(), { k: 90, c: 15 }); }
+  level() { const five = this.state.fv || Store.day(this.ck()).five || 0; this.to('five', five, { k: 120, c: 17 }); this.to('pb', this.bigFill(), { k: 90, c: 15 }); }
   // the bar runs from 6 pm to noon; minutes count from midnight, so 6 pm is -360
   sleepG() {
     const full = () => this.W - 40, A = -360, Z = 720, all = Z - A;

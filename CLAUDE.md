@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
@@ -70,7 +70,8 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
-| `you.js` | The three questions about someone, their food targets (`fuel`), and the gray line about food on Food |
+| `you.js` | The three questions about someone, and the gray line about food on Food |
+| `macros.js` | Which food numbers someone follows, the big one, their targets (`fuel`), and the numbers at the top of Food (`MACRO` has every one) |
 | `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
@@ -90,7 +91,9 @@ Things that aren't obvious:
 - Lists (`eat`, `cardio`, `meals`, `custom`, `notes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
-- Protein someone sets is in `app.goal`, as it always was. Their calories, carbs and fat are in `app.target`, each only if set. Fat means both kinds together.
+- Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
+- What someone follows is in `app.macros`, only once they've changed it. **Without it, Food must look as it always did.** Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
+- A food's fiber, sugar and sodium (`fi`, `su`, `na` in milligrams) can be missing, like carbs and fat before them. Missing is "--" on screen, never 0.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.

@@ -8,6 +8,10 @@ A.deepEqual(tidy(cheerios), { n: 'Cheerios', sv: '39g', c: 140, p: 5, k: 29, g: 
 A.deepEqual(tidy({ brands: 'Fage, Total', product_name: 'Greek yogurt 2%', nutriments: per({ 'energy-kcal': 73, proteins: 10, carbohydrates: 3, fat: 2 }) }), { n: 'Fage Greek yogurt 2%', sv: '100 g', c: 73, p: 10, k: 3, g: 100 });
 // only kilojoules; a drink in ml
 A.deepEqual(tidy({ product_name: 'Cola', serving_size: '12 fl oz (355 ml)', serving_quantity: 355, serving_quantity_unit: 'ml', nutriments: per({ energy: 176, proteins: 0, carbohydrates: 10.6, fat: 0, 'saturated-fat': 0 }) }), { n: 'Cola', sv: '12 fl oz (355 ml)', c: 149, p: 0, k: 37.6, g: 355, s: 0, u: 0, ml: 1 });
+// fiber, sugar and sodium when they're there and make sense. Sodium comes in grams and is kept in milligrams
+const bar = (o) => tidy({ product_name: 'Bar', serving_size: '40 g', serving_quantity: 40, nutriments: per({ 'energy-kcal': 400, proteins: 10, carbohydrates: 60, fat: 12, ...o }) });
+A.deepEqual(['fi', 'su', 'na'].map((f) => bar({ fiber: 8, sugars: 20, sodium: 0.4 })[f]), [3.2, 8, 160]);
+A.deepEqual(['fi', 'su', 'na'].map((f) => bar({ fiber: 0, sugars: 70, sodium: 90 })[f]), [0, undefined, undefined], 'more sugar than carbs, and nearly all salt');
 const bad = (o, why) => A.equal(tidy({ product_name: 'x', nutriments: per(o) }), null, why);
 bad({ 'energy-kcal': 1500, proteins: 12, carbohydrates: 74, fat: 6 }, 'kilojoules typed in as calories');
 bad({ 'energy-kcal': 40, proteins: 20, carbohydrates: 50, fat: 10 }, 'far too few calories');

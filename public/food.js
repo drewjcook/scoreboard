@@ -1,7 +1,8 @@
 /* Food: what you ate, how much, Claude's estimates, and the camera that reads barcodes and labels.
-     days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat for one serving, and how many
+     days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, fi, su, na, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat, fiber, sugar
+                       and milligrams of sodium for one serving, and how many. Only c and p are always there
      app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap */
-const FIELDS = ['c', 'p', 'k', 's', 'u'];   // calories, protein, carbs, saturated and unsaturated fat, per serving
+const FIELDS = ['c', 'p', 'k', 's', 'u', 'fi', 'su', 'na'];
 const bite = (m) => { const e = { n: m.n }; FIELDS.concat('g', 'ml').forEach((f) => { if (m[f] !== undefined) e[f] = m[f]; }); return e; };
 const EXTRA = ['sv', 'g', 'ml', 'un', 'code', 'la'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], its barcode, the amount you last had ["g", 140]
 const keepExtra = (m) => Object.fromEntries(EXTRA.filter((f) => m && m[f] !== undefined).map((f) => [f, m[f]]));
@@ -17,7 +18,10 @@ const tidyQ = (q) => Math.round(q * 1000) / 1000;
 const SMALL = /^(a|an|and|of|the|with|x|some)$/;
 const gist = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().split(/[^a-z0-9%]+/).filter((w) => w && !SMALL.test(w)).map((w) => (w.length < 4 || /ss$/.test(w) ? w : w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/s$/, '')));
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 }, WEIGH = { g: 'g', gram: 'g', grams: 'g', oz: 'oz', ounce: 'oz', ounces: 'oz', ml: 'ml' };
-const EMPTY = { was: '', n: '', c: '', p: '', k: '', s: '', u: '' };
+const EMPTY = { was: '', n: '', c: '', p: '', k: '', s: '', u: '', fi: '', su: '', na: '' };
+const CALLED = { k: 'carbs', u: 'fat', s: 'fat', fi: 'fiber', su: 'sugar', na: 'sodium' };
+const numbers = (o) => ({ k: amount(o.k, 999), s: amount(o.s, 999), u: amount(o.u, 999), fi: amount(o.fi, 999), su: amount(o.su, 999), na: amount(o.na, 30000) });
+const claudes = (g) => numbers({ k: g.carbs, s: g.saturated, u: g.unsaturated, fi: g.fiber, su: g.sugar, na: g.sodium });
 
 class Food extends Cardio {
   meals() {   // saved meals first, then anything eaten today that isn't saved
@@ -59,7 +63,7 @@ class Food extends Cardio {
     const m = this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
     if (q > 0 && !eat.some((e) => e.n === n)) eat.push({ ...bite(m), q });
     Store.setDay(this.ck(), { eat: eat.length ? eat : undefined }); this.changed();
-    this.to('pb', (Stats.prot(Store.day(this.ck())) || 0) / this.goal(), { k: 120, c: 16 }); this.setState({});
+    this.to('pb', this.bigFill(), { k: 120, c: 16 }); this.setState({});
   }
   mealG() {
     return {
@@ -94,7 +98,7 @@ class Food extends Cardio {
         this.move(this.$('prot'), [{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'scale(1.08)', offset: 0.7 }, { transform: 'none' }], { duration: 480 });
       }
     };
-    this.setState({ flyT: '+' + Math.round(m.p * by) + ' g' }); this.setPortion(n, q);
+    const { top } = this.macros(), more = bitOf(m, top); this.setState({ flyT: more === undefined ? '' : '+' + comma(more * by) + (MACRO[top].u ? ' ' + MACRO[top].u : '') }); this.setPortion(n, q);
   }
   // Type what you ate; Claude estimates it, looking up a restaurant's or brand's own numbers when you name one
   addFood() {
@@ -144,7 +148,7 @@ class Food extends Cardio {
   // Claude's numbers, kept only if they make sense
   checked(g0) {
     if (!g0) return null;
-    const m = { n: String(g0.name || '').trim(), c: amount(g0.calories, 9999), p: amount(g0.protein, 999), k: amount(g0.carbs, 999), s: amount(g0.saturated, 999), u: amount(g0.unsaturated, 999) };
+    const m = { n: String(g0.name || '').trim(), c: amount(g0.calories, 9999), p: amount(g0.protein, 999), ...claudes(g0) };
     if (m.c === undefined || m.p === undefined) return null;
     m.c = Math.round(m.c); FIELDS.forEach((f) => { if (m[f] === undefined) delete m[f]; });
     const g = amount(g0.grams, 3000), one = String(g0.unit || '').trim().slice(0, 14), many = String(g0.units || '').trim().slice(0, 14);
@@ -154,18 +158,23 @@ class Food extends Cardio {
     return m;
   }
   freeName(n) { let k = n, i = 2; while (this.meals().some((m) => m.n === k)) k = n + ' (' + i++ + ')'; return k; }
-  // foods logged before carbs and fat were tracked, or typed in without them
-  gaps() { return (Store.day(this.ck()).eat || []).filter((e) => FIELDS.some((f) => e[f] === undefined)); }
+  // foods missing something you follow: logged before the app kept it, or typed in without it
+  gaps() { const need = this.wanted(); return (Store.day(this.ck()).eat || []).filter((e) => need.some((f) => e[f] === undefined)); }
+  gapText(gaps) {
+    const need = this.wanted(), miss = [...new Set(Object.keys(CALLED).filter((f) => need.includes(f) && gaps.some((e) => e[f] === undefined)).map((f) => CALLED[f]))];
+    return 'Fill in ' + (miss.length > 3 ? 'the rest' : miss.join(', ').replace(/, (?=\w+$)/, ' and ')) + ' for ' + (gaps.length === 1 ? gaps[0].n : gaps.length + ' foods');
+  }
   async fillGaps() {
-    const list = this.gaps();
+    const list = this.gaps(), need = this.wanted();
     if (!list.length || this.state.fill === 'busy') return;
     this.setState({ fill: 'busy' });
-    const got = await Net.post('gaps', { foods: list.map((e, i) => ({ i, food: e.n, calories: e.c, protein: e.p })) }).then((x) => x.got, () => null);
+    const got = await Net.post('gaps', { foods: list.map((e, i) => ({ i, food: e.n, calories: e.c, protein: e.p, carbs: e.k, saturated: e.s, unsaturated: e.u, fiber: e.fi, sugar: e.su, sodium: e.na })) }).then((x) => x.got, () => null);
     let done = 0;
     if (Array.isArray(got)) got.forEach((g) => {
-      const e = g && list[g.i], add = g && { k: amount(g.carbs, 999), s: amount(g.saturated, 999), u: amount(g.unsaturated, 999) };
-      if (!e || Object.values(add).some((v) => v === undefined)) return;
-      const same = (m) => (m.n === e.n && m.c === e.c && m.p === e.p ? { ...add, ...m } : m);
+      const e = g && list[g.i], add = g && claudes(g);
+      if (!e || need.some((f) => e[f] === undefined && add[f] === undefined)) return;
+      Object.keys(add).forEach((f) => { if (add[f] === undefined) delete add[f]; });
+      const same = (m) => (m.n === e.n && m.c === e.c && m.p === e.p && Object.keys(add).some((f) => m[f] === undefined) ? { ...add, ...m } : m);   // what was already known stays
       done++;
       Store.setApp({ meals: (Store.data.app.meals || []).map(same) });
       Object.keys(Store.data.days).forEach((k) => { const eat = Store.data.days[k].eat; if (eat && eat.some((m) => same(m) !== m)) Store.setDay(k, { eat: eat.map(same) }); });
@@ -262,9 +271,16 @@ class Food extends Cardio {
   async fromCode(code) {
     const kept = (Store.data.app.meals || []).find((m) => m.code === code); let lost = false;
     if (kept) return { kept };
-    try { const item = await Scan.find(code); if (item) return { item, from: 'list' }; } catch (e) { lost = true; }
+    try { const item = await Scan.find(code); if (item) return { item: await this.fuller(item, code), from: 'list' }; } catch (e) { lost = true; }
     try { const { got } = await Net.get('code?c=' + code); if (got) return { item: got, from: 'off' }; } catch (e) { lost = lost || e.code === 'offline'; }
     return lost ? { say: 'The food lists didn\u2019t load. Check your signal, or photograph the nutrition label.' } : {};
+  }
+  // the list in the app has no fiber, sugar or sodium. If someone follows one, Open Food Facts may know, as long as it's clearly the same food
+  async fuller(item, code) {
+    if (!item.g || !this.wanted().some((f) => NEWER.includes(f) && item[f] === undefined)) return item;
+    const o = await Promise.race([Net.get('code?c=' + code).then((x) => x.got, () => null), new Promise((ok) => setTimeout(ok, 3000))]);
+    if (!o || !o.g || Math.abs(o.c / o.g - item.c / item.g) > Math.max(o.c / o.g, item.c / item.g) * 0.15) return item;
+    return { ...item, ...Object.fromEntries(NEWER.filter((f) => o[f] !== undefined).map((f) => [f, amount(o[f] * item.g / o.g, 30000)])) };
   }
   async lookUp(code, on) {   // for a barcode found in a photo, where the sheet is already open
     this.setState({ scan: { step: 'look', say: 'Looking it up' } });
@@ -286,7 +302,7 @@ class Food extends Cardio {
     done(name, q);
   }
   saveMeal() {
-    const f = this.state.meal, m = { n: f.n.trim(), c: amount(f.c, 9999), p: amount(f.p, 999), k: amount(f.k, 999), s: amount(f.s, 999), u: amount(f.u, 999) };
+    const f = this.state.meal, m = { n: f.n.trim(), c: amount(f.c, 9999), p: amount(f.p, 999), ...numbers(f) };
     if (!m.n || m.c === undefined || m.p === undefined) { this.setState({ guess: 'Fill in at least the name, calories and protein.' }); return; }
     FIELDS.forEach((k) => { if (m[k] === undefined) delete m[k]; });
     const meals = (Store.data.app.meals || []).slice(), i = meals.findIndex((x) => x.n === f.was);
@@ -307,17 +323,13 @@ class Food extends Cardio {
     l.style.opacity = x > 0 ? 1 : 0; r.style.opacity = x > 0 ? 0 : 1; l.style.transform = r.style.transform = z;
   }
   // ---- everything the Food page shows
-  goal() { const t = this.state.tmp; return t && t.key === 'goal' ? t.v : Store.data.app.goal || this.proteinFor() || 160; }
   foodVals() {
-    const s = this.state, H = this.H, key = s.roll ? s.roll.key : '', px = (n) => n + 'px', num = (k) => (e) => this.grabNum(k, e), reel = (...a) => this.reel(...a), gaps = this.gaps(), show = (n) => String(Math.round(n * 100) / 100);
-    const D = Store.day(this.ck()), eatNow = (D.eat || []).map((e) => ({ ...e, q: this.portion(e.n) })), prot = Math.round(eatNow.reduce((a, e) => a + e.p * e.q, 0)), cal = Math.round(eatNow.reduce((a, e) => a + e.c * e.q, 0));
-    const sum3 = (...f) => Math.round(eatNow.reduce((a, e) => a + f.reduce((b, x) => b + (e[x] || 0), 0) * e.q, 0)), F = this.fuel(), C = this.calGoal(), carbs = sum3('k'), fat = F.f ? sum3('u', 's') : sum3('u'), full = (n, of) => 'scaleX(' + (of ? Math.min(1, n / of) : 0).toFixed(4) + ')';   // one fat target covers both kinds
+    const s = this.state, H = this.H, key = s.roll ? s.roll.key : '', px = (n) => n + 'px', num = (k) => (e) => this.grabNum(k, e), gaps = this.gaps(), show = (n) => String(Math.round(n * 100) / 100);
+    const eatNow = (Store.day(this.ck()).eat || []).map((e) => ({ ...e, q: this.portion(e.n) }));
     return {
-      prT: s.cback ? 'Protein, ' + this.dated(this.ck(), 'short') : 'Protein today', prOp: key === 'goal' ? 0.25 : 1, prR: reel(prot, 3), goalT: 'of ' + this.goal() + ' g', goalOp: key === 'goal' ? 0 : 1, onGoal: key === 'goal', calK: reel(Math.floor(cal / 1000), 2).map((q) => (cal >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), calC: cal >= 1000 ? '.2em' : '0em', calR: reel(cal % 1000, 3, cal >= 1000), kR: reel(carbs, 3), uR: reel(fat, 3), sR: reel(sum3('s'), 3),
-      fuelCols: C || F.k || F.f ? '1.25fr 1.25fr 1fr .7fr' : 'auto auto auto auto', calL: C ? 'of ' + comma(C) + ' cal' : 'calories', kL: F.k ? 'of ' + F.k + ' g carbs' : 'carbs', uL: F.f ? 'of ' + F.f + ' g fat' : 'unsat fat', calB: !!C, kB: !!F.k, uB: !!F.f, calX: full(cal, C), kX: full(carbs, F.k), uX: full(fat, F.f),
-      fuelSay: comma(cal) + (C ? ' of ' + comma(C) : '') + ' calories, ' + carbs + (F.k ? ' of ' + F.k : '') + ' g of carbs, ' + fat + (F.f ? ' of ' + F.f + ' g of fat, ' : ' g of unsaturated fat, ') + sum3('s') + ' g of saturated fat. Food targets',
-      gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : 'Fill in carbs and fat for ' + (gaps.length === 1 ? gaps[0].n : gaps.length + ' foods'), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
-      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + comma(x.c * (q || 1)) + ' cal, ' + Math.round(x.p * (q || 1)) + ' g protein', say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
+      ...this.macroVals(eatNow),
+      gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : this.gapText(gaps), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
+      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, q || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
     };
   }
 }
