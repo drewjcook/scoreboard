@@ -76,7 +76,7 @@ class App extends Checkin {
   memo(k, f) {   // worked out once per change; the Trends sums wait until a workout is over so logging stays quick
     if (this.mv !== this.ver) { this.was = { ...this.was, ...this.mm }; this.mm = {}; this.mv = this.ver; }
     if (k in this.mm) return this.mm[k];
-    if (this.state && this.state.inWork && /^(shown|wt|avg|night|burn|links|foods|plot|scale|old|cardio|reach|frames|month|did)/.test(k) && k in this.was) return this.was[k];
+    if (this.state && this.state.inWork && /^(shown|wt|avg|night|burn|links|foods|plot|scale|old|cardio|reach|frames|month|did|sets)/.test(k) && k in this.was) return this.was[k];
     return (this.mm[k] = f());
   }
   works() { return this.memo('works', () => Object.values(Store.data.works).sort((a, b) => (a.date + a.id < b.date + b.id ? 1 : -1))); }   // newest first
