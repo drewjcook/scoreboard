@@ -51,6 +51,8 @@ now two_phones
 now backup
 now own_exercises
 now small_things
+now time_frames
+now find_food
 2026-12-22 about_you
 now no_zoom
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts

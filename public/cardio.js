@@ -10,7 +10,6 @@ const MOVES = {
   Treadmill: ['mi', 'mph'], Elliptical: ['mi', 'mph'], Bike: ['mi', 'mph'], Stairs: ['fl'], Run: ['mi', 'pace'], Walk: ['mi', 'pace'], Climbing: [],
   Rower: ['m'], Ski: [], Swim: ['yd'], Hike: ['mi', 'pace'], Sport: []
 };
-const WEEKS = 8;
 
 class Cardio extends Nights {
   moves(day) { const d = Store.data.days[day] || {}; return (d.mark && d.mark.min ? [{ id: 'mark', k: d.mark.k, min: d.mark.min }] : []).concat(d.cardio || []); }
@@ -43,16 +42,18 @@ class Cardio extends Nights {
   }
   dropMove(id) { const a = this.state.act; this.putMoves(a.day, this.moves(a.day).filter((m) => m.id !== id)); this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); }
 
-  // ================= Trends: minutes in each of the last eight weeks, counting back from today
+  // ================= Trends: minutes a week, counting back from today. A log of years gets wider bars, never more than 60
   weeks() {
-    return this.memo('cardioW', () => {
-      const n = Stats.num(this.now), W = Array.from({ length: WEEKS }, (_, i) => ({ min: 0, to: n - (WEEKS - 1 - i) * 7 })), by = {};
-      this.moved().forEach((m) => { const b = Math.floor((n - Stats.num(m.date)) / 7); if (b < 0 || b >= WEEKS) return; W[WEEKS - 1 - b].min += m.min; const o = by[m.k] = by[m.k] || { k: m.k, n: 0, min: 0, d: 0 }; o.n++; o.min += m.min; o.d += m.d || 0; });
-      return { W, top: Math.max(...W.map((w) => w.min)), kinds: Object.values(by).sort((a, b) => b.min - a.min).slice(0, 4) };
+    const back = this.span('move');
+    return this.memo('cardioW' + back, () => {
+      const n = Stats.num(this.now), M = this.moved(), first = M.length ? n - Stats.num(M[M.length - 1].date) + 1 : 0, all = Math.max(8, Math.ceil(Math.min(back, Math.max(56, first)) / 7)), wide = 7 * Math.ceil(all / 60), N = Math.ceil(all * 7 / wide);
+      const W = Array.from({ length: N }, (_, i) => ({ min: 0, to: n - (N - 1 - i) * wide })), by = {};
+      M.forEach((m) => { const b = Math.floor((n - Stats.num(m.date)) / wide); if (b < 0 || b >= N) return; W[N - 1 - b].min += m.min; const o = by[m.k] = by[m.k] || { k: m.k, n: 0, min: 0, d: 0 }; o.n++; o.min += m.min; o.d += m.d || 0; });
+      return { W, wide, top: Math.max(...W.map((w) => w.min)), kinds: Object.values(by).sort((a, b) => b.min - a.min).slice(0, 4) };
     });
   }
   colsG() {
-    const go = (g) => { const i = Math.min(WEEKS - 1, Math.max(0, Math.floor((g.x - 20) / (this.W - 40) * WEEKS))); if (this.state.col !== i) this.setState({ col: i }); };
+    const go = (g) => { const N = this.weeks().W.length, i = Math.min(N - 1, Math.max(0, Math.floor((g.x - 20) / (this.W - 40) * N))); if (this.state.col !== i) this.setState({ col: i }); };
     return { now: true, start: (a, g) => go(g), move: go, end: () => this.setState({ col: null }) };
   }
 
@@ -60,7 +61,8 @@ class Cardio extends Nights {
     const s = this.state, a = s.act, key = s.roll ? s.roll.key : '', px = (v) => Math.round(v) + 'px', open = s.sheet === 'other', u = this.unit(a.k), cell = u ? (this.W - 48) / 2 : this.W - 40, T = s.actT;
     const fs = (em) => Math.min(112, Math.floor(cell / em)), size = u ? Math.min(fs(1.3), fs(u.em)) : 112, D = a.d || 0, last = open ? this.moved().find((m) => m.k === a.k) : null, rate = open ? this.pace(a.k, a.min, D) : '';
     const today = open ? this.moves(a.day) : [], names = a.order || [], shown = a.all || names.length <= 8 ? names : names.slice(0, 7), pick = (k) => ({ n: k, bg: a.k === k ? '#000' : '#E4E4E4', fg: a.k === k ? '#fff' : '#000', on: a.k === k, go: () => this.pickMove(k) });
-    const G = this.weeks(), at = s.col === null || s.col === undefined ? WEEKS - 1 : s.col, w = G.W[at], sum = w.min, short = { month: 'short', day: 'numeric' }, hrs = sum >= 1000, much = hrs ? Math.round(sum / 60) : sum, big = String(much), DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66];
+    const G = this.weeks(), N = G.W.length, at = s.col === null || s.col === undefined ? N - 1 : Math.min(N - 1, s.col), w = G.W[at], sum = w.min, short = { month: 'short', day: 'numeric' }, hrs = sum >= 1000, much = hrs ? Math.round(sum / 60) : sum, big = String(much), DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66],
+      capX = 26 + big.split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0), cCap1 = hrs ? 'hours of cardio' : sum === 1 ? 'minute of cardio' : 'minutes of cardio', cCap2 = at === N - 1 ? 'in the last ' + G.wide + ' days' : words(Stats.key(w.to - G.wide + 1), short) + ' to ' + words(Stats.key(w.to), short);
     return {
       acts: open ? shown.map(pick).concat(shown.length < names.length ? [{ n: 'More', bg: '#E4E4E4', fg: '#000', on: false, go: () => this.setAct({ all: true }) }] : []) : [],
       actR: this.reel(a.min, 3), actOp: key === 'min' || (T && T.f === 'min') ? 0 : 1, onMin: key === 'min', actLb: key === 'min' || key === 'dist' ? 0 : 1, actU: a.min === 1 ? 'minute' : 'minutes',
@@ -75,9 +77,9 @@ class Cardio extends Nights {
       hasActs: today.length > 0, actList: today.map((m) => ({ id: m.id, n: m.k, v: this.short(m), say: 'Remove ' + m.k + ', ' + this.short(m), cut: () => this.dropMove(m.id) })),
       actSheet: a.day && a.day !== this.now ? words(a.day, { weekday: 'long', month: 'short', day: 'numeric' }) : a.from === 'other' ? 'Something else' : 'Cardio',
       // trends
-      hasCardio: !s.view && G.top > 0, cR: this.reel(much, 3), cCapX: px(26 + big.split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0)), cCap1: hrs ? 'hours of cardio' : sum === 1 ? 'minute of cardio' : 'minutes of cardio', cCap2: at === WEEKS - 1 ? 'in the last 7 days' : words(Stats.key(w.to - 6), short) + ' to ' + words(Stats.key(w.to), short),
-      cCols: G.W.map((x, i) => ({ h: px(x.min ? Math.max(8, x.min / Math.max(1, G.top) * 108) : 4), o: i === at ? 1 : 0.42 })), cFrom: words(Stats.key(G.W[0].to - 6), short), cTo: 'Today',
-      cKinds: G.kinds.map((k) => ({ n: k.k, v: plural(k.n, 'time') + ', ' + (k.d ? this.far(k.k, k.d) : this.hours(k.min)) })), cSay: 'Minutes of cardio in each of the last 8 weeks: ' + G.W.map((x) => x.min).join(', ')
+      hasCardio: !s.view && G.top > 0, cR: this.reel(much, 3), cCapX: px(capX), cCap1, cCap2, cCapFs: px(Math.min(this.snug(cCap1, this.W - capX - 12), this.snug(cCap2, this.W - capX - 12))),
+      cCols: G.W.map((x, i) => ({ h: px(x.min ? Math.max(8, x.min / Math.max(1, G.top) * 108) : 4), o: i === at ? 1 : 0.42 })), cGap: N > 30 ? '2px' : N > 10 ? '3px' : '6px', cFrom: words(Stats.key(G.W[0].to - G.wide + 1), N * G.wide > 200 ? { month: 'short', year: 'numeric' } : short), cTo: 'Today',
+      cKinds: G.kinds.map((k) => ({ n: k.k, v: plural(k.n, 'time') + ', ' + (k.d ? this.far(k.k, k.d) : this.hours(k.min)) })), cSay: 'Minutes of cardio every ' + G.wide + ' days: ' + G.W.map((x) => x.min).join(', ')
     };
   }
 }

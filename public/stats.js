@@ -76,12 +76,13 @@ const Stats = (() => {
     return null;
   };
 
-  // How far above or below its own trend each workout was, so getting stronger over time doesn't fake a link
+  // How far above or below its own trend each workout was, so getting stronger over time doesn't fake a link.
+  // The trend is the six weeks either side: one straight line through a whole year calls every workout of a long diet a bad day
+  const NEAR = 42;
   const sessions = (works, days) => {
     const L = lifts(works, days), by = {};
     Object.values(L).filter((o) => o.pts.length >= 4).forEach((o) => {
-      const [b, a] = line(o.pts.map((p) => [p.x, p.v]));
-      o.pts.forEach((p) => { (by[p.date] = by[p.date] || []).push((p.v / (a + b * p.x) - 1) * 100); });
+      o.pts.forEach((p) => { const near = o.pts.filter((q) => Math.abs(q.x - p.x) <= NEAR), [b, a] = line((near.length >= 4 ? near : o.pts).map((q) => [q.x, q.v])); (by[p.date] = by[p.date] || []).push((p.v / (a + b * p.x) - 1) * 100); });
     });
     return Object.keys(by).sort().map((date) => {
       const before = days[key(num(date) - 1)];
