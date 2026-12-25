@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
@@ -67,7 +67,8 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `E
 | `nights.js` | Every night of sleep, and sliding a finger through one (`lanesG`, `drawRun`) |
 | `cardio.js` | Cardio and other activities |
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
-| `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the camera screen |
+| `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the sheet that shows one (`scanVals`) |
+| `camera.js` | The camera screen, the words that go with a photo (`desc`), and barcodes |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
 | `days.js` | The days in someone's split, the ones they've made themselves (`ownDays`), how rested each is, and which list a day opens with (`listFor`) |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
@@ -90,6 +91,7 @@ Things that aren't obvious:
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
 - Someone's own day is known by its name, in `app.split` and on every workout done on it, so renaming one renames those workouts. It can't have the name of a day in `DAYS`. It says Done only once that very day was done; the app's own days go by muscle.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
+- A photo goes to Claude only when Estimate is tapped, so nobody pays for a blurry one. `note` in `src/claude.js` is how the app used to send a correction: keep it for phones that haven't updated.
 - A sleep link can only add sleep, nothing else.
 - Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
@@ -100,7 +102,7 @@ Things that aren't obvious:
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
-- An iPhone only opens the keyboard for a box it can see, in the same moment as the tap. `openCue()` in `exercises.js` opens the box by hand and focuses it before anything is drawn again.
+- An iPhone only opens the keyboard for a box it can see, in the same moment as the tap. `openCue()` in `exercises.js` opens the box by hand and focuses it before anything is drawn again, and `reword()` in `camera.js` does the same for the words about a photo.
 - Clearing a night that a watch sent marks it as yours, so it doesn't come straight back.
 
 ## iPhone facts learned the hard way
@@ -113,10 +115,11 @@ Things that aren't obvious:
 - A Home Screen app can be dragged up and down by a few points unless it's stopped (`screen.js`).
 - The smallest pinch turns double-tap zoom on for everything that isn't a button. `screen.js` and `app.css` stop both. Anything that can be tapped but isn't a button needs `data-tap`, or a quick second tap on it is ignored.
 - Phones with several lenses can start on the wrong one. `scan.js` picks 1x and remembers the lens.
+- An iPhone pushes the whole page up when the keyboard would cover the box that was tapped, going by where the box was at that moment. The box for a photo's words moves up first (`descTap`), then sits on the keyboard once its height is known (`descLift`). This follows how Safari is built and hasn't been confirmed on a real phone.
 - The camera must never take a photo by itself. It used to, whenever a barcode was in view.
 
 ## Not done yet
 
 - **Workouts from Apple Watch and Strava.** The plan is Strava to Apple Health to a shortcut like the sleep one. Guides disagree on whether Shortcuts can read workouts, so first search "workout" in the Shortcuts app on a real iPhone. Connecting to Strava directly was ruled out in December 2026: it needs a paid subscription, and its rules say data must be deleted within seven days.
 - **A "Get the shortcut" button** under Automatic sleep, so nobody has to build it by hand. It needs an iCloud link to a copy of the shortcut with the private link taken out.
-- **Never tried by Claude on a real iPhone:** the camera, dragging cardio numbers, and a real night of sleep arriving. Ask the owner how these went.
+- **Never tried by Claude on a real iPhone:** the camera, the keyboard over a photo's words, dragging cardio numbers, and a real night of sleep arriving. Ask the owner how these went.

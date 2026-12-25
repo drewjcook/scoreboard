@@ -56,6 +56,8 @@ Fiber, sugar and sodium started being kept in December 2026. A food without one 
 
 Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
+The camera reads a barcode by itself. A photo of food waits until you tap Estimate, so it can be taken again first, or have a description added: what a photo can't show, like the oil it was cooked in. Without one, only the photo is sent. Under the answer, Retake photo keeps the description and Edit description keeps the photo, and Claude is told its last answer so only what you changed moves. Food that was typed in can be reworded the same way. A nutrition label for a barcode that isn't in the lists is read as soon as it's photographed. The code is in `public/camera.js`.
+
 ## Cardio
 
 Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each week, as far back as you choose. The code is in `public/cardio.js`. Friends you swap trends with don't see it.

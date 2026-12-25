@@ -41,6 +41,7 @@ now delete_workout
 now split
 2026-12-22 swap_trends
 now camera
+now photo_words
 2026-12-22 nights
 2026-12-22 nights_sizes
 now sleep_arrives
