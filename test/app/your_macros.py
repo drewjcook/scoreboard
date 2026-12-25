@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     a.p.locator('#food').fill('3 eggs'); a.btn('Add',2500); a.dlg('Add',1500); e=a.js("Store.day('%s').eat.find(e=>e.n==='Eggs')"%D); ok(e['na']==71 and e['fi']==0 and e['su']==0.2,'Claude gives them for new food: %s'%e)
     if i==0:
         # a barcode on the app's own list, which has no fiber, sugar or sodium. Open Food Facts does, if it's clearly the same food
-        q=lambda c,want="['fi']": a.js("Food.prototype.fuller.call({wanted:()=>%s},{n:'x',c:%d,p:3,k:20,g:28},'99999000016')"%(want,c)); r=q(110); ok(r.get('fi')==2.2 and r.get('su')==5.6 and r.get('na')==112 and r['k']==20,'a barcode is filled out: %s'%r); ok('fi' not in q(40),'but not from a different food'); ok('fi' not in q(110,"['k','u','s']"),'or when nobody asked')
+        q=lambda c,want="['fi']": a.js("App.prototype.fuller.call({wanted:()=>%s},{n:'x',c:%d,p:3,k:20,g:28},'99999000016')"%(want,c)); r=q(110); ok(r.get('fi')==2.2 and r.get('su')==5.6 and r.get('na')==112 and r['k']==20,'a barcode is filled out: %s'%r); ok('fi' not in q(40),'but not from a different food'); ok('fi' not in q(110,"['k','u','s']"),'or when nobody asked')
         t=a.js("(async()=>{let f;const me={now:'%s',moves:()=>[],unit:()=>({}),give:(x)=>{f=x}};await Settings.prototype.save.call(me,'days');return f.text()})()"%D).split('\n'); H=t[0].split(','); R=next(x for x in t if x.startswith(D)).split(','); ok(R[H.index('fiber_g')]=='34.0' and float(R[H.index('sodium_mg')])==3263 and R[H.index('carbs_g')]!='','the spreadsheet has them: %s'%R[:20])
     a.w(900); ok(a.js('Store.pending()')==0,'all on the server'); a.sheet(OUT+'macros_%d.png'%w); errs(a); a.b.close()
   print('bad',ok.bad)

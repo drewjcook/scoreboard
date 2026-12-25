@@ -1,11 +1,11 @@
 :root{color-scheme:dark}
 html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
 @media(min-width:521px){html,body{background:#1c1c1c}}
-button,input{font:inherit;color:inherit;margin:0;border-radius:0}
+button,input,textarea{font:inherit;color:inherit;margin:0;border-radius:0}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
-input::placeholder{color:#6A6A6A;opacity:1}
+input::placeholder,textarea::placeholder{color:#6A6A6A;opacity:1}
 input[type=time]{-webkit-appearance:none;appearance:none}input[type=time]::-webkit-calendar-picker-indicator{display:none}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 [role=dialog] :focus-visible{outline-color:#000}
 [data-key]{transition:transform .14s cubic-bezier(.2,1.6,.4,1)}
 [data-key]:active{transform:scale(.92);transition-duration:.04s}
@@ -28,5 +28,5 @@ label:focus-within{outline:3px solid #fff;outline-offset:-3px}[role=dialog] labe
 @keyframes blink{50%{opacity:.25}}
 .blink{animation:blink .9s steps(2,jump-none) infinite}
 /* the strip of nights is moved with the arrow keys through a slider nobody sees */
-.strip:focus-within{outline:3px solid #fff;outline-offset:-3px}#night:focus-visible,[data-a=cue]:focus-visible{outline:0!important}
+.strip:focus-within{outline:3px solid #fff;outline-offset:-3px}#night:focus-visible,[data-a=cue]:focus-visible,#desc:focus-visible{outline:0!important}
 button:disabled{cursor:default}

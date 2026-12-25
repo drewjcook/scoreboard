@@ -1,4 +1,4 @@
-/* Food: what you ate, how much, Claude's estimates, and the camera that reads barcodes and labels.
+/* Food: what you ate, how much, and Claude's estimates. The camera is in camera.js.
      days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, fi, su, na, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat, fiber, sugar
                        and milligrams of sodium for one serving, and how many. Only c and p are always there
      app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap */
@@ -57,7 +57,7 @@ class Food extends Cardio {
     const p = this.$('p2'), f = this.$('foodBar');
     this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
   }
-  foundIt() { if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
+  foundIt() { this.redo = null; if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q) {
     const m = this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
@@ -102,36 +102,40 @@ class Food extends Cardio {
   }
   // Type what you ate; Claude estimates it, looking up a restaurant's or brand's own numbers when you name one
   addFood() {
-    const said = this.state.food.trim().slice(0, 200);
+    const said = this.state.food.trim().slice(0, 200), redo = this.redo;
     if (!said) return;
+    this.redo = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     // one you've had before never goes to Claude again, however many you say you had
     const all = this.meals(), same = all.find((m) => m.n.toLowerCase() === said.toLowerCase()), how = this.howMany(said), key = gist(how.name).join(' ');
     const old = same || (key && all.find((m) => gist(m.n).join(' ') === key && (!how.n || this.unitsOf(m).includes(how.unit))));
     if (old) { this.howMuch(old, true, !same && how.n ? [how.unit, this.fitTo(how.unit, how.n)] : null); return; }
-    this.estimate({ text: said });
+    // changing the words of an estimate: Claude is told the last answer, so only what you changed moves. Not if it's another food now
+    const about = redo && gist(redo.old.src.text || '');
+    this.estimate({ text: said }, redo && gist(said).some((w) => about.includes(w)) ? redo : {});
   }
-  // src is { text } or { pic }; note is your correction of an earlier answer
-  async estimate(src, note, was, more = {}) {
-    const mine = this.shot = {}, on = () => this.shot === mine && this.state.sheet === 'scan', q = note ? { note, was } : {};
+  // src is { text }, { pic } or both. more: the barcode it goes with, whether it's a label, and when it's another go, the old answer: { old, was, name }
+  async estimate(src, more = {}) {
+    if (more.old && more.old.step === 'found' && more.old.src.pic === src.pic && more.old.src.text === src.text) { this.shot = null; this.scanTo(more.old); return; }   // nothing was changed after all
+    const mine = this.shot = {}, on = () => this.shot === mine && this.state.sheet === 'scan';
     this.scanTo({ step: 'look', say: src.pic ? 'Looking at the photo' : 'Working it out' });
     let got = null, bad = null;
-    try { got = (await Net.post(src.pic ? 'photo' : 'food', src.pic ? { image: src.pic, ...q } : { text: src.text, ...q })).got; } catch (e) { bad = e; }
+    try { got = (await Net.post(src.pic ? 'photo' : 'food', { image: src.pic, text: src.text || undefined, was: more.was })).got; } catch (e) { bad = e; }
     if (!on()) return;
-    const fail = (say, code) => this.setState({ scan: { step: 'fail', say, bad: code, src, code: more.code, label: more.label, name: src.text || '' } });
+    const fail = (say, code) => this.setState({ scan: { step: 'fail', say, bad: code, src, more, code: more.code, label: more.label, name: src.text && (!src.pic || src.text.length <= 30) ? src.text : '' } });
     if (bad) { fail(bad.say, bad.code); return; }
     const digits = got && got.kind === 'barcode' && Scan.tidy(got.digits, String(got.digits).replace(/\D/g, '').length === 8);
     if (digits) { this.lookUp(digits, on); return; }
     const m = got && got.kind !== 'none' && (got.name || got.kind === 'label') ? this.checked(got) : null;
     if (!m) { fail(src.pic ? 'Claude couldn\u2019t tell what that is. Get closer, with more light.' : 'That didn\u2019t look like food.', 'food'); return; }
-    if (got.kind === 'label') { m.n = m.n.slice(0, 46) || more.name || ''; delete m.un; this.show(m, { code: more.code, from: 'label', ask: true }); return; }
-    m.n = m.n.slice(0, 30);
+    if (got.kind === 'label') { m.n = m.n.slice(0, 46) || more.name || ''; delete m.un; this.show(m, { code: more.code, label: more.label, from: 'label', ask: true, src, named: m.n, val: this.fitTo('s', amount(got.count, 50) || 1) }); return; }
+    const named = m.n = m.n.slice(0, 30); if (more.name) m.n = more.name;   // a name you typed stays
     const unit = { oz: 'oz', g: 'g', ml: 'ml', 'fl oz': 'fl' }[got.measure], n = amount(got.count, 50) || 1, use = unit && this.unitsOf(m).includes(unit) ? unit : 's';
-    this.show(m, { from: 'claude', ask: true, src, named: m.n, seen: String(got.seen || '').slice(0, 120), web: /^[\w.-]{3,60}$/.test(got.source || '') ? got.source.replace(/^www\./, '') : '', unit: use, val: this.fitTo(use, n * UNITS[use].of(m)) });
+    this.show(m, { from: 'claude', ask: true, src, named, seen: String(got.seen || '').slice(0, 120), web: /^[\w.-]{3,60}$/.test(got.source || '') ? got.source.replace(/^www\./, '') : '', unit: use, val: this.fitTo(use, n * UNITS[use].of(m)) });
   }
   // the sheet that asks how much, already filled in with the likely answer
   show(item, more) { this.setState({ amtT: null }); this.scanTo({ step: 'found', item, unit: 's', val: 1, ...more }); }
-  scanTo(scan) { if (this.state.sheet === 'scan') this.setState({ scan }); else this.openSheet('scan', { scan }); }
+  scanTo(scan) { if (this.state.sheet === 'scan' && this.sp('sheet').t === 1) this.setState({ scan }); else this.openSheet('scan', { scan }); }
   // more: you're adding it again, so it opens at the amount you last had. Otherwise it's a change to what's already logged
   howMuch(m, more, said) {
     const la = said || (m.la && this.unitsOf(m).includes(m.la[0]) ? m.la : null);
@@ -182,112 +186,6 @@ class Food extends Cardio {
     this.changed(); this.setState({ fill: done ? '' : 'fail' });
   }
 
-  // ----------------- the camera. A barcode held in the frame is picked up by itself; only the button takes a photo
-  openCam(opts = {}) {
-    if (this.state.cam) this.dropCam();
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    this.stopRoll(); this.shot = null;
-    const me = this.camId = {}; this.camFor = opts;
-    this.frameTo(opts.label ? 'label' : 'code', true);
-    this.sp('cam').done = null; this.place('cam', 0); this.to('cam', 1, { k: 300, c: 32 });
-    this.after = async () => {
-      const video = this.$('video'), alive = () => { const c = this.state.cam; return this.camId === me && !!c && !c.still && !c.busy; };
-      this.$('still').textContent = '';   // the last photo would sit on top of the live picture
-      Scan.warm().catch(() => {});
-      try {
-        const stop = await Scan.camera(video);
-        if (!alive()) { stop(); return; }
-        this.camStop = stop; this.camNow({ ready: true });
-        if (!opts.label) Scan.live(video, alive, (pts) => this.aimed(pts), (code, pts) => this.gotCode(code, pts)).catch(() => {});
-      } catch (e) { if (alive()) this.camNow({ err: true }); }
-    };
-    this.sp('sheet').done = null; this.place('sheet', 0);
-    this.setState({ sheet: null, cam: { still: false, ready: false, err: false, hit: false, busy: false, note: null } });
-  }
-  camNow(more) { if (this.state.cam) this.setState({ cam: { ...this.state.cam, ...more } }); }
-  frameTo(what, now) {   // the corners on screen: wide for a barcode, tall for a label
-    const W = this.W, H = this.H, w = what === 'label' ? 230 : 290, h = what === 'label' ? Math.min(340, H - 296) : 170, y = what === 'label' && !now ? (H + 70) / 2 : H * 0.42, at = { bx: (W - w) / 2, by: y - h / 2, bw: w, bh: h };
-    Object.entries(at).forEach(([k, v]) => (now ? this.place(k, v) : this.to(k, v, { k: 260, c: 24 })));
-  }
-  aimed(pts) {   // a barcode at the edge of the picture, or far away, isn't what you're pointing at
-    if (!pts) return true;
-    const X = pts.map((p) => p.x), Y = pts.map((p) => p.y), x = (Math.max(...X) + Math.min(...X)) / 2, y = (Math.max(...Y) + Math.min(...Y)) / 2, s = (n) => this.sp(n).x;
-    return Math.max(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)) > 70 && x > s('bx') - 20 && x < s('bx') + s('bw') + 20 && y > s('by') - 50 && y < s('by') + s('bh') + 50;
-  }
-  dropCam() { this.camId = null; if (this.camStop) { this.camStop(); this.camStop = null; } }
-  closeCam() {   // the picture keeps moving until it's off the screen
-    this.camId = null; if (!this.state.cam) { this.dropCam(); return; }
-    this.sp('cam').done = () => { this.dropCam(); this.setState({ cam: null }); }; this.to('cam', 0, { k: 340, c: 36, e: 0.004 });
-  }
-  freeze(canvas) {   // the photo stays put while Claude looks at it
-    canvas.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
-    const box = this.$('still'); if (box) { box.textContent = ''; box.append(canvas); }
-    this.dropCam();
-  }
-  async gotCode(code, pts) {   // nothing is photographed: the corners close on the barcode and the camera stays live while it's looked up
-    if (pts) {
-      const X = pts.map((p) => p.x), Y = pts.map((p) => p.y), pad = 22, o = { k: 420, c: 26 };
-      const w = Math.max(120, Math.max(...X) - Math.min(...X) + pad * 2), h = Math.max(90, Math.max(...Y) - Math.min(...Y) + pad * 2);
-      this.to('bx', (Math.max(...X) + Math.min(...X)) / 2 - w / 2, o); this.to('by', (Math.max(...Y) + Math.min(...Y)) / 2 - h / 2, o); this.to('bw', w, o); this.to('bh', h, o);
-    }
-    if (navigator.vibrate) navigator.vibrate(12);
-    this.camNow({ hit: true });
-    const me = this.shot = {}, on = () => this.shot === me && !!this.state.cam && !this.state.cam.still && !this.state.cam.busy && !this.state.sheet;
-    this.later(() => { if (on() && this.state.cam.hit) this.camNow({ note: { t: 'Looking it up' } }); }, 700);
-    const [r] = await Promise.all([this.fromCode(code), new Promise((ok) => this.later(ok, 380))]);
-    if (!on()) return;
-    if (r.kept) { this.howMuch(r.kept, true); this.closeCam(); return; }
-    if (r.item) { this.show(r.item, { code, from: r.from }); this.closeCam(); return; }
-    // not in either list: the same camera is now ready for the label, whenever you are
-    this.camFor = { label: true, code }; this.frameTo('label'); this.camNow({ hit: false, note: { t: 'Not in the food lists', p: r.say || 'Photograph the nutrition label instead. Next time, the barcode is enough.', code } });
-  }
-  async snap() {
-    const v = this.$('video'), me = this.camId, opts = this.camFor;
-    if (!v || !v.videoWidth || this.state.cam.still || this.state.cam.busy) return;
-    this.shot = null; this.camNow({ busy: true, hit: false, note: null });
-    const pic = await Scan.sharp(v, () => this.camId === me);
-    if (!pic || this.camId !== me || !this.state.cam) return;
-    const send = Scan.jpeg(pic);
-    this.freeze(pic); this.move(this.$('still'), [{ filter: 'brightness(4)' }, { filter: 'brightness(1)' }], { duration: 260, easing: 'ease-out' });
-    this.camNow({ still: true, busy: false });
-    this.estimate({ pic: send }, '', null, opts);
-  }
-  async photoFile(file) {
-    const opts = this.camFor || {}, me = this.shot = {}, img = await Scan.open(file).catch(() => null);
-    if (this.shot !== me || !this.state.cam) return;
-    if (!img) { this.scanTo({ step: 'fail', say: 'That photo wouldn\u2019t open. Try another one.' }); return; }
-    img.alt = ''; this.freeze(img); this.camNow({ still: true, err: false, hit: false, note: null });
-    if (!opts.label) { this.scanTo({ step: 'look', say: 'Looking at the photo' }); const code = await Scan.read(img).catch(() => null), on = () => this.shot === me && this.state.sheet === 'scan'; if (!on()) return; if (code) { this.lookUp(code, on); return; } }
-    this.estimate({ pic: Scan.jpeg(img) }, '', null, opts);
-  }
-  drawCam() {
-    const c = this.$('cam'), m = this.$('mark'), sh = this.$('sheet'), up = sh ? -Math.max(0, Math.min(1, this.sp('sheet').x)) * sh.offsetHeight / 2 : 0;
-    if (!c) return;
-    this.$('still').style.transform = 'translateY(' + up.toFixed(1) + 'px)';
-    c.style.transform = 'translateY(' + ((1 - this.sp('cam', 0).x) * 104).toFixed(3) + '%)';
-    m.style.transform = 'translate(' + this.sp('bx').x.toFixed(1) + 'px,' + (this.sp('by').x + up).toFixed(1) + 'px)'; m.style.width = Math.max(60, this.sp('bw').x).toFixed(1) + 'px'; m.style.height = Math.max(60, this.sp('bh').x).toFixed(1) + 'px';
-  }
-  // a barcode scanned before is your own version; then the list in the app; then Open Food Facts
-  async fromCode(code) {
-    const kept = (Store.data.app.meals || []).find((m) => m.code === code); let lost = false;
-    if (kept) return { kept };
-    try { const item = await Scan.find(code); if (item) return { item: await this.fuller(item, code), from: 'list' }; } catch (e) { lost = true; }
-    try { const { got } = await Net.get('code?c=' + code); if (got) return { item: got, from: 'off' }; } catch (e) { lost = lost || e.code === 'offline'; }
-    return lost ? { say: 'The food lists didn\u2019t load. Check your signal, or photograph the nutrition label.' } : {};
-  }
-  // the list in the app has no fiber, sugar or sodium. If someone follows one, Open Food Facts may know, as long as it's clearly the same food
-  async fuller(item, code) {
-    if (!item.g || !this.wanted().some((f) => NEWER.includes(f) && item[f] === undefined)) return item;
-    const o = await Promise.race([Net.get('code?c=' + code).then((x) => x.got, () => null), new Promise((ok) => setTimeout(ok, 3000))]);
-    if (!o || !o.g || Math.abs(o.c / o.g - item.c / item.g) > Math.max(o.c / o.g, item.c / item.g) * 0.15) return item;
-    return { ...item, ...Object.fromEntries(NEWER.filter((f) => o[f] !== undefined).map((f) => [f, amount(o[f] * item.g / o.g, 30000)])) };
-  }
-  async lookUp(code, on) {   // for a barcode found in a photo, where the sheet is already open
-    this.setState({ scan: { step: 'look', say: 'Looking it up' } });
-    const r = await this.fromCode(code);
-    if (!on()) return;
-    if (r.kept) this.howMuch(r.kept, true); else if (r.item) this.show(r.item, { code, from: r.from }); else this.setState({ scan: { step: 'missing', code, say: r.say || '' } });
-  }
   // the same food logged before under this name: near enough the same calories by weight, or by serving when there's no weight
   twin(it) { const m = this.meals().find((x) => x.n.toLowerCase() === it.n.trim().toLowerCase()); if (!m) return null; const by = m.g && it.g, a = by ? m.c / m.g : m.c, b = by ? it.c / it.g : it.c; return Math.abs(a - b) <= Math.max(a, b) * 0.15 ? { m, k: by ? it.g / m.g : 1 } : null; }
   scanAdd() {
@@ -322,13 +220,40 @@ class Food extends Cardio {
     u.style.visibility = Math.abs(x) > 1 ? 'inherit' : 'hidden'; u.style.background = x > 0 ? '#FFE500' : '#fff';
     l.style.opacity = x > 0 ? 1 : 0; r.style.opacity = x > 0 ? 0 : 1; l.style.transform = r.style.transform = z;
   }
+  // ---- everything the sheet for one food shows: looking, the answer, or what went wrong
+  scanTitle() {
+    const s = this.state.scan || {};
+    if (s.step === 'found') return s.from === 'claude' ? (s.web ? 'From ' + s.web : 'Claude\u2019s estimate') : s.from === 'label' ? 'From the label' : s.item.n;
+    return s.step === 'missing' ? 'Not in the food lists' : s.step === 'fail' ? (s.bad === 'food' ? 'Couldn\u2019t read that' : 'No estimate') : s.say;
+  }
+  scanVals() {
+    const s = this.state, key = s.roll ? s.roll.key : '', sn = s.scan || {}, it = sn.item || {}, found = sn.step === 'found', src = sn.src || {}, un = UNITS[sn.unit] || UNITS.s, set = (scan) => this.setState({ scan: { ...this.state.scan, ...scan } });
+    const wordOf = (k, n) => (k === 's' ? (it.un ? it.un[n === 1 ? 0 : 1] : n === 1 ? 'serving' : 'servings') : n === 1 && k === 'g' ? 'gram' : n === 1 && k === 'oz' ? 'ounce' : UNITS[k].w), show = (n) => String(Math.round(n * 100) / 100), frac = (n) => (n === 0.5 ? '\u00bd' : String(n)), big1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const setup = ['nokey', 'key', 'credit'].includes(sn.bad), unclear = sn.bad === 'food' || sn.bad === 'photo', sayWords = src.text ? 'Edit description' : 'Add description', own = sn.from === 'saved' || !!sn.src;
+    const byHand = (meal) => { this.shot = null; this.closeCam(); this.stopRoll(); this.setState({ sheet: 'meal', guess: '', meal: { ...EMPTY, ...meal } }); };
+    return {
+      look: sn.step === 'look', found, lost: sn.step === 'missing' || sn.step === 'fail', lostT: sn.say || 'Photograph the nutrition label and Claude reads it. Next time, the barcode is enough.',
+      lostB: sn.step === 'missing' ? 'Photograph the label' : setup ? 'Claude settings' : !sn.src ? 'Take another photo' : !unclear ? 'Try again' : src.pic ? 'Retake photo' : 'Edit description',
+      again: () => { if (sn.step === 'missing') this.openCam({ label: true, code: sn.code }); else if (setup) { this.closeCam(); this.openSet(); } else if (sn.src && !unclear) this.estimate(sn.src, sn.more); else if (src.text && !src.pic) this.reword(); else this.retake(); },
+      lostMore: unclear && !!src.pic && !sn.label, byHand: () => byHand({ n: (sn.name || '').slice(0, 30), code: sn.code }),
+      // under an answer from Claude: another photo, or other words
+      redoOn: found && !!sn.src, retakeOn: !!src.pic, rewordOn: !sn.label, rewordT: sayWords,
+      scanAsk: !!sn.ask, scanN: it.n || '', scanName: (e) => set({ bare: false, item: { ...this.state.scan.item, n: e.target.value.slice(0, 46) } }), scanKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, scanBare: sn.bare ? 'Give it a name first' : 'Name',
+      serving: sn.seen ? big1(sn.seen) + (it.g ? '. About ' + comma(it.g) + (it.ml ? ' ml' : ' g') + ' in all' : '') : it.sv ? (it.un && /^(1|a|an|one|the) /i.test(it.sv) ? '' : '1 ' + (it.un ? it.un[0] : 'serving') + ' is ') + it.sv + (it.g && !/\d ?(g|ml)\b/i.test(it.sv) ? ' (' + comma(it.g) + (it.ml ? ' ml)' : ' g)') : '') + (sn.from === 'off' ? '. From Open Food Facts' : '') : '',
+      srv: show(sn.val || 1), srvOp: key === 'srv' ? 0 : 1, amtOp: key === 'srv' || s.amtT !== null ? 0 : 1, onSrv: key === 'srv', srvW: sn.unit ? wordOf(sn.unit, sn.val) : '', srvLess: () => this.nudge(-1), srvMore: () => this.nudge(1), lessT: '\u2212' + frac(un.by), moreT: '+' + frac(un.by), lessSay: un.by + ' ' + (sn.unit ? wordOf(sn.unit, un.by) : '') + ' less', moreSay: un.by + ' ' + (sn.unit ? wordOf(sn.unit, un.by) : '') + ' more',
+      amtSay: 'How much, in ' + (sn.unit ? wordOf(sn.unit, 2) : 'servings'), amtV: s.amtT === null ? show(sn.val || 1) : s.amtT, amtInk: s.amtT === null ? 'transparent' : '#000', amtType: (e) => this.typeAmount(e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 6)), amtBlur: () => this.setState({ amtT: null }), amtKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.nudge(e.key === 'ArrowUp' ? 1 : -1); } },
+      hasUnits: this.unitsOf(it).length > 1, units: this.unitsOf(it).map((k) => ({ n: k === 's' ? big1(wordOf('s', 2)) : UNITS[k].t, on: k === sn.unit, bg: k === sn.unit ? '#000' : '#E4E4E4', fg: k === sn.unit ? '#fff' : '#000', go: () => this.setUnit(k) })),
+      ...(found ? this.partVals(it, this.servings(sn)) : { parts: [], partCols: 'none' }), scanAdd: () => this.scanAdd(), addT: sn.had ? 'Save' : 'Add',
+      wrongT: sn.from === 'saved' ? 'Edit this food' : own ? 'Enter the numbers myself' : 'Wrong numbers? Photograph the label', wrong: () => { if (own) byHand({ was: sn.from === 'saved' ? it.n : '', n: it.n.slice(0, 46), code: sn.code, ...Object.fromEntries(FIELDS.filter((f) => it[f] !== undefined).map((f) => [f, String(it[f])])) }); else this.openCam({ label: true, code: sn.code, name: it.n }); }
+    };
+  }
   // ---- everything the Food page shows
   foodVals() {
     const s = this.state, H = this.H, key = s.roll ? s.roll.key : '', px = (n) => n + 'px', num = (k) => (e) => this.grabNum(k, e), gaps = this.gaps(), show = (n) => String(Math.round(n * 100) / 100);
     const eatNow = (Store.day(this.ck()).eat || []).map((e) => ({ ...e, q: this.portion(e.n) }));
     return {
       ...this.macroVals(eatNow),
-      gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : this.gapText(gaps), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => this.setState({ food: e.target.value, guess: '' }), foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
+      gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : this.gapText(gaps), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => { if (!e.target.value) this.redo = null; this.setState({ food: e.target.value, guess: '' }); }, foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
       foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, q || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
     };
   }
