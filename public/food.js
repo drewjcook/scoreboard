@@ -57,7 +57,7 @@ class Food extends Cardio {
     const p = this.$('p2'), f = this.$('foodBar');
     this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
   }
-  foundIt() { if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
+  foundIt() { this.redo = null; if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q) {
     const m = this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
@@ -102,15 +102,16 @@ class Food extends Cardio {
   }
   // Type what you ate; Claude estimates it, looking up a restaurant's or brand's own numbers when you name one
   addFood() {
-    const said = this.state.food.trim().slice(0, 200);
+    const said = this.state.food.trim().slice(0, 200), redo = this.redo;
     if (!said) return;
+    this.redo = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     // one you've had before never goes to Claude again, however many you say you had
     const all = this.meals(), same = all.find((m) => m.n.toLowerCase() === said.toLowerCase()), how = this.howMany(said), key = gist(how.name).join(' ');
     const old = same || (key && all.find((m) => gist(m.n).join(' ') === key && (!how.n || this.unitsOf(m).includes(how.unit))));
     if (old) { this.howMuch(old, true, !same && how.n ? [how.unit, this.fitTo(how.unit, how.n)] : null); return; }
     // changing the words of an estimate: Claude is told the last answer, so only what you changed moves. Not if it's another food now
-    const redo = this.redo, about = redo && gist(redo.old.src.text || ''); this.redo = null;
+    const about = redo && gist(redo.old.src.text || '');
     this.estimate({ text: said }, redo && gist(said).some((w) => about.includes(w)) ? redo : {});
   }
   // src is { text }, { pic } or both. more: the barcode it goes with, whether it's a label, and when it's another go, the old answer: { old, was, name }

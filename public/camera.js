@@ -43,7 +43,7 @@ class Camera extends Food {
   }
   dropCam() { this.camId = null; if (this.camStop) { this.camStop(); this.camStop = null; } }
   closeCam() {   // the picture keeps moving until it's off the screen
-    this.camId = null; if (!this.state.cam) { this.dropCam(); return; }
+    this.camId = null; this.redo = null; if (!this.state.cam) { this.dropCam(); return; }
     this.sp('cam').done = () => { this.dropCam(); this.setState({ cam: null, desc: '' }); }; this.to('cam', 0, { k: 340, c: 36, e: 0.004 });
   }
   freeze(canvas) {   // the photo stays put while Claude looks at it
