@@ -369,7 +369,7 @@ class App extends Checkin {
   // ================= numbers that roll
   cfg(key) {
     const s = this.state, base = { px: 58, u: this.m.num / 2 + 27, sh: 0.66 }, tmp = (v) => ({ tmp: { key, v } });
-    if (key === 'w') return { ...base, v: +s.w || 0, step: 5, min: 0, max: 995, box: 'roll', put: (w) => ({ w }) };
+    if (key === 'w') return { ...base, v: +s.w || 0, ...(this.stepOf(this.EX[s.ex].n) < 5 ? { step: 2.5, dec: 1, px: 42 } : { step: 5 }), min: 0, max: 995, box: 'roll', put: (w) => ({ w }) };
     if (key === 'r') { const t = this.EX[s.ex].kind === 'time'; return { ...base, v: +s.r || 0, step: t ? 5 : 1, min: t ? 5 : 1, max: t ? 600 : 99, box: 'roll', put: (r) => ({ r }) }; }
     if (key === 'bw') return { v: this.bw().v, step: 0.1, min: 80, max: 400, px: 22, u: 74, sh: 0.7, box: 'rollB', dec: 1, keep: 1, put: tmp, save: (bw) => this.check({ bw }) };
     if (key === 'goal') { const { top } = this.macros(), M = MACRO[top]; return { v: this.bigAim() || M.at, step: M.by, min: M.lo, max: M.hi, px: 36, u: 20, sh: 0.1, box: 'rollP', pre: 'of ', post: M.u ? ' ' + M.u : '', put: tmp, save: (v) => this.setFuel(top, v) }; }

@@ -19,7 +19,7 @@ const Store = (() => {
   const value = (path) => { const [kind, id] = split(path); return kind === 'app' ? data.app : data[kind][id]; };
 
   // the server has the same three lines, in src/index.js. A list with two lines of the same name can't be matched up, so it counts whole
-  const LISTS = ['eat', 'cardio', 'meals', 'custom', 'notes', 'ownDays'], id = (x) => String(x.id === undefined ? x.n : x.id), twice = (a) => new Set(a.map(id)).size < a.length;
+  const LISTS = ['eat', 'cardio', 'meals', 'custom', 'notes', 'ownDays', 'fine'], id = (x) => String(x.id === undefined ? x.n : x.id), twice = (a) => new Set(a.map(id)).size < a.length;
   const join = (theirs, mine, keys) => { const T = new Map(theirs.map((x) => [id(x), x])), ours = mine.filter((x) => keys.includes(id(x)) || T.has(id(x))).map((x) => (keys.includes(id(x)) ? x : T.get(id(x)))), got = ours.map(id); return twice(theirs) || twice(mine) ? mine : ours.concat(theirs.filter((x) => !keys.includes(id(x)) && !got.includes(id(x)))); };
   const changed = (was = [], now = []) => { if (twice(was) || twice(now)) return null; const a = new Map(was.map((x) => [id(x), JSON.stringify(x)])), b = new Map(now.map((x) => [id(x), JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)); };
   const pack = (path) => {
@@ -103,10 +103,11 @@ const Store = (() => {
       const n = { days: 0, works: 0, meals: 0 };
       Object.keys(o.days).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k) && map(o.days[k])).forEach((k) => { const here = data.days[k] || {}, add = {}; Object.keys(o.days[k]).forEach((f) => { if (here[f] === undefined) add[f] = o.days[k][f]; }); if (Object.keys(add).length) { setDay(k, add); n.days++; } });
       Object.values(o.works).filter((w) => map(w) && /^[\w-]{1,60}$/.test(w.id) && Array.isArray(w.ex) && !data.works[w.id]).forEach((w) => { setWork(w); n.works++; });
-      const { meals = [], custom = [], notes = [], ownDays = [], ...rest } = o.app, jot = data.app.notes || [], days = data.app.ownDays || [], mine = data.app.meals || [], own = data.app.custom || [], add = {};
+      const { meals = [], custom = [], notes = [], ownDays = [], fine = [], ...rest } = o.app, jot = data.app.notes || [], tiny = data.app.fine || [], days = data.app.ownDays || [], mine = data.app.meals || [], own = data.app.custom || [], add = {};
       const more = (Array.isArray(meals) ? meals : []).filter((m) => map(m) && m.n && !mine.some((x) => x.n === m.n)), ex = (Array.isArray(custom) ? custom : []).filter((m) => map(m) && m.n && !own.some((x) => x.n === m.n));
       if (more.length) { add.meals = mine.concat(more); n.meals = more.length; } if (ex.length) add.custom = own.concat(ex);
       const said = (Array.isArray(notes) ? notes : []).filter((m) => map(m) && m.n && typeof m.t === 'string' && !jot.some((x) => x.n === m.n)); if (said.length) add.notes = jot.concat(said);
+      const by = (Array.isArray(fine) ? fine : []).filter((m) => map(m) && typeof m.n === 'string' && m.n && !tiny.some((x) => x.n === m.n)); if (by.length) add.fine = tiny.concat(by);
       const plan = (Array.isArray(ownDays) ? ownDays : []).filter((d) => map(d) && typeof d.n === 'string' && d.n && Array.isArray(d.ex) && d.ex.length && d.ex.every((x) => map(x) && x.n) && !days.some((x) => x.n === d.n)); if (plan.length) add.ownDays = days.concat(plan);
       ['goal', 'target', 'macros', 'dur', 'split', 'aim', 'you'].forEach((f) => { if (rest[f] !== undefined && data.app[f] === undefined) add[f] = rest[f]; });
       if (Object.keys(add).length) setApp(add);

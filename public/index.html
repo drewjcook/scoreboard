@@ -369,7 +369,7 @@
 <sc-if value="{{ rdOn }}"><div aria-hidden="true" style="position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc({{ mz.num }} + {{ mz.step }}); text-align: center; font-size: {{ mz.fs }}; font-weight: 900; line-height: {{ mz.fs }}; letter-spacing: -0.02em; pointer-events: none">{{ rdText }}<div style="font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 700; line-height: 24px; letter-spacing: 0">{{ rdLabel }}</div></div></sc-if>
 <div data-a="nums" style="opacity: {{ rdHide }}; display: grid; grid-template-columns: {{ numCols }}; gap: 0 {{ numGap }}; overflow: hidden">
 <div data-drag="1" data-onpointerdown="{{ grabW }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ typeWtap }}" style="position: relative; height: {{ mz.num }}; overflow: hidden; touch-action: none; cursor: ns-resize">
-<div data-a="numW" aria-hidden="true" style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ bigSize }}; transition: font-size .24s cubic-bezier(.3,1.2,.5,1); line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; opacity: {{ wOp }}"><sc-for list="{{ wReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
+<div data-a="numW" aria-hidden="true" style="opacity: {{ wOp }}"><div style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ mz.fs }}; line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; transform: {{ wZoom }}; transition: transform .24s cubic-bezier(.3,1.2,.5,1)"><sc-for list="{{ wReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
 1
 2
 3
@@ -378,11 +378,20 @@
 6
 7
 8
-9</span></span></sc-for></div>
+9</span></span></sc-for><span style="flex: none; width: {{ wDot }}; overflow: hidden; text-align: center; transition: width .28s cubic-bezier(.3,.9,.3,1)">.</span><sc-for list="{{ wHalf }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div></div>
 <input id="d-weight" aria-label="Weight in pounds" inputmode="decimal" value="{{ wIn }}" data-onblur="{{ typed }}" data-onchange="{{ typeW }}" data-onfocus="{{ grab }}" data-onkeydown="{{ keysW }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: {{ mz.num }}; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: {{ wSize }}; line-height: {{ mz.num }}; font-weight: 900; letter-spacing: -0.02em; color: {{ wInk }}; caret-color: #000">
 </div>
 <div data-drag="1" data-onpointerdown="{{ grabR }}" data-onpointermove="{{ spin }}" data-onpointerup="{{ release }}" data-onpointercancel="{{ release }}" data-onclick="{{ typeRtap }}" style="position: relative; height: {{ mz.num }}; overflow: hidden; touch-action: none; cursor: ns-resize">
-<div data-a="numR" aria-hidden="true" style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ bigSize }}; transition: font-size .24s cubic-bezier(.3,1.2,.5,1); line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; opacity: {{ rOp }}"><sc-for list="{{ rReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
+<div data-a="numR" aria-hidden="true" style="opacity: {{ rOp }}"><div style="display: flex; justify-content: center; height: {{ mz.num }}; font-size: {{ mz.fs }}; line-height: {{ mz.num }}; font-weight: 900; color: {{ ink }}; -webkit-text-stroke: {{ stroke }}; transform: {{ rZoom }}; transition: transform .24s cubic-bezier(.3,1.2,.5,1)"><sc-for list="{{ rReel }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mz.num }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .32s cubic-bezier(.25,1.15,.4,1)">0
 1
 2
 3
@@ -391,12 +400,13 @@
 6
 7
 8
-9</span></span></sc-for></div>
+9</span></span></sc-for></div></div>
 <input id="d-reps" aria-label="Reps" inputmode="numeric" value="{{ rIn }}" data-onblur="{{ typed }}" data-onchange="{{ typeR }}" data-onfocus="{{ grab }}" data-onkeydown="{{ keysR }}" style="pointer-events: none; user-select: text; -webkit-user-select: text; position: absolute; inset: 0; width: 100%; height: {{ mz.num }}; box-sizing: border-box; padding: 0; border: 0; background: transparent; text-align: center; font-size: {{ mz.fs }}; line-height: {{ mz.num }}; font-weight: 900; color: transparent; caret-color: #000">
 </div>
-<div style="overflow: hidden; display: {{ wOff }}; grid-template-columns: 1fr 1fr; gap: 3px; opacity: {{ asideW }}; transition: opacity .16s">
-<button type="button" data-key="1" data-onpointerdown="{{ wDn.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wDn.click }}" aria-label="5 pounds less" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">&minus;5</button>
-<button type="button" data-key="1" data-onpointerdown="{{ wPl.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wPl.click }}" aria-label="5 pounds more" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">+5</button>
+<div style="overflow: hidden; display: {{ wOff }}; grid-template-columns: 1fr 1fr 1fr; gap: 3px; opacity: {{ asideW }}; transition: opacity .16s">
+<button type="button" data-key="1" data-onpointerdown="{{ wDn.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wDn.click }}" aria-label="{{ wLess }}" style="min-width: 0; height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: {{ keyFs }}; font-weight: 800; white-space: nowrap"><span style="display: block; height: 38px; overflow: hidden"><span data-a="wMinus" style="display: block; line-height: 38px">{{ wMinus }}</span></span></button>
+<button type="button" data-key="1" data-onclick="{{ fineGo }}" aria-pressed="{{ fineOn }}" aria-label="Go by 2.5 pounds" style="min-width: 0; height: {{ mz.step }}; padding: 0; border: 0; box-shadow: {{ fineRing }}; background: {{ fineBg }}; color: #000; font-size: 28px; font-weight: 800; white-space: nowrap">2.5</button>
+<button type="button" data-key="1" data-onpointerdown="{{ wPl.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ wPl.click }}" aria-label="{{ wMore }}" style="min-width: 0; height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: {{ keyFs }}; font-weight: 800; white-space: nowrap"><span style="display: block; height: 38px; overflow: hidden"><span data-a="wPlus" style="display: block; line-height: 38px">{{ wPlus }}</span></span></button>
 </div>
 <div style="grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; opacity: {{ asideR }}; transition: opacity .16s">
 <button type="button" data-key="1" data-onpointerdown="{{ rDn.down }}" data-onpointerup="{{ letGo }}" data-onpointerleave="{{ letGo }}" data-onpointercancel="{{ letGo }}" data-onclick="{{ rDn.click }}" aria-label="{{ rLess }}" style="height: {{ mz.step }}; padding: 0; border: 0; background: #000; color: {{ c }}; font-size: 30px; font-weight: 800; white-space: nowrap">{{ rMinus }}</button>

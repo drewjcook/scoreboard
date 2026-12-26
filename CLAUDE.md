@@ -69,7 +69,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `C
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the sheet that shows one (`scanVals`) |
 | `camera.js` | The camera screen, the words that go with a photo (`desc`), and barcodes |
-| `exercises.js` | The exercise list, adding, renaming or removing your own, and the note on an exercise |
+| `exercises.js` | The exercise list, adding, renaming or removing your own, the note on an exercise, and which ones go by 2.5 lb |
 | `days.js` | The days in someone's split, the ones they've made themselves (`ownDays`), how rested each is, and which list a day opens with (`listFor`) |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
@@ -87,6 +87,7 @@ Things that aren't obvious:
 - A day ends at 3 am (`dayKey`).
 - The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
+- The 2.5 between −5 and +5 is remembered for each exercise, in `app.fine`. Ask `stepOf()`. It's off unless someone turned it on, because scrolling by 2.5 takes twice as long.
 - The next set starts with the numbers of the one just logged (`fresh()`), and the first with how last time started. A warm-up or a drop doesn't count as the last set.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
@@ -94,7 +95,7 @@ Things that aren't obvious:
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A photo goes to Claude only when Estimate is tapped, so nobody pays for a blurry one. `note` in `src/claude.js` is how the app used to send a correction: keep it for phones that haven't updated.
 - A sleep link can only add sleep, nothing else.
-- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
+- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`, `fine`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
