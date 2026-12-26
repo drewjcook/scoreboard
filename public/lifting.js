@@ -4,8 +4,8 @@ class Lifting extends Motion {
   sets(s) { return s.log[s.ex] || []; }
   fresh(ex, sets) {
     const x = this.EX[ex], work = sets.filter((q) => !q.warm), l = x.last;
-    const last = l.length ? l[Math.min(work.length, l.length - 1)] : [x.w, x.r], prev = work[work.length - 1];
-    return { w: prev ? prev.w : last[0], r: last[1], l: null, warm: false, drop: false, edit: null };
+    const prev = work[work.length - 1], [w, r] = prev ? [prev.w, prev.r] : l.length ? l[0] : [x.w, x.r];   // the set you just did, or how last time started
+    return { w, r, l: null, warm: false, drop: false, edit: null };
   }
   copy(sets) { return sets.map((x) => ({ ...x, d: x.d.slice() })); }
   board() {
