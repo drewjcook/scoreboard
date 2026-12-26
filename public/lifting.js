@@ -345,10 +345,10 @@ class Lifting extends Motion {
       return a.w > b[0] ? '+' + (a.w - b[0]) : a.w === b[0] && a.r > b[1] ? '+' + (a.r - b[1]) + (a.r - b[1] > 1 ? ' reps' : ' rep') : '';
     };
     const left = s.run ? s.dur - s.el : s.over ? 0 : s.dur, mm = Math.floor(left / 60), ss = left % 60;
-    const lines = Math.max(0, v.rows.findIndex((x) => x.on)), fine = !time && this.stepOf(v.ex.n) < 5, small = fine || !Number.isInteger(+s.w), rFs = Math.round(this.m.fs * (!small && s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1)) + 'px', wFs = small ? Math.round(this.m.fs * 0.6) + 'px' : rFs, five = reel(5, 1)[0];
+    const lines = Math.max(0, v.rows.findIndex((x) => x.on)), fine = !time && this.stepOf(v.ex.n) < 5, small = fine || !Number.isInteger(+s.w), rBy = !small && s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1, wBy = small ? 0.6 : rBy, sized = (by) => (this.m.fs * by).toFixed(1) + 'px', five = reel(5, 1)[0];
     return { ...v, c, entryTitle: s.warm && !s.edit ? 'Set W' : v.entryTitle, dim: D[m], ghost: s.ghost, canWarm: !v.isDrop,
       root: this.setRoot = this.setRoot || ((el) => { this.el = el; }),
-      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', rFs, wFs,
+      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', wZoom: 'scale(' + wBy + ')', rZoom: 'scale(' + rBy + ')',
       rows: v.rows.map((x, i) => ({ ...x, pick: x.off ? x.pick : () => this.open(x, i), tag: tag(x), fg: x.on ? '#000' : '#fff', dim: x.on ? '#000' : '#C4C4C4' })),
       bar: 'translateY(' + lines * 46 + 'px)', lag: s.lag + 'ms',
       tabs: v.tabs.map((t, i) => ({ ...t, fg: C[t.m], pick: (e) => { if (e.detail === 0) this.go(i); } })),
@@ -362,7 +362,7 @@ class Lifting extends Motion {
       lefts: v.lefts.map((x) => ({ ...x, fg: x.on ? c : '#000', lamp: x.on ? 'scale(1)' : 'scale(0)' })),
       warmBg: v.warm ? '#000' : 'transparent', warmFg: v.warm ? c : '#000',
       ink: s.warm ? 'transparent' : '#000', stroke: s.warm ? '4px #000' : '0px #000',
-      wReel: reel(turns ? Math.floor(s.w) : 0, 3), wDot: half ? '.2em' : '0em', wHalf: [half ? five : { ...five, w: '0em', p: '0em', m: '0em' }], rReel: reel(+s.r || 0, 3), wOp: turns && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: turns || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: turns ? wFs : Math.round(this.m.fs * 0.6) + 'px', rollSize: s.roll && s.roll.key === 'w' ? wFs : rFs,
+      wReel: reel(turns ? Math.floor(s.w) : 0, 3), wDot: half ? '.2em' : '0em', wHalf: [half ? five : { ...five, w: '0em', p: '0em', m: '0em' }], rReel: reel(+s.r || 0, 3), wOp: turns && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: turns || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: sized(turns ? wBy : 0.6), rollSize: sized(s.roll && s.roll.key === 'w' ? wBy : rBy),
       fineOn: fine, fineBg: fine ? '#fff' : 'transparent', fineRing: fine ? 'none' : 'inset 0 0 0 4px #000', fineGo: () => { if (!this.noClick) this.flipStep(); }, wMinus: fine ? '\u22122.5' : '\u22125', wPlus: fine ? '+2.5' : '+5', wLess: (fine ? '2.5' : '5') + ' pounds less', wMore: (fine ? '2.5' : '5') + ' pounds more', keyFs: fine ? '28px' : '30px',
       wPl: this.key(v.wUp), wDn: this.key(v.wDown), rPl: this.key(v.rUp), rDn: this.key(v.rDown), letGo: () => this.letGo(), grab: (e) => e.target.select(), wIn: raw('w') === null ? s.w : raw('w'), rIn: raw('r') === null ? s.r : raw('r'), typed: () => this.setState({ raw: null }),
       clockM: reel(mm, 1), clockS: reel(ss, 2, true), over: s.over, ticking: !s.over,
