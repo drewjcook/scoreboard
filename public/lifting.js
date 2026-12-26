@@ -9,7 +9,7 @@ class Lifting extends Motion {
   }
   copy(sets) { return sets.map((x) => ({ ...x, d: x.d.slice() })); }
   board() {
-    const s = this.state, ex = this.EX[s.ex], sets = this.sets(s);
+    const s = this.state, ex = this.EX[s.ex], sets = this.sets(s), lb = this.stepOf(ex.n);
     const f = (w, r) => (ex.kind === 'time' ? Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : (ex.kind === 'body' ? (w ? '+' + w : 'BW') : w) + '×' + r);
     const rs = ex.kind === 'time' ? 5 : 1;
     const old = (k) => (ex.last[k] ? f(ex.last[k][0], ex.last[k][1]) : '');
@@ -39,7 +39,7 @@ class Lifting extends Motion {
       ex, rows, name: ex.n, w: s.w, r: s.r, warm: s.warm,
       rest: Math.floor(s.rest / 60) + ':' + String(s.rest % 60).padStart(2, '0'),
       entryTitle: s.edit ? 'Editing' : s.drop ? 'Drop set' : s.warm ? 'Warm-up' : 'Set ' + next,
-      wUp: step('w', 5), wDown: step('w', -5), rUp: step('r', rs), rDown: step('r', -rs), typeW: type('w'), typeR: type('r'),
+      wUp: step('w', lb), wDown: step('w', -lb), rUp: step('r', rs), rDown: step('r', -rs), typeW: type('w'), typeR: type('r'),
       isSet: !isDrop, isDrop, dropFrom: t ? 'Dropping from ' + (t.d.length ? t.d[t.d.length - 1].w : t.w) + ' lb' : '',
       lefts: [0, 1, 2, 3].map((v) => ({ n: v === 3 ? '3+' : String(v), on: s.l === v, say: v + ' reps left in the tank', pick: () => this.setState({ l: s.l === v ? null : v }) })),
       toggleWarm: () => this.setState({ warm: !s.warm }), 
@@ -210,14 +210,14 @@ class Lifting extends Motion {
     this.startDrop(sets.length);
   }
   startDrop(n) {
-    const t = this.sets(this.state)[n - 1], from = t.d.length ? t.d[t.d.length - 1].w : t.w;
+    const t = this.sets(this.state)[n - 1], from = t.d.length ? t.d[t.d.length - 1].w : t.w, lb = this.stepOf(this.EX[this.state.ex].n);
     const fall = [{ transform: 'translateY(-46px)', easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'none', offset: 0.4, easing: 'cubic-bezier(.1,.6,.4,1)' }, { transform: 'translateY(-13px)', offset: 0.6, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'none', offset: 0.8, easing: 'ease-out' }, { transform: 'translateY(-3px)', offset: 0.9 }, { transform: 'none' }];
     this.after = () => {
       const i = this.board().rows.findIndex((x) => x.on);
       this.follow(i); this.slide(i, 0, fall); this.rise('title', 0); this.rise('logText', 0); this.rise('from', 40);
       this.move(this.$('bar'), fall, { duration: 440, easing: 'linear' });
     };
-    this.setState({ drop: n, edit: null, warm: false, w: Math.round(from * 0.75 / 5) * 5, r: 8, lag: 0, tune: false });
+    this.setState({ drop: n, edit: null, warm: false, w: Math.round(from * 0.75 / lb) * lb, r: 8, lag: 0, tune: false });
   }
   open(x, i) {
     if (this.noClick) return;
@@ -337,7 +337,7 @@ class Lifting extends Motion {
   liftVals() {
     const v = this.board(), s = this.state, C = COLOR, D = SHADE, m = v.ex.m, c = C[m];
     const reel = (n, slots, pad) => this.reel(n, slots, pad), time = v.ex.kind === 'time';
-    const work = this.sets(s).filter((x) => !x.warm), raw = (k) => (s.raw && s.raw.key === k ? s.raw.v : null), whole = Number.isInteger(s.w) && s.w < 1000 && !(raw('w') || '').includes('.');
+    const work = this.sets(s).filter((x) => !x.warm), raw = (k) => (s.raw && s.raw.key === k ? s.raw.v : null), half = s.w % 1 === 0.5, turns = (half || Number.isInteger(s.w)) && s.w < 1000 && !(raw('w') || '').includes('.');   // anything else, like 41.25, is plain text
     const tag = (x) => {
       const k = +x.no - 1, a = work[k], b = v.ex.last[k];
       if (x.sub || x.on || !a || !b) return '';
@@ -345,10 +345,10 @@ class Lifting extends Motion {
       return a.w > b[0] ? '+' + (a.w - b[0]) : a.w === b[0] && a.r > b[1] ? '+' + (a.r - b[1]) + (a.r - b[1] > 1 ? ' reps' : ' rep') : '';
     };
     const left = s.run ? s.dur - s.el : s.over ? 0 : s.dur, mm = Math.floor(left / 60), ss = left % 60;
-    const lines = Math.max(0, v.rows.findIndex((x) => x.on));
+    const lines = Math.max(0, v.rows.findIndex((x) => x.on)), fine = !time && this.stepOf(v.ex.n) < 5, small = fine || !Number.isInteger(+s.w), rFs = Math.round(this.m.fs * (!small && s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1)) + 'px', wFs = small ? Math.round(this.m.fs * 0.6) + 'px' : rFs, five = reel(5, 1)[0];
     return { ...v, c, entryTitle: s.warm && !s.edit ? 'Set W' : v.entryTitle, dim: D[m], ghost: s.ghost, canWarm: !v.isDrop,
       root: this.setRoot = this.setRoot || ((el) => { this.el = el; }),
-      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', bigSize: Math.round(this.m.fs * (s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1)) + 'px',
+      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', rFs, wFs,
       rows: v.rows.map((x, i) => ({ ...x, pick: x.off ? x.pick : () => this.open(x, i), tag: tag(x), fg: x.on ? '#000' : '#fff', dim: x.on ? '#000' : '#C4C4C4' })),
       bar: 'translateY(' + lines * 46 + 'px)', lag: s.lag + 'ms',
       tabs: v.tabs.map((t, i) => ({ ...t, fg: C[t.m], pick: (e) => { if (e.detail === 0) this.go(i); } })),
@@ -362,7 +362,8 @@ class Lifting extends Motion {
       lefts: v.lefts.map((x) => ({ ...x, fg: x.on ? c : '#000', lamp: x.on ? 'scale(1)' : 'scale(0)' })),
       warmBg: v.warm ? '#000' : 'transparent', warmFg: v.warm ? c : '#000',
       ink: s.warm ? 'transparent' : '#000', stroke: s.warm ? '4px #000' : '0px #000',
-      wReel: reel(whole ? s.w : 0, 3), rReel: reel(+s.r || 0, 3), wOp: whole && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: whole || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: whole ? this.m.fs + 'px' : Math.round(this.m.fs * 0.6) + 'px', rollSize: s.roll && s.roll.key === 'w' && this.d && !Number.isInteger(this.d.v0) ? Math.round(this.m.fs * 0.6) + 'px' : Math.round(this.m.fs * (s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1)) + 'px',
+      wReel: reel(turns ? Math.floor(s.w) : 0, 3), wDot: half ? '.2em' : '0em', wHalf: [half ? five : { ...five, w: '0em', p: '0em', m: '0em' }], rReel: reel(+s.r || 0, 3), wOp: turns && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: turns || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: turns ? wFs : Math.round(this.m.fs * 0.6) + 'px', rollSize: s.roll && s.roll.key === 'w' ? wFs : rFs,
+      fineOn: fine, fineBg: fine ? '#fff' : 'transparent', fineRing: fine ? 'none' : 'inset 0 0 0 4px #000', fineGo: () => { if (!this.noClick) this.flipStep(); }, wMinus: fine ? '\u22122.5' : '\u22125', wPlus: fine ? '+2.5' : '+5', wLess: (fine ? '2.5' : '5') + ' pounds less', wMore: (fine ? '2.5' : '5') + ' pounds more', keyFs: fine ? '28px' : '30px',
       wPl: this.key(v.wUp), wDn: this.key(v.wDown), rPl: this.key(v.rUp), rDn: this.key(v.rDown), letGo: () => this.letGo(), grab: (e) => e.target.select(), wIn: raw('w') === null ? s.w : raw('w'), rIn: raw('r') === null ? s.r : raw('r'), typed: () => this.setState({ raw: null }),
       clockM: reel(mm, 1), clockS: reel(ss, 2, true), over: s.over, ticking: !s.over,
       restSay: s.over ? 'Rest is over. Change the timer' : 'Rest timer, ' + mm + ':' + String(ss).padStart(2, '0') + '. Change it',

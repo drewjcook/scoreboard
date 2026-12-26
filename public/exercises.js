@@ -1,6 +1,7 @@
 /* The list of exercises: today's, the ones to pick from, and your own.
      app/main.custom   [{ n: 'Cable squeeze', t: 'Cable sque', m: 'chest', kind: 'load', w: 20, r: 10 }], the same as LIBRARY in data.js
-     app/main.notes    [{ n: 'Squat', t: 'Feet high, seat on 4' }], one line for an exercise, shown under its name every time */
+     app/main.notes    [{ n: 'Squat', t: 'Feet high, seat on 4' }], one line for an exercise, shown under its name every time
+     app/main.fine     [{ n: 'Cable pushdown' }], the ones whose weight goes by 2.5 lb instead of 5 */
 const KINDS = [['load', 'Weight'], ['body', 'Body weight'], ['time', 'Time']];
 const FIRST_TIME = { load: { w: 20, r: 10 }, body: { w: 0, r: 8 }, time: { w: 0, r: 45 } };   // what the first set starts from
 
@@ -52,6 +53,14 @@ class Exercises extends Camera {
     const c = this.state.cue, t = this.cueOf(n), on = !!c;
     return { cueT: t, cueOn: !!t && !on, cueNone: !t && !on, cueH: on ? '44px' : t ? 'auto' : '0px', cueI: on ? 1 : 0, cueP: on ? 'auto' : 'none', cueV: on ? c.t : '', cueSay: 'Note for ' + n, cueGo: () => this.openCue(), cueType: (e) => this.setState({ cue: { n: c ? c.n : n, t: e.target.value.slice(0, 60) } }), cueKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, cueKeep: () => this.keepCue() };
   }
+  // ----------------- how far one step of the weight goes. Some machines go by 2.5, and everything else would take twice as long to scroll
+  stepOf(n) { return (Store.data.app.fine || []).some((x) => x.n === n) ? 2.5 : 5; }
+  flipStep() {
+    const n = this.EX[this.state.ex].n, L = (Store.data.app.fine || []).filter((x) => x.n !== n).concat(this.stepOf(n) < 5 ? [] : { n });
+    this.stopRoll(); Store.setApp({ fine: L.length ? L : undefined });
+    this.after = () => { this.rise('wMinus', 0); this.rise('wPlus', 40); };
+    this.changed(); this.setState({});
+  }
   // ----------------- your own exercises: add one, rename it, move it to another muscle, or take it off the list
   yours(n) { return (Store.data.app.custom || []).find((x) => x.n === n); }
   called(n) { const t = n.toLowerCase(); return LIBRARY.concat(Store.data.app.custom || []).find((x) => x.n.toLowerCase() === t); }
@@ -70,8 +79,8 @@ class Exercises extends Camera {
     if (!n) { this.setState({ guess: 'Give it a name first.' }); return; }
     if (other && other.n !== o.was) { this.setState({ guess: 'You already have one called ' + other.n + '.' }); return; }
     const how = o.fixed || o.kind === x.kind ? {} : { kind: o.kind, ...FIRST_TIME[o.kind] }, next = { ...x, n, t: n === o.was ? x.t : n.slice(0, 10), m: o.m, ...how }, as = (e) => (e.n === o.was ? { ...e, n, t: next.t, m: next.m, kind: next.kind } : e), has = (a) => a.some((e) => e.n === o.was);
-    const jot = n !== o.was && Store.data.app.notes, plan = Store.data.app.ownDays;
-    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(plan && plan.some((d) => has(d.ex)) ? { ownDays: plan.map((d) => (has(d.ex) ? { ...d, ex: d.ex.map(as) } : d)) } : {}) });
+    const jot = n !== o.was && Store.data.app.notes, fine = n !== o.was && this.stepOf(o.was) < 5 && Store.data.app.fine, plan = Store.data.app.ownDays;
+    Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(fine ? { fine: fine.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(plan && plan.some((d) => has(d.ex)) ? { ownDays: plan.map((d) => (has(d.ex) ? { ...d, ex: d.ex.map(as) } : d)) } : {}) });
     Object.values(Store.data.works).forEach((w) => { if (has(w.ex)) Store.setWork({ ...w, ex: w.ex.map(as) }); });
     if (this.work && this.work.ex) this.work = { ...this.work, ex: this.work.ex.map(as) };
     if (this.build) this.build = this.build.map(as);

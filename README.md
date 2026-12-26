@@ -66,11 +66,15 @@ Other on the first page logs a machine, a run, a climb or anything else that isn
 
 The log is kept on the phone and on the server. Settings, Save a copy puts everything in one file, and Bring one back reads it: it fills in what's missing and leaves what's already there alone. The first-time setup can start from that file too. It holds the log, not the passcode, the Claude key or any links.
 
-Two phones can log at the same time, even with no signal. Food, activities, saved foods, your own exercises and your own days are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
+Two phones can log at the same time, even with no signal. Food, activities, saved foods, your own exercises, your own days and the exercises that go by 2.5 lb are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
 
 ## A note on an exercise
 
 Add a note, under the sets in a workout, keeps one line with that exercise, like "seat on 4". It shows under the name every time, and a tap changes it. Clearing it takes it off. Friends you swap trends with don't see it.
+
+## Weights that go by 2.5
+
+The weight goes by 5 lb. Tapping 2.5, between −5 and +5, makes the buttons and scrolling go by 2.5 for that exercise, today and every time after, until it's tapped again. Any other weight can be typed by tapping the number.
 
 ## Your own exercises
 
