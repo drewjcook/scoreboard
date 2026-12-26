@@ -61,6 +61,7 @@ now sets_a_week
 now exercise_note
 now slide_night
 now rest_timer
+now next_set
 now food_targets
 now your_macros
 2026-12-22 about_you

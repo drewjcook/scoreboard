@@ -87,6 +87,7 @@ Things that aren't obvious:
 - A day ends at 3 am (`dayKey`).
 - The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
+- The next set starts with the numbers of the one just logged (`fresh()`), and the first with how last time started. A warm-up or a drop doesn't count as the last set.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
 - Someone's own day is known by its name, in `app.split` and on every workout done on it, so renaming one renames those workouts. It can't have the name of a day in `DAYS`. It says Done only once that very day was done; the app's own days go by muscle.
@@ -116,6 +117,7 @@ Things that aren't obvious:
 - The smallest pinch turns double-tap zoom on for everything that isn't a button. `screen.js` and `app.css` stop both. Anything that can be tapped but isn't a button needs `data-tap`, or a quick second tap on it is ignored.
 - Phones with several lenses can start on the wrong one. `scan.js` picks 1x and remembers the lens.
 - An iPhone pushes the whole page up when the keyboard would cover the box that was tapped, going by where the box was at that moment. The box for a photo's words moves up first (`descTap`), then sits on the keyboard once its height is known (`descLift`). This follows how Safari is built and hasn't been confirmed on a real phone.
+- An iPhone doesn't redraw a rounded `border` when something small changes inside it, and leaves a square bite out of the ring. Chrome does, so the tests can't show it. Draw rings with an inset `box-shadow`. The same engine runs on Linux (`apt-get install webkit2gtk-driver`), and showed it.
 - The camera must never take a photo by itself. It used to, whenever a barcode was in view.
 
 ## Not done yet
