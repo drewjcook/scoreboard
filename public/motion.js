@@ -51,8 +51,8 @@ class Motion extends DCLogic {
     const fin = (cancel) => {
       const g = this.G;
       if (!g || g.h !== h) return;
-      this.G = null; clearTimeout(g.wait);
-      if (!g.on) { if (!cancel && h.tap) h.tap(g); return; }
+      this.G = null; clearTimeout(g.wait); if (h.off) h.off(g);
+      if (!g.on) { if (!cancel && h.tap && !g.far) h.tap(g); return; }
       this.noClick = true; setTimeout(() => { this.noClick = false; }, 80);
       const now = performance.now(), t = g.trail.filter((p) => now - p[0] < 90), a = t[0], b = t[t.length - 1], s = a && b ? Math.max(0.016, (b[0] - a[0]) / 1000) : 1;
       h.end(g, { vx: a ? (b[1] - a[1]) / s : 0, vy: a ? (b[2] - a[2]) / s : 0, cancel });
@@ -61,9 +61,9 @@ class Motion extends DCLogic {
       down: (e) => {
         this.noClick = false;
         if (e.button || (h.ok && !h.ok(e))) return;
-        const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1, b = e.currentTarget.getBoundingClientRect();
+        const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1, b = e.currentTarget.getBoundingClientRect(), was = this.G;
         const g = this.G = { h, id: e.pointerId, el: e.currentTarget, tgt: e.target, k, x0: e.clientX, y0: e.clientY, x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k, dx: 0, dy: 0, on: false, trail: [] };
-        g.px = g.x; g.py = g.y; g.quit = () => fin(true);
+        g.px = g.x; g.py = g.y; g.quit = () => fin(true); if (was && was.h.off && was.h !== h) was.h.off(was); if (h.down) h.down(g);
         if (h.now) { grab(g); h.start('', g); } else if (h.hold) g.wait = setTimeout(() => { if (this.G === g && !g.on && h.hold(g)) grab(g); }, h.wait ? h.wait(g) : 140);
       },
       move: (e) => {
@@ -73,7 +73,9 @@ class Motion extends DCLogic {
         if (!g.on) {
           if (Math.hypot(g.dx, g.dy) < 7) return;
           clearTimeout(g.wait);
-          if (h.start(Math.abs(g.dx) > Math.abs(g.dy) ? 'x' : 'y', g) === false) { this.G = null; return; }
+          const go = h.start(Math.abs(g.dx) > Math.abs(g.dy) ? 'x' : 'y', g);
+          if (go === false) { this.G = null; if (h.off) h.off(g); return; }
+          if (go === null) { g.far = true; return; }   // not the way it wants yet, and too far to be a tap
           grab(g);
         }
         g.trail.push([performance.now(), g.dx, g.dy]); if (g.trail.length > 8) g.trail.shift();
