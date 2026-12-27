@@ -63,6 +63,7 @@ now slide_night
 now rest_timer
 now next_set
 now by_halves
+now tab_bar
 now food_targets
 now your_macros
 2026-12-22 about_you

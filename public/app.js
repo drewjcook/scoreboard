@@ -173,11 +173,16 @@ class App extends Checkin {
 
   // ================= bottom tabs
   tabsG() {
+    const under = (g) => { const x = (g.x - 5) / this.tw - 0.5, at = Math.min(TAB.trends, Math.max(0, x)); return at + Math.sign(x - at) * 0.04 * (1 - Math.exp(-Math.abs(x - at) * 3)); };
+    const take = (g) => { this.thumb = under(g); this.sp('page').on = false; Object.assign(this.sp('catch'), { x: this.sp('page').x - this.thumb, v: 0 }); this.to('catch', 0, { k: 420, c: 38 }); return true; };
     return {
       tap: (g) => this.goTab(Math.min(TAB.trends, Math.max(0, Math.floor((g.x - 5) / this.tw)))),
-      start: () => { this.p0 = this.sp('page').x; },
-      move: (g) => this.place('page', this.rub(this.p0 + g.dx / this.tw, 0, TAB.trends)),
-      end: (g, v) => this.goTab(Math.min(TAB.trends, Math.max(0, Math.round(this.sp('page').x + v.vx / this.tw * 0.12))), v.vx / this.tw)
+      // held, the bar swells and the slider comes to the finger. Straight up is someone leaving the app
+      down: () => { if (!this.q || !this.q.matches) this.to('held', 1, { k: 440, c: 23 }); },
+      off: (g) => this.later(() => { if (!this.G || this.G.h !== g.h) this.to('held', 0, { k: 440, c: 31 }); }, g.on ? 0 : 150),
+      start: (way, g) => (way === 'x' ? take(g) : null), hold: take,
+      move: (g) => { this.thumb = under(g); this.draw(); },
+      end: (g, v) => { this.thumb = null; if (v.cancel) this.to('page', this.state.page, { k: 260, c: 29 }); else this.goTab(Math.min(TAB.trends, Math.max(0, Math.round(this.sp('page').x + v.vx / this.tw * 0.12))), v.vx / this.tw); }
     };
   }
   // day: how many days ago to open it on. Without one it's today. Tapping the tab you're on goes back to today and to the top
@@ -215,12 +220,18 @@ class App extends Checkin {
     }
   }
   drawNav() {
+    if (this.thumb != null) { const s = this.sp('page'); s.x = s.t = this.thumb + this.sp('catch').x; }
     const x = this.sp('page', 0).x;
     [0, 1, 2, 3].forEach((i) => { const p = this.$('p' + i), d = i - x; if (p) { p.style.visibility = Math.abs(d) < 1 ? 'visible' : 'hidden'; p.style.transform = 'translateX(' + (d * this.W).toFixed(2) + 'px)'; } });
     const a = this.$('pill');
     if (!a) return;
-    a.style.transform = 'translateX(' + (x * this.tw).toFixed(2) + 'px)'; this.$('pillIn').style.transform = 'translateX(' + (-x * this.tw).toFixed(2) + 'px)';
-    this.$('tabs').style.transform = 'translateY(' + (this.sp('down', 0).x * 110).toFixed(2) + 'px)';
+    // past either end the slider stays, and the bar stretches that way, held at the far side. It never reaches the edge of the screen
+    const at = Math.min(TAB.trends, Math.max(0, x)), wide = this.tw * 4 + 10, side = (this.W - wide) / 2, held = this.sp('held', 0).x, grow = Math.min(8, side * 0.4), room = Math.min(11, side - grow - 1), pull = room * (1 - Math.exp(-Math.abs(x - at) * 60)), s = 1 + held * grow * 2 / wide;
+    // the words inside it don't grow, so a letter half under the slider still lines up
+    const px = 1 + held * 0.085, py = 1 + held * 0.065, mid = this.tw / 2;
+    a.style.transform = 'translateX(' + (at * this.tw).toFixed(2) + 'px) scale(' + px.toFixed(4) + ',' + py.toFixed(4) + ')';
+    this.$('pillIn').style.transform = 'translate(' + (mid - (mid + at * this.tw) / px).toFixed(2) + 'px,' + (25 - 25 / py).toFixed(2) + 'px) scale(' + (1 / px).toFixed(4) + ',' + (1 / py).toFixed(4) + ')';
+    this.$('tabs').style.transform = 'translate(' + (Math.sign(x - at) * pull / 2).toFixed(2) + 'px,' + (this.sp('down', 0).x * 110).toFixed(2) + 'px) scale(' + (s + pull / wide).toFixed(4) + ',' + (s - 0.02 * pull / Math.max(1, room)).toFixed(4) + ')';
   }
 
   // ================= day picker

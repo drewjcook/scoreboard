@@ -86,6 +86,7 @@ Things that aren't obvious:
 
 - A day ends at 3 am (`dayKey`).
 - The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
+- The bar at the bottom moves like Instagram's on iOS 26, measured from the owner's recording: held, it swells by 8 points a side and the slider comes to the finger. Past an end it stretches up to 11 that way (`tabsG()`, `drawNav()`). Only the movement was copied. It stays black and white.
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
 - The 2.5 between −5 and +5 is remembered for each exercise, in `app.fine`. Ask `stepOf()`. It's off unless someone turned it on, because scrolling by 2.5 takes twice as long.
 - The weight and the reps are always one size, and only what comes after the point is smaller (`PART` in `motion.js`). Shrinking all of 27.5 to fit is what it did first, and the owner found it far too small.
