@@ -26,6 +26,14 @@ Cloudflare deploys this again every time the `main` branch changes.
 4. `bash test/app/run.sh` checks the whole app in a real browser against a real local server. The top of that file says what it needs. Name some to run only those, like `bash test/app/run.sh cardio`.
 5. Every pull request runs all of them on GitHub too (`.github/workflows/tests.yml`).
 
+## Saying it
+
+The microphone at the top of Lift opens a box for saying (or typing) what you did and ate, all at once: "Bench 155 for 6, 5 and 5, pickleball for 30 minutes, then chicken and rice." The iPhone keyboard's own microphone does the listening, so no sound comes to Scoreboard or Claude, only the words. Claude turns them into lines and nothing is logged until you tap the button, which says exactly what it will save.
+
+Anything you didn't say, like the reps, is a gray box to fill in, and a line with one isn't logged. Only food is estimated, and a food you've had before keeps its own numbers. Tap a line to fix or remove it, or Say more to add to it. It goes on the day that's open, or the day you name ("yesterday I ran"). Lifts join that day's finished workout if there is one. Undo is there for 15 seconds after, and everything can still be changed the usual way. An activity of your own, like pickleball, then shows up beside the others under Cardio.
+
+It needs a Claude key, like food estimates, and counts toward the same daily limits. What goes to Claude is what you said, the names of the exercises, activities, days and last 100 foods in your log, and today's date. The code is in `public/say.js`.
+
 ## Sleep
 
 Anyone can log sleep by hand on Check-in: tap the bar for the same times as last night, drag it, or type them. Settings, Automatic sleep connects an iPhone Shortcut that sends sleep from Apple Health, which covers an Apple Watch and anything else that saves sleep there. Stages only appear on nights that have them. Tapping the hours slept opens every night (`public/nights.js`). On a night with stages, a finger on the rows slides through it: the time, what was happening, and when that started and ended. Short stretches, like most times awake, catch the finger. A swipe on the big number changes the night.

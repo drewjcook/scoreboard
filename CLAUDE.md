@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
@@ -67,6 +67,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `C
 | `nights.js` | Every night of sleep, and sliding a finger through one (`lanesG`, `drawRun`) |
 | `cardio.js` | Cardio and other activities |
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
+| `say.js` | The microphone on Lift: the words, the lines to check, logging them and Undo. The question is `said` in `src/claude.js` |
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the sheet that shows one (`scanVals`) |
 | `camera.js` | The camera screen, the words that go with a photo (`desc`), and barcodes |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, the note on an exercise, and which ones go by 2.5 lb |
@@ -103,10 +104,13 @@ Things that aren't obvious:
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
 - What someone follows is in `app.macros`, only once they've changed it. **Without it, Food must look as it always did.** Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
 - A food's fiber, sugar and sodium (`fi`, `su`, `na` in milligrams) can be missing, like carbs and fat before them. Missing is "--" on screen, never 0.
+- What's said to the microphone never becomes a number nobody said. Claude answers null, the app shows a gray box (`talkHole`), and that line isn't logged. Only food is estimated.
+- An activity is kept by its name (`k`), and doesn't have to be in `MOVES`. Pickleball comes from the microphone and has minutes but no distance. `moveNames()` has all of them.
+- The microphone's workouts are always finished ones: no rest timer. They're called `MIXED` unless the day was named out loud, because a day opens with what was done on it last time, and "bench, 3 sets" would become all of Chest and tri.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.
-- An iPhone only opens the keyboard for a box it can see, in the same moment as the tap. `openCue()` in `exercises.js` opens the box by hand and focuses it before anything is drawn again, and `reword()` in `camera.js` does the same for the words about a photo.
+- An iPhone only opens the keyboard for a box it can see, in the same moment as the tap. That's why the microphone's box is always on the page (`talkOpen()`). `openCue()` in `exercises.js` opens the box by hand and focuses it before anything is drawn again, and `reword()` in `camera.js` does the same for the words about a photo.
 - Clearing a night that a watch sent marks it as yours, so it doesn't come straight back.
 
 ## iPhone facts learned the hard way
@@ -126,5 +130,6 @@ Things that aren't obvious:
 ## Not done yet
 
 - **Workouts from Apple Watch and Strava.** The plan is Strava to Apple Health to a shortcut like the sleep one. Guides disagree on whether Shortcuts can read workouts, so first search "workout" in the Shortcuts app on a real iPhone. Connecting to Strava directly was ruled out in December 2026: it needs a paid subscription, and its rules say data must be deleted within seven days.
+- **A record button for the microphone,** so it doesn't take a second tap on the keyboard's own. A web app on the Home Screen can't count on Safari's speech recognition, and Claude doesn't take sound, so it would need something like Whisper on Cloudflare. Only if the keyboard's turns out to be a bother.
 - **A "Get the shortcut" button** under Automatic sleep, so nobody has to build it by hand. It needs an iCloud link to a copy of the shortcut with the private link taken out.
-- **Never tried by Claude on a real iPhone:** the camera, the keyboard over a photo's words, dragging cardio numbers, and a real night of sleep arriving. Ask the owner how these went.
+- **Never tried by Claude on a real iPhone:** the microphone (the keyboard opening, dictation, and the last words landing after Done), the camera, the keyboard over a photo's words, dragging cardio numbers, and a real night of sleep arriving. Ask the owner how these went.

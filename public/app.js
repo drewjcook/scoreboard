@@ -15,7 +15,7 @@ const RECIPE = (link) => 'Make a shortcut named Scoreboard sleep with exactly th
 // the time frames this phone was left on
 const kept = () => { try { return JSON.parse(localStorage.getItem(Net.name('scoreboard-frames'))) || {}; } catch (e) { return {}; } };
 
-class App extends Checkin {
+class App extends Say {
   constructor(p) {
     super(p);
     this.EX = [BLANK]; this.best = [0]; this.jobs = []; this.ver = 0; this.hv = null; this.order = [0, 1, 2, 3];
@@ -23,7 +23,7 @@ class App extends Checkin {
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
       page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, cue: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
-      sheet: null, muscle: 'chest', fresh: '', freshK: 'load', own: null, dayEd: null, newer: false, quiz: null, meal: null, pastDay: null, act: { k: 'Treadmill', min: 30, d: 0 }, actT: null, col: null, scan: null, amtT: null, cam: null, nt: null, up: '', link: '', acct: null, pop: null, view: null, ask: null, me: '', palMe: '', meT: '', pals: [], palsLeft: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', cashV: '', cashFix: false, cashing: false, fill: '', lift: '', fr: kept(), scrub: null, wsc: null, said: ''
+      sheet: null, muscle: 'chest', fresh: '', freshK: 'load', own: null, dayEd: null, newer: false, quiz: null, meal: null, pastDay: null, act: { k: 'Treadmill', min: 30, d: 0 }, actT: null, col: null, scan: null, amtT: null, cam: null, nt: null, up: '', link: '', acct: null, pop: null, view: null, ask: null, me: '', palMe: '', meT: '', pals: [], palsLeft: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', cashV: '', cashFix: false, cashing: false, fill: '', lift: '', fr: kept(), scrub: null, wsc: null, said: '', talk: null, undo: null
     };
     this.tf = this.tt = Array(POINTS).fill(0);
     this.fit(); this.now = this.dayKey(); this.sort();
@@ -35,7 +35,7 @@ class App extends Checkin {
     this.clock = setInterval(() => this.tick(), 200);
     this.onSize = () => { if (this.fit()) this.setState({}); };
     window.addEventListener('resize', this.onSize); Screen.onChange(this.onSize);
-    if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.addEventListener(t, () => { if (document.activeElement && document.activeElement.id === 'desc') this.descLift(); }));   // the keyboard opened
+    if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.addEventListener(t, () => { if (document.activeElement && document.activeElement.id === 'desc') this.descLift(); else if (this.state.talk) this.talkLift(); }));   // the keyboard opened
     // a photo chosen from the library, or taken with the iPhone's own camera when the live one is blocked
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f && e.target.id === 'copy-file') this.bringCopy(f); else if (f) this.photoFile(f); });
     this.resume(); this.line();
@@ -46,7 +46,7 @@ class App extends Checkin {
   }
   componentDidUpdate() { this.saveWork(); this.syncSeg(); this.draw(); const f = this.after; this.after = null; if (f) f(); }
   componentWillUnmount() { clearInterval(this.clock); window.removeEventListener('resize', this.onSize); this.jobs.forEach(clearTimeout); this.letGo(); cancelAnimationFrame(this.raf); this.raf = 1; }
-  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); }
+  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); this.drawTalk(); }
 
   // ================= size: fills any phone; on a computer it sits in a phone-sized frame
   fit() {
@@ -374,7 +374,7 @@ class App extends Checkin {
     const d = Store.day(key), s = Stats.sleep(d), { top } = this.macros(), M = MACRO[top], step = (n) => () => { if (!this.noClick) this.goDay(Math.max(0, Math.min(this.oldest(), n))); }, date = this.dated(key, 'long');
     const to = (tab, what, v, u) => ({ v: v || '--', u, c: v ? '#fff' : '#6E6E6E', say: what + ', ' + (v ? v + (u === 'lb' ? ' lb' : '') : 'not logged') + '. Open ' + (tab === TAB.food ? 'food' : 'check-in'), go: () => { if (!this.noClick) this.goTab(tab, 0, b); } });
     return { date, figs: [to(TAB.check, 'Weight', d.bw && d.bw.toFixed(1), 'lb'), to(TAB.check, 'Sleep', s !== null && Math.floor(s) + ':' + String(Math.round(s * 60) % 60).padStart(2, '0'), 'asleep'), to(TAB.check, 'Rested', d.five && d.five + '/5', 'rested'), to(TAB.food, M.n, d.eat && knows(d.eat, top) && comma(sumOf(d.eat, top)) + (M.u === 'g' ? ' g' : ''), top === 'c' ? 'calories' : M.t)],
-      back: step(b + 1), fwd: step(b - 1), first: b >= this.oldest(), today: b === 0, backC: b >= this.oldest() ? '#5A5A5A' : '#fff', fwdC: b === 0 ? '#5A5A5A' : '#fff', noteL: '', noteR: '' };
+      back: step(b + 1), fwd: step(b - 1), first: b >= this.oldest(), today: b === 0, backC: b >= this.oldest() ? '#5A5A5A' : '#fff', fwdC: b === 0 ? '#5A5A5A' : '#fff', noteL: '', noteR: '', ...this.sayHead(key, date) };
   }
 
   // ================= numbers that roll
@@ -501,10 +501,10 @@ class App extends Checkin {
       ...(rd ? { level: 'translateY(' + ((1 - rd.R / rd.ref) * 100).toFixed(2) + '%)', levelT: 'transform .07s linear', asideW: 0, asideR: 0 } : {}), rdOn: !!rd, rdHide: rd ? 0 : 1, rdText: rd ? Math.floor(rd.R / 60) + ':' + String(rd.R % 60).padStart(2, '0') : '', rdLabel: s.run ? 'left to rest' : 'rest between sets',
       sumOn: !!sum, sumT: s.name, sumK: reel(sum ? Math.floor(sum.n / 1000) : 0, 2).map((q) => (sum && sum.n >= 1000 ? q : { ...q, w: '0em', p: '0em', m: '0em' })), sumR: reel(sum ? Math.round(sum.n) % 1000 : 0, 3, sum && sum.n >= 1000), comma: sum && sum.n >= 1000 ? '.2em' : '0em', sumL: !sum ? '' : sum.lb ? 'lb moved in ' + plural(sum.sets, 'set') : (sum.sets === 1 ? 'set done' : 'sets done'), sumB: sum ? sum.rows.map((b) => ({ n: MUSCLE[b.m], s: plural(b.sets, 'set'), h: px(b.h), c: COLOR[b.m] })) : [], sumClose: () => this.sumClose(),
       // day picker
-      past: panels, now: { ...this.figures(this.now, 0), noteL: s.newer ? '' : Store.note(), noteR: 'Days rested' },
+      past: panels, now: this.today(),
       days: this.DAY().map((d, i) => { const r = this.tag(i); return { ...this.look(i), id: d[0], c1: COLOR[d[2]], c2: COLOR[d[3]], rest: r, say: (r === 'Done' ? 'Open ' : 'Start ') + d[0] + (r === 'New' ? '' : ', ' + plural(r === 'Done' ? 0 : r, 'day') + ' rested'), go: () => this.startDay(i) }; }),
       goPush: () => this.startBtn(4, 'Push'), goPull: () => this.startBtn(5, 'Pull'), other: () => { if (!this.noClick) this.openMoves('other'); }, cant: () => { if (!this.noClick) this.mark({ k: 'rest' }); },
-      otherOn: !!did, cantOn: !!(mk && mk.k === 'rest'), otherBg: did ? '#fff' : '#333', otherFg: did ? '#000' : '#fff', otherT: did ? did.k : 'Other', tabT: solo ? 'Cardio' : 'Lift', cantBg: mk && mk.k === 'rest' ? '#fff' : '#333', cantFg: mk && mk.k === 'rest' ? '#000' : '#fff', cantText: mk && mk.k === 'rest' ? 'Rest logged' : solo ? 'Rest day' : 'Can\u2019t lift',
+      otherOn: !!did, cantOn: !!(mk && mk.k === 'rest'), otherBg: did ? '#fff' : '#333', otherFg: did ? '#000' : '#fff', otherT: did ? this.nameFits(did.k, days, solo) : 'Other', tabT: solo ? 'Cardio' : 'Lift', cantBg: mk && mk.k === 'rest' ? '#fff' : '#333', cantFg: mk && mk.k === 'rest' ? '#000' : '#fff', cantText: mk && mk.k === 'rest' ? 'Rest logged' : solo ? 'Rest day' : 'Can\u2019t lift',
       growC: s.grow ? s.grow.c : '#000', growT: s.grow ? s.grow.label : '', growF: s.grow ? s.grow.size : '74px',
       ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [['tab' + i, (e) => { if (e.detail === 0) this.goTab(i); }], ['on' + i, s.page === i]])),
       ...this.checkVals(), ...this.foodVals(), ...this.dayVals(),
@@ -513,7 +513,7 @@ class App extends Checkin {
       exList: list.map((x, i) => ({ id: x.n, i, n: x.n, c: COLOR[x.m], sets: this.setsOf(i) ? plural(this.setsOf(i), 'set') : '', can: !this.setsOf(i) && (list.length > 1 || !s.inWork), own: !!this.yours(x.n), edit: () => this.editOwn(x.n), editSay: 'Edit ' + x.n, say: 'Remove ' + x.n, cut: () => this.arrange(list.map((_, k) => k).filter((k) => k !== i)) })), muscles: Object.keys(MUSCLE).map((k) => ({ n: MUSCLE[k], c: k === s.muscle ? COLOR[k] : '#E4E4E4', on: k === s.muscle, go: () => this.setState({ muscle: k }) })), muscleC: COLOR[s.muscle],
       options: LIBRARY.concat(Store.data.app.custom || []).filter((x) => x.m === s.muscle && !names.includes(x.n)).map((x) => ({ id: x.n, n: x.n, own: !!this.yours(x.n), edit: () => this.editOwn(x.n), editSay: 'Edit ' + x.n, add: () => this.addEx(x.n) })), freshV: s.fresh, freshSet: (e) => this.setState({ fresh: e.target.value }), freshKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.newEx(); } }, freshAdd: () => this.newEx(), freshHint: 'New ' + MUSCLE[s.muscle].toLowerCase() + ' exercise',
       meal: s.meal || EMPTY, mealN: (e) => this.setState({ meal: { ...s.meal, n: e.target.value } }), mealT: Object.fromEntries(FIELDS.map((f) => [f, (e) => this.setState({ meal: { ...this.state.meal, [f]: e.target.value.replace(/[^0-9.]/g, '') } })])), mealMore: this.wanted().some((f) => NEWER.includes(f)), mealSave: () => this.saveMeal(), mealBtn: s.meal && s.meal.was ? 'Save' : 'Next', mealOld: !!(s.meal && s.meal.was), mealGone: () => { this.forget(s.meal.was); this.closeSheet(); },
-      ...this.scanVals(), ...this.camVals(),
+      ...this.scanVals(), ...this.camVals(), ...this.sayVals(),
       ...this.nightVals(), ...this.ownVals(), ...this.cueVals(v.name), circ: this.circ + 'px', warmP: W < 370 ? '0 5px' : '0 10px', ...this.settingsVals(), ...this.youVals(), ...this.fuelVals(), ...this.trendsVals(),
       watchCopy: () => this.copyText(RECIPE(s.link), 'copied'), watchCopied: !s.link ? 'Getting your link' : s.said === 'copied' ? 'Copied' : s.said === 'no copy' ? 'Couldn\u2019t copy' : 'Copy the setup text', linkCopy: () => this.copyText(s.link, 'linked'), linkCopied: s.said === 'linked' ? 'Copied' : 'Copy just the link', noLink: !s.link,
       shWatch: s.sheet === 'watch', watchOpen: () => this.openWatch(), watchT: !at ? 'Nothing has arrived yet. Once this is set up, last night\u2019s sleep fills in by itself. Already ran the shortcut? Its link may be from someone else\u2019s Scoreboard, so copy it from this screen.' : sp.n ? 'Working. Last arrived ' + when + '.' : sp.why === 'empty' ? 'Connected. Your shortcut got through ' + when + ', with no sleep to send yet. The first night you track fills in the next time it runs. If the Health app already shows your sleep, tap your picture there, then Apps, Shortcuts, and turn on Sleep.' : 'Your shortcut got through ' + when + ', but ' + ({

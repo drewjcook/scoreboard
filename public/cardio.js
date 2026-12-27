@@ -23,10 +23,15 @@ class Cardio extends Nights {
     return how === 'mph' ? (d / min * 60).toFixed(1) + ' mph' : how === 'pace' ? per(d) + ' a mile' : u === 'm' ? per(d / 500) + ' per 500 m' : u === 'yd' ? per(d / 100) + ' per 100 yd' : u === 'fl' ? (d / min).toFixed(1) + ' floors a minute' : '';
   }
 
+  // what they've done, latest first, then the rest. Something of their own, like Pickleball, comes from saying it
+  moveNames() { const done = [...new Set(this.moved().map((m) => m.k))]; return done.concat(Object.keys(MOVES).filter((k) => !done.includes(k))); }
+  // the button under the days says what was done today, if there's room beside the others
+  nameFits(k, days, solo) { return ['Push', 'Pull'].filter((n) => !solo && !days.includes(n)).reduce((a, n) => a + this.wideAs(n, 26) + 43, 0) + this.wideAs(k, 26) + this.wideAs('Can\u2019t lift', 26) + 55 <= this.W ? k : 'Cardio'; }
+
   // ================= the sheet
   usualFor(k) { const m = this.moved().find((x) => x.k === k); return { k, min: m ? m.min : 30, d: m && this.unit(k) ? m.d || 0 : 0 }; }   // starts from last time
   openMoves(from, day = this.now) {
-    const done = [...new Set(this.moved().map((m) => m.k))].filter((k) => MOVES[k]), order = done.concat(Object.keys(MOVES).filter((k) => !done.includes(k)));
+    const order = this.moveNames();
     this.build = []; this.openSheet('other', { act: { ...this.usualFor(order[0]), day, from, order, all: false }, actT: null, pastDay: null });
   }
   setAct(more) { this.setState({ act: { ...this.state.act, ...more } }); }
@@ -60,11 +65,11 @@ class Cardio extends Nights {
   cardioVals() {
     const s = this.state, a = s.act, key = s.roll ? s.roll.key : '', px = (v) => Math.round(v) + 'px', open = s.sheet === 'other', u = this.unit(a.k), cell = u ? (this.W - 48) / 2 : this.W - 40, T = s.actT;
     const fs = (em) => Math.min(112, Math.floor(cell / em)), size = u ? Math.min(fs(1.3), fs(u.em)) : 112, D = a.d || 0, last = open ? this.moved().find((m) => m.k === a.k) : null, rate = open ? this.pace(a.k, a.min, D) : '';
-    const today = open ? this.moves(a.day) : [], names = a.order || [], shown = a.all || names.length <= 8 ? names : names.slice(0, 7), pick = (k) => ({ n: k, bg: a.k === k ? '#000' : '#E4E4E4', fg: a.k === k ? '#fff' : '#000', on: a.k === k, go: () => this.pickMove(k) });
+    const today = open ? this.moves(a.day) : [], names = a.order || [], shown = a.all || names.length <= 8 ? names : names.slice(0, 7), fit = (k) => Math.min(25, Math.floor(((this.W - 49) / 4 - 6) / this.wideAs(k, 1))) + 'px', pick = (k) => ({ n: k, f: fit(k), bg: a.k === k ? '#000' : '#E4E4E4', fg: a.k === k ? '#fff' : '#000', on: a.k === k, go: () => this.pickMove(k) });
     const G = this.weeks(), N = G.W.length, at = s.col === null || s.col === undefined ? N - 1 : Math.min(N - 1, s.col), w = G.W[at], sum = w.min, short = { month: 'short', day: 'numeric' }, hrs = sum >= 1000, much = hrs ? Math.round(sum / 60) : sum, big = String(much), DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66],
       capX = 26 + big.split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0), cCap1 = hrs ? 'hours of cardio' : sum === 1 ? 'minute of cardio' : 'minutes of cardio', cCap2 = at === N - 1 ? 'in the last ' + G.wide + ' days' : words(Stats.key(w.to - G.wide + 1), short) + ' to ' + words(Stats.key(w.to), short);
     return {
-      acts: open ? shown.map(pick).concat(shown.length < names.length ? [{ n: 'More', bg: '#E4E4E4', fg: '#000', on: false, go: () => this.setAct({ all: true }) }] : []) : [],
+      acts: open ? shown.map(pick).concat(shown.length < names.length ? [{ n: 'More', f: '25px', bg: '#E4E4E4', fg: '#000', on: false, go: () => this.setAct({ all: true }) }] : []) : [],
       actR: this.reel(a.min, 3), actOp: key === 'min' || (T && T.f === 'min') ? 0 : 1, onMin: key === 'min', actLb: key === 'min' || key === 'dist' ? 0 : 1, actU: a.min === 1 ? 'minute' : 'minutes',
       actCols: u ? '1fr 1fr' : '1fr', actFs: px(size), hasDist: !!u, distU: u ? (D === 1 ? u.one : u.many) : '', distC: D ? '#000' : '#A3A3A3', distOp: key === 'dist' || (T && T.f === 'd') ? 0 : 1, onDist: key === 'dist',
       distA: this.reel(Math.floor(D + 0.001), u ? String(u.max).split('.')[0].length : 1), distDot: !!(u && u.dec), distB: this.reel(Math.round(D * 10) % 10, 1, true),

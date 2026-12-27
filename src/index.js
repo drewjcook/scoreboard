@@ -41,6 +41,12 @@ const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const id = (x) => String(x.id === undefined ? x.n : x.id), twice = (a) => new Set(a.map(id)).size < a.length;
 const join = (theirs, mine, keys) => { const T = new Map(theirs.map((x) => [id(x), x])), ours = mine.filter((x) => keys.includes(id(x)) || T.has(id(x))).map((x) => (keys.includes(id(x)) ? x : T.get(id(x)))), got = ours.map(id); return twice(theirs) || twice(mine) ? mine : ours.concat(theirs.filter((x) => !keys.includes(id(x)) && !got.includes(id(x)))); };
 const lines = (x) => x === undefined || (Array.isArray(x) && x.every(isMap));
+// what goes to Claude with something said out loud: the words, the day, and the names already in the log. Kept short, because it's paid for by length
+const names = (x, most, long = 40) => (Array.isArray(x) ? x : []).slice(0, most).map((n) => String(n).slice(0, long));
+const pairs = (x, most) => (Array.isArray(x) ? x : []).slice(0, most).map((p) => names(p, 2, 60));
+const spoken = (b) => ({ text: String(b.text || '').trim().slice(0, 1500), day: b.day, now: b.now, lifts: names(b.lifts, 160), moves: pairs(b.moves, 40), foods: pairs(b.foods, 100), plans: names(b.plans, 30), off: names(b.off, 20),
+  was: Array.isArray(b.was) && b.was.length ? b.was.slice(0, 40) : null });
+const DATE = /^\d{4}-\d\d-\d\d$/;
 const PATH = /^(days\/\d{4}-\d\d-\d\d|works\/[\w-]{1,60}|app\/main)$/;
 const easy = (p) => /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p);
 
@@ -95,6 +101,7 @@ export class Box extends DurableObject {
     if (at === '/api/sleep-link' && post) return reply({ url: url.origin + (this.who === 'main' ? '' : '/f/' + this.who) + '/s/' + this.link(body.fresh) });
     if (at === '/api/code' && !post) { const code = url.searchParams.get('c') || ''; return /^\d{6,14}$/.test(code) ? reply({ got: await product(code, this.env.FOOD_URL) }) : no(400, 'code'); }
     if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
+    if (at === '/api/say' && post) return !DATE.test(body.day) || !DATE.test(body.now) ? no(400, 'day') : this.ask((o) => Claude.said({ ...o, ...spoken(body) }));
     if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
     if (at === '/api/friends') {
@@ -236,7 +243,7 @@ export class Box extends DurableObject {
     const home = this.env.CLAUDE_URL, key = this.mine();
     if (!key && this.who !== 'main') {   // a friend with no key of their own: yours, if you've shared it
       const owner = box(this.env, 'main'), lent = await owner.lend(this.who), used = [];
-      if (!lent) return no(409, 'nokey', { say: 'Food estimates need a Claude key. Add your own, or ask the friend who invited you to share theirs.' });
+      if (!lent) return no(409, 'nokey', { say: 'That needs a Claude key. Add your own, or ask the friend who invited you to share theirs.' });
       if (lent.full) return no(429, 'limit', { say: 'That\u2019s ' + LENT + ' requests today, the most you can make on a friend\u2019s key.' });
       const bill = async () => { for (const u of used) await owner.log(u, this.who); };
       let got; try { got = await run({ key: lent.key, home, model: lent.model, log: (u) => used.push(u) }); } catch (e) { await bill(); if (e.code === 'credit') await owner.dry(); throw e; }
