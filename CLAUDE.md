@@ -88,6 +88,7 @@ Things that aren't obvious:
 - The pages are Lift, Check-in, Food, Trends, numbered by `TAB` in `data.js`. In the markup they're `p0` to `p3`. Tapping a tab always opens it on today.
 - The calendar shows what was done, never what was missed: no streaks and no marks on empty days.
 - The 2.5 between −5 and +5 is remembered for each exercise, in `app.fine`. Ask `stepOf()`. It's off unless someone turned it on, because scrolling by 2.5 takes twice as long.
+- The weight and the reps are always one size, and only what comes after the point is smaller (`PART` in `motion.js`). Shrinking all of 27.5 to fit is what it did first, and the owner found it far too small.
 - The next set starts with the numbers of the one just logged (`fresh()`), and the first with how last time started. A warm-up or a drop doesn't count as the last set.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
