@@ -47,6 +47,8 @@ now photo_words
 now sleep_arrives
 now sleep_screen
 now cardio
+now say
+now say_sizes
 now past_days
 now two_phones
 now backup

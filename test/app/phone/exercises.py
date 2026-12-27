@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     btn(a,'Dip',600) if a.p.locator('[role=dialog]').get_by_role('button',name='Dips').count() else None
     a.p.locator('#new-exercise').fill('Cable squeeze'); a.p.locator('[role=dialog]').get_by_role('button',name='Add',exact=True).tap(); a.w(600); a.shot()
     names=lambda: a.js("[...document.querySelectorAll('[data-ex]')].map(e=>e.children[1].innerText)"); print('  ',names()); ok('Cable squeeze' in names(),'own exercise added')
-    a.js("document.querySelector('[role=dialog]').children[1].scrollTop=0"); a.w(200)
+    a.js("document.querySelector('[data-a=sheetIn]').scrollTop=0"); a.w(200)
     b=box(a,'[data-ex="2"] [data-grip]'); before=names(); a.drag(b['x']+15,b['y']+23,b['x']+15,b['y']-73,n=18); a.w(500); print('  ',names()); ok(names()[0]==before[2],'drag to reorder')
     cut=a.p.locator('[role=dialog]').get_by_role('button',name='Remove '); print('  removable',cut.count()); k=len(names()); cut.last.tap(); a.w(500); ok(len(names())==k-1,'remove one with no sets')
     btn(a,'Done',1300); w=today(a)[0]; print('  ',[(x['n'],len(x['sets'])) for x in w['ex']]); ok([x['n'] for x in w['ex']]==names() if names() else True,'saved in that order'); ok(sum(len(x['sets']) for x in w['ex'] if x['n']=='Bench press')==2,'bench kept its two sets'); a.shot()

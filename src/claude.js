@@ -1,5 +1,5 @@
 /* Everything Scoreboard asks Claude. The questions are written here, on the server, so the key can only
-   ever be used for food. Prices are dollars per million tokens (December 2026), for the cost shown in the app. */
+   ever be used for the log. Prices are dollars per million tokens (December 2026), for the cost shown in the app. */
 export const MODELS = {
   'claude-sonnet-5-6': { name: 'Sonnet 5.6', in: 2, out: 10 },
   'claude-haiku-5-5': { name: 'Haiku 5.5', in: 0.1, out: 0.5 }
@@ -111,3 +111,20 @@ export const photo = (o) => {
 
 export const gaps = (o) => ask(o, [{ type: 'text', text:
 'Estimate what is missing for one serving of each of these foods. The numbers given are known; make the rest consistent with them (4 calories a gram for protein and carbs, 9 for fat, and no more fiber and sugar than carbs). Foods: ' + JSON.stringify(o.foods).slice(0, 8000) + '\nReply with JSON only, an array with one object per food: {"i": number, "carbs": grams, "saturated": grams of saturated fat, "unsaturated": grams of all other fat, "fiber": grams, "sugar": grams of total sugar, "sodium": milligrams}.' }]);
+
+// what someone said they did, turned into lines they check before anything is logged.
+// day: the day it's for. lifts, moves, foods, plans: the names already in their log. was: the last answer, as they've fixed it by hand since. off: lines they took out
+const date = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) + ' ' + key;
+export const said = (o) => ask(o, [{ type: 'text', text:
+'Someone keeps a log of their lifting, cardio and food. They said this out loud, so a word may have been heard wrong: ' + JSON.stringify(o.text) + '\n' +
+'It is for ' + date(o.day) + '. Today is ' + date(o.now) + '.\n' +
+'Turn it into lines for the log, in the order they said them. Never make up a number for lifting or cardio: use null for any weight, reps, seconds or minutes they didn\u2019t say. They will be asked. Only food is estimated.\n' +
+'LIFTING, one line for each exercise: {"do": "lift", "name": string, "muscle": one of "chest", "tri", "back", "bi", "legs", "sh" (shoulders), "abs", "kind": one of "load" (weight and reps), "body" (body weight), "time" (something held), "sets": [{"lb": number or null, "reps": number or null, "seconds": number or null, "as": "warm" (a warm-up), "drop" (a drop set) or ""}]}. ' +
+'For "name", use the exact name from this list if it is the same exercise, whatever they called it: ' + JSON.stringify(o.lifts) + '. Give it a short name of your own, 26 characters at most, only if it isn\u2019t there. Don\u2019t pick one that is only similar. ' +
+'"sets" has one object for every set: "155 for 6, 5 and 5" is three sets at 155, "50 for 12 twice" is two, "3 sets of 10" with no weight is three with "lb": null, and "incline with 60s" is one with "reps": null. With dumbbells, "lb" is one of them, the way people say it. For body weight, "lb" is what was added, or 0. Turn kilos into pounds.\n' +
+'CARDIO, sport or anything else active: {"do": "cardio", "name": string, "minutes": number or null, "distance": number or null}. Use a name from this list if it is one of them, with the distance in the unit beside it: ' + JSON.stringify(o.moves) + '. Otherwise its own short name, 16 characters at most, like "Pickleball", with no distance.\n' +
+'FOOD and drink, one line for each thing they would log by itself ("chicken and rice and a protein shake" is two). If it is clearly one they have logged before, give only {"do": "food", "saved": its exact name, "count": how many of its servings}. Those are, each with what one serving is: ' + JSON.stringify(o.foods) + '. If not: {"do": "food", "name": a short label in sentence case, 26 characters at most, ' + AMOUNT + ', ' + NUMBERS + ', ' + SOURCE + '}. For food that comes in pieces, the serving is one piece and count is how many. Otherwise it is all they had, and count is 1. ' + SENSE + ' ' + PUBLISHED + '\n' +
+'If something was clearly on another day ("yesterday I ran"), add "day": its date as YYYY-MM-DD.\n' +
+(o.was ? 'Your earlier answer, with what they have fixed by hand since, was: ' + JSON.stringify(o.was).slice(0, 9000) + '. They have added to or changed what they said. For a line their words don\u2019t change, answer with only {"id": its id}. For one they do change, give the whole line again with its id.\n' : '') +
+(o.off.length ? 'They took these out, so leave them out unless they ask for them again: ' + JSON.stringify(o.off) + '.\n' : '') +
+'End with one JSON object and nothing after it: {"items": [the lines], "workout": the name from ' + JSON.stringify(o.plans) + ' if they said that is the workout they did, else "", "left": anything they said they did that fits none of these, in a few words, else ""}.' }], { search: true });

@@ -36,6 +36,36 @@ class H(http.server.BaseHTTPRequestHandler):
                 return plate(calories=905,seen='chicken thigh 5 oz, rice 2 cups, broccoli') if '2 cups' in said else plate()
             if 'corrected' in txt: return ans(json.dumps(dict(F,kind='food',name='Turkey, rice, broccoli',seen='turkey 6 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=430,count=1,calories=520,protein=52,carbs=55,saturated=2,unsaturated=6)))
             return ans('Looking at the plate.\n'+json.dumps(dict(F,kind='food',name='Chicken, rice, broccoli',seen='chicken 5 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=410,count=1,calories=560,protein=48,carbs=56,saturated=3,unsaturated=11)))
+        if 'They said this out loud' in txt:   # the microphone on Lift
+            spoke=json.loads(re.search(r'heard wrong: ("(?:[^"\\]|\\.)*")',txt)[1]); LOG[-1].update(spoke=spoke,full=txt)
+            was=re.search(r'fixed by hand since, was: (\[.*?\])\. They have added',txt); was=json.loads(was[1]) if was else []; same={w.get('name'):{'id':w['id']} for w in was}; saved=json.loads(re.search(r'what one serving is: (\[.*?\])\. If not',txt)[1]); had={f[0]:f[1] for f in saved}
+            sets=lambda lb,*r,**k: [dict(lb=lb,reps=q,seconds=None,**dict({'as':''},**k)) for q in r]
+            lift=lambda n,m,s,kind='load': dict(do='lift',name=n,muscle=m,kind=kind,sets=s)
+            new=lambda **k: dict(do='food',**dict(F,**k))
+            w=spoke.lower(); L=[]; more={}
+            if w=='i did legs': return ans('{"items": [], "workout": "Legs", "left": ""}')
+            if 'nothing' in w: return ans('{"items": [], "workout": "", "left": ""}')
+            if 'overload' in w: return err(529,'overloaded_error','Overloaded')
+            if 'pickleball' in w: L.append(dict(do='cardio',name='Pickleball',minutes=45 if '45' in w else 30,distance=None))
+            if 'ran ' in w: L.append(dict(do='cardio',name='run',minutes=None if 'no idea' in w else 32,distance=3.14))
+            if 'bench' in w: L.append(lift('Bench press','chest',sets(155,6,5,5)))
+            if 'pushdowns' in w: L.append(lift('Cable pushdown','tri',sets(50,12,12)))
+            if 'sled' in w: L.append(lift('Sled push','legs',sets(None,20,20)))
+            if 'squats' in w: L.append(lift('Squat','legs',sets(95,10,**{'as':'warm'})+sets(185,5,5)+sets(135,8,**{'as':'drop'}))); more['workout']='Legs'
+            if 'incline' in w: L.append(lift('Incline dumbbell','chest',sets(60,*([None]*(3 if 'three sets of incline' in w else 1)))))
+            if 'pull-ups' in w: L.append(lift('Pull-ups','back',[dict(lb=None,reps=8,seconds=None),dict(lb=25,reps=5,seconds=None)],'body'))
+            if 'plank' in w: L.append(lift('Plank','abs',[dict(lb=None,reps=None,seconds=q) for q in (60,45)],'time'))
+            if 'chicken' in w: L.append(dict(do='food',saved='Chicken and rice',count=1) if 'Chicken and rice' in had else new(name='Chicken and rice',serving='1 plate',unit='plate',units='plates',grams=450,count=1,calories=640,protein=52,carbs=70,saturated=3,unsaturated=9))
+            if 'shake' in w: L.append(new(name='Protein shake',serving='1 shake',unit='shake',units='shakes',grams=350,count=1,calories=160,protein=25,carbs=5,saturated=1,unsaturated=1.5))
+            if 'eggs' in w: L.append(new(count=3))
+            if 'odd' in w: L+=[dict(do='lift',name='Mystery',muscle='wing',sets=[]),dict(do='food',name='Air'),dict(do='dance'),'what',dict(do='lift',name='Lateral raise',sets=[dict(lb=-5,reps=900)])]
+            if 'slept' in w: more['left']='slept 7 hours'
+            if 'yesterday' in w:
+                import datetime; d=re.search(r'Today is \w+ (\d{4}-\d\d-\d\d)',txt)[1]; d=str(datetime.date.fromisoformat(d)-datetime.timedelta(days=1)); [x.update(day=d) for x in L if isinstance(x,dict)]
+            off=re.search(r'for them again: (\[.*?\])',txt); off=json.loads(off[1]) if off else []; L=[x for x in L if not isinstance(x,dict) or x.get('name') not in off]
+            keep=lambda x: same.get(x.get('name') or x.get('saved'),x) if isinstance(x,dict) and not (x.get('name')=='Pickleball' and '45' in w) else x
+            L=[keep(x) for x in L]; [x.update(id=same['Pickleball']['id']) for x in L if isinstance(x,dict) and x.get('name')=='Pickleball' and 'Pickleball' in same]
+            return ans(json.dumps(dict(items=L,**dict(dict(workout='',left=''),**more))))
         if 'missing for one serving' in txt: return ans(json.dumps([dict(i=i,carbs=110,saturated=14,unsaturated=30,fiber=6,sugar=9,sodium=1250) for i in range(max(1,txt.count('"food"')))]))
         if 'hipotle' in txt:
             if len(q['messages'])==1: return ans('',stop='pause_turn',content=[{'type':'server_tool_use','id':'s1','name':'web_search','input':{'query':'chipotle'}}],w=1)
