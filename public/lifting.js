@@ -337,7 +337,7 @@ class Lifting extends Motion {
   liftVals() {
     const v = this.board(), s = this.state, C = COLOR, D = SHADE, m = v.ex.m, c = C[m];
     const reel = (n, slots, pad) => this.reel(n, slots, pad), time = v.ex.kind === 'time';
-    const work = this.sets(s).filter((x) => !x.warm), raw = (k) => (s.raw && s.raw.key === k ? s.raw.v : null), half = s.w % 1 === 0.5, turns = (half || Number.isInteger(s.w)) && s.w < 1000 && !(raw('w') || '').includes('.');   // anything else, like 41.25, is plain text
+    const work = this.sets(s).filter((x) => !x.warm), raw = (k) => (s.raw && s.raw.key === k ? s.raw.v : null), wt = raw('w') === null ? String(s.w) : raw('w'), dot = wt.includes('.'), low = wt.split('.')[1] || '', turns = s.w !== '' && s.w < 1000 && /^\d*(\.\d{0,2})?$/.test(wt);   // anything longer is plain text
     const tag = (x) => {
       const k = +x.no - 1, a = work[k], b = v.ex.last[k];
       if (x.sub || x.on || !a || !b) return '';
@@ -345,10 +345,13 @@ class Lifting extends Motion {
       return a.w > b[0] ? '+' + (a.w - b[0]) : a.w === b[0] && a.r > b[1] ? '+' + (a.r - b[1]) + (a.r - b[1] > 1 ? ' reps' : ' rep') : '';
     };
     const left = s.run ? s.dur - s.el : s.over ? 0 : s.dur, mm = Math.floor(left / 60), ss = left % 60;
-    const lines = Math.max(0, v.rows.findIndex((x) => x.on)), fine = !time && this.stepOf(v.ex.n) < 5, small = fine || !Number.isInteger(+s.w), rBy = !small && s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1, wBy = small ? 0.6 : rBy, sized = (by) => (this.m.fs * by).toFixed(1) + 'px', five = reel(5, 1)[0];
+    const lines = Math.max(0, v.rows.findIndex((x) => x.on)), fine = !time && this.stepOf(v.ex.n) < 5, after = fine ? Math.max(1, low.length) : low.length;
+    // both numbers are one size, as big as fits: the weight has 180 to itself, with the widest digits there are
+    const wide = (t) => [...t].reduce((a, x) => a + (x === '.' ? 0.2 : parseFloat(reel(+x, 1)[0].w)), 0), fit = (em) => Math.min(1, 180 / em / this.m.fs), sized = (by) => (this.m.fs * by).toFixed(1) + 'px';
+    const by = Math.min(after ? fit((s.w >= 100 ? 1.24 : 0.87) + (0.2 + 0.42 * after) * PART) : 1, s.w >= 100 && s.r >= 10 && this.W < 420 ? 0.84 : 1), int = wide(wt.split('.')[0]), all = wide(wt);
     return { ...v, c, entryTitle: s.warm && !s.edit ? 'Set W' : v.entryTitle, dim: D[m], ghost: s.ghost, canWarm: !v.isDrop,
       root: this.setRoot = this.setRoot || ((el) => { this.el = el; }),
-      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', wZoom: 'scale(' + wBy + ')', rZoom: 'scale(' + rBy + ')',
+      nameSize: Math.min(50, Math.round((this.W - 142) / Math.max(1, v.name.length) / 0.36)) + 'px', nZoom: 'scale(' + by.toFixed(3) + ')',
       rows: v.rows.map((x, i) => ({ ...x, pick: x.off ? x.pick : () => this.open(x, i), tag: tag(x), fg: x.on ? '#000' : '#fff', dim: x.on ? '#000' : '#C4C4C4' })),
       bar: 'translateY(' + lines * 46 + 'px)', lag: s.lag + 'ms',
       tabs: v.tabs.map((t, i) => ({ ...t, fg: C[t.m], pick: (e) => { if (e.detail === 0) this.go(i); } })),
@@ -362,7 +365,7 @@ class Lifting extends Motion {
       lefts: v.lefts.map((x) => ({ ...x, fg: x.on ? c : '#000', lamp: x.on ? 'scale(1)' : 'scale(0)' })),
       warmBg: v.warm ? '#000' : 'transparent', warmFg: v.warm ? c : '#000',
       ink: s.warm ? 'transparent' : '#000', stroke: s.warm ? '4px #000' : '0px #000',
-      wReel: reel(turns ? Math.floor(s.w) : 0, 3), wDot: half ? '.2em' : '0em', wHalf: [half ? five : { ...five, w: '0em', p: '0em', m: '0em' }], rReel: reel(+s.r || 0, 3), wOp: turns && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: turns || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: sized(turns ? wBy : 0.6), rollSize: sized(s.roll && s.roll.key === 'w' ? wBy : rBy),
+      wReel: reel(turns ? Math.floor(s.w) : 0, 3), wDot: dot ? '.2em' : '0em', wLow: [0, 1].map((i) => ({ ...reel(+(low[i] || 5), 1)[0], ...(low[i] ? {} : { w: '0em', p: '0em', m: '0em' }) })), lowFs: PART + 'em', lowAt: 'translateY(' + (SINK / PART - SINK).toFixed(3) + 'em)', rReel: reel(+s.r || 0, 3), wOp: turns && !(s.roll && s.roll.key === 'w') ? 1 : 0, rOp: s.roll && s.roll.key === 'r' ? 0 : 1, wInk: turns || (s.roll && s.roll.key === 'w') ? 'transparent' : '#000', wSize: sized(!turns ? Math.min(by, fit(all)) : dot ? by * (int + (all - int) * PART) / all : by),   // the caret sits right after what's typed
       fineOn: fine, fineBg: fine ? '#fff' : 'transparent', fineRing: fine ? 'none' : 'inset 0 0 0 4px #000', fineGo: () => { if (!this.noClick) this.flipStep(); }, wMinus: fine ? '\u22122.5' : '\u22125', wPlus: fine ? '+2.5' : '+5', wLess: (fine ? '2.5' : '5') + ' pounds less', wMore: (fine ? '2.5' : '5') + ' pounds more', keyFs: fine ? '28px' : '30px',
       wPl: this.key(v.wUp), wDn: this.key(v.wDown), rPl: this.key(v.rUp), rDn: this.key(v.rDown), letGo: () => this.letGo(), grab: (e) => e.target.select(), wIn: raw('w') === null ? s.w : raw('w'), rIn: raw('r') === null ? s.r : raw('r'), typed: () => this.setState({ raw: null }),
       clockM: reel(mm, 1), clockS: reel(ss, 2, true), over: s.over, ticking: !s.over,

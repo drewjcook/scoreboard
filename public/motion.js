@@ -1,5 +1,8 @@
 /* Movement: springs, finger tracking and the rolling numbers. Knows nothing about lifting.
    One loop moves everything, by elapsed time, so it runs as fast as the screen refreshes. */
+// What comes after the point in a weight is half the size, standing on the same line: 27 stays as big as it was, and .5 fits beside it.
+// SINK is how far that is below the middle of a line, in this font
+const PART = 0.5, SINK = 0.3;
 class Motion extends DCLogic {
   // One rolling column per digit; unused columns on the left close to nothing
   reel(n, slots, pad) {
@@ -118,12 +121,12 @@ class Motion extends DCLogic {
     '0123456789'.split('').forEach((c) => { wide[c] = pen.measureText(c).width / 100 - 0.02; });
     wide['.'] = 0.2; wide.tab = Math.max(...'0123456789'.split('').map((c) => wide[c])) - 0.012;
     box.textContent = '';
-    const face = 'position:absolute;inset:0;text-align:' + (d.words ? 'left' : 'center') + ';white-space:pre;will-change:transform';
+    const sink = (SINK / PART - SINK).toFixed(3) + 'em', face = (low) => 'position:absolute;inset:' + (low ? sink + ' 0 -' + sink : '0') + ';text-align:' + (d.words ? 'left' : 'center') + ';white-space:pre;will-change:transform';
     const whole = d.words ? 0 : String(Math.floor(d.max)).length, spots = d.words ? 1 : whole + (d.dec ? d.dec + 1 : 0);
     const reels = [-1, 0, 1].map((off) => {
       const el = make(box, 'position:absolute;inset:0;display:flex;justify-content:' + (d.words ? 'flex-start' : 'center') + ';letter-spacing:0;white-space:pre;will-change:transform;transform-origin:' + (d.words ? '0' : '50%') + ' 50%;' + (off ? 'opacity:0;transition:opacity .18s' : ''));
       if (d.pre) make(el, 'flex:none').textContent = d.pre;
-      const cols = Array.from({ length: spots }, () => { const c = make(el, 'position:relative;flex:none;height:100%;overflow:hidden;' + (d.words ? 'width:100%' : 'width:0;padding:0 .03em;margin:0 -.03em')); return { c, a: make(c, face), b: make(c, face), w: -1 }; });
+      const cols = Array.from({ length: spots }, (_, i) => { const low = d.low && i >= whole, c = make(el, 'position:relative;flex:none;height:100%;overflow:hidden;' + (low ? 'font-size:' + PART + 'em;' : '') + (d.words ? 'width:100%' : 'width:0;padding:0 .03em;margin:0 -.03em')); return { c, a: make(c, face(low)), b: make(c, face(low)), w: -1 }; });
       if (d.post) make(el, 'flex:none').textContent = d.post;
       return { off, el, cols };
     });
