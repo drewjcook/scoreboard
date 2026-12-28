@@ -1,10 +1,11 @@
 /* Food: what you ate, how much, and Claude's estimates. The camera is in camera.js.
      days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, fi, su, na, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat, fiber, sugar
                        and milligrams of sodium for one serving, and how many. Only c and p are always there
-     app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap */
+     app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap. `said` is what was typed to get it, and
+                       the amount that turned out to be: ['3 fried eggs in butter', 's', 3] */
 const FIELDS = ['c', 'p', 'k', 's', 'u', 'fi', 'su', 'na'];
 const bite = (m) => { const e = { n: m.n }; FIELDS.concat('g', 'ml').forEach((f) => { if (m[f] !== undefined) e[f] = m[f]; }); return e; };
-const EXTRA = ['sv', 'g', 'ml', 'un', 'code', 'la'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], its barcode, the amount you last had ["g", 140]
+const EXTRA = ['sv', 'g', 'ml', 'un', 'code', 'la', 'said'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], its barcode, the amount you last had ["g", 140]
 const keepExtra = (m) => Object.fromEntries(EXTRA.filter((f) => m && m[f] !== undefined).map((f) => [f, m[f]]));
 const amount = (v, max) => { const n = v === '' || v === null || v === undefined ? NaN : Math.round(+v * 10) / 10; return n >= 0 && n <= max ? n : undefined; };
 // the ways to say how much: `of` is how many of them make one serving of food x
@@ -17,6 +18,8 @@ const tidyQ = (q) => Math.round(q * 1000) / 1000;
 // names boiled down so "2 Eggs" finds "Egg": small letters, no accents, no filler, one form for one and many
 const SMALL = /^(a|an|and|of|the|with|x|some)$/;
 const gist = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().split(/[^a-z0-9%]+/).filter((w) => w && !SMALL.test(w)).map((w) => (w.length < 4 || /ss$/.test(w) ? w : w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/s$/, '')));
+// words in a description that don't say which food it is. Only for finding the closest ones
+const PLAIN = /^(for|from|had|ate|was|my|about|like|side|piece|slice|cup|large|small|big|medium|little|extra|bit|top|\d+)$/;
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 }, WEIGH = { g: 'g', gram: 'g', grams: 'g', oz: 'oz', ounce: 'oz', ounces: 'oz', ml: 'ml' };
 const EMPTY = { was: '', n: '', c: '', p: '', k: '', s: '', u: '', fi: '', su: '', na: '' };
 const CALLED = { k: 'carbs', u: 'fat', s: 'fat', fi: 'fiber', su: 'sugar', na: 'sodium' };
@@ -39,11 +42,19 @@ class Food extends Cardio {
     const at = new Map(this.menuAt.n.map((n, i) => [n, i])), of = (m) => (at.has(m.n) ? at.get(m.n) : -1);   // anything new since then goes first
     return all.slice().sort((a, b) => of(a) - of(b));
   }
-  // while you type, only the foods with every word you've typed so far. A number in front is how much, not part of the name
+  // While you type: the foods with every word so far. When none has them all, as with a whole description, the ones that share the most words, closest first.
+  // The words are looked for in the food's name and in what was typed to get it. `ask` is the amount that was typed, like ['g', 200], when it's clear what of:
+  // not when the number is in the name too, like "2 eggs and toast"
   hits() {
-    const all = this.menu(), q = gist(this.howMany(this.state.food).name);
-    if (!q.length) return all;
-    return all.filter((m) => { const w = gist(m.n); return q.every((t) => w.some((x) => x.startsWith(t) || (t.length > 3 && x.includes(t)))); });
+    const all = this.menu(), typed = oneLine(this.state.food), how = this.howMany(typed), q = gist(how.name);
+    if (!q.length) return all.map((m) => ({ m }));
+    const foods = all.map((m) => { const name = gist(m.n); return { m, name, w: m.said ? name.concat(gist(m.said[0])) : name }; }), has = (w, t) => w.some((x) => x.startsWith(t) || (t.length > 3 && x.includes(t)));
+    const every = foods.filter((x) => q.every((t) => has(x.w, t))), [again, much] = this.saidBefore(how, all), num = gist(typed);
+    const ask = (m, name) => (how.n && this.unitsOf(m).includes(how.unit) && q.every((t) => has(name, t)) && !num.every((t) => has(name, t)) ? [how.unit, this.fitTo(how.unit, how.n)] : null);
+    if (every.length) return every.map(({ m, name }) => ({ m, ask: m === again ? much : ask(m, name) }));
+    const last = q[q.length - 1], close = (w, t) => w === t || (t.length > 3 && w.includes(t)) || (w.length > 3 && t.includes(w)) || (t === last && t.length > 2 && w.startsWith(t)), words = q.filter((t) => !PLAIN.test(t));
+    return foods.map((x) => ({ m: x.m, same: words.filter((t) => x.w.some((w) => close(w, t))).length, of: x.name.filter((w) => words.some((t) => close(w, t))).length / (x.name.length || 1) }))
+      .filter((x) => x.same).sort((x, y) => y.same - x.same || y.of - x.of);   // when as many words match, the one with less in it that you didn't say
   }
   howMany(t) {   // "2 eggs", "200 g chicken breast", "half a bagel"
     if (/^\d+([.,]\d*)?\s*$/.test(t)) return { name: '' };
@@ -57,6 +68,8 @@ class Food extends Cardio {
     const p = this.$('p2'), f = this.$('foodBar');
     this.$('meals').style.minHeight = this.H + 'px'; p.scrollTop += this.box(f).y - this.box(p).y - 8; this.setState({ finding: true });
   }
+  // The box is as tall as what's in it, so all of it shows, up to 40% of the screen: past that it would go under the keyboard
+  fitFood() { const e = this.$('food'), now = this.W + this.state.food; if (!e || now === this.fitted) return; this.fitted = now; e.style.height = '0px'; e.style.height = Math.max(50, Math.min(Math.floor((this.H * 0.4 - 24) / 26) * 26 + 24, e.scrollHeight)) + 'px'; }
   foundIt() { this.redo = null; if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q) {
@@ -76,7 +89,7 @@ class Food extends Cardio {
       move: (g) => this.place('meal', g.dx),
       end: (g, v) => {
         const x = this.sp('meal').x, el = g.row, q = this.portion(g.n);
-        if (!v.cancel && Math.abs(x) > 80) { const one = this.usual(this.meals().find((m) => m.n === g.n)); if (x > 0) this.eat(g.n, one); else if (q) this.eat(g.n, -Math.min(one, q)); else this.forget(g.n); }
+        if (!v.cancel && Math.abs(x) > 80) { const m = this.meals().find((e) => e.n === g.n), hit = this.hits().find((h) => h.m.n === g.n), one = this.usual(m); if (x > 0) this.eat(g.n, hit && hit.ask ? this.asked(m, hit.ask) : one); else if (q) this.eat(g.n, -Math.min(one, q)); else this.forget(g.n); }
         this.sp('meal').done = () => { el.style.transform = ''; el.style.background = ''; const u = this.$('mUnder'); if (u) u.style.visibility = 'hidden'; this.mEl = null; };
         this.sp('meal').v = Math.max(-900, Math.min(900, v.vx)); this.to('meal', 0, { k: 360, c: 30, e: 0.3 });
       }
@@ -102,7 +115,7 @@ class Food extends Cardio {
   }
   // Type what you ate; Claude estimates it, looking up a restaurant's or brand's own numbers when you name one
   addFood() {
-    const said = this.state.food.trim().slice(0, 200), redo = this.redo;
+    const said = oneLine(this.state.food).slice(0, 300), redo = this.redo;
     if (!said) return;
     this.redo = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -110,9 +123,24 @@ class Food extends Cardio {
     const all = this.meals(), same = all.find((m) => m.n.toLowerCase() === said.toLowerCase()), how = this.howMany(said), key = gist(how.name).join(' ');
     const old = same || (key && all.find((m) => gist(m.n).join(' ') === key && (!how.n || this.unitsOf(m).includes(how.unit))));
     if (old) { this.howMuch(old, true, !same && how.n ? [how.unit, this.fitTo(how.unit, how.n)] : null); return; }
+    const [again, much] = redo ? [] : this.saidBefore(how, all);
+    if (again) { this.howMuch(again, true, much); return; }
     // changing the words of an estimate: Claude is told the last answer, so only what you changed moves. Not if it's another food now
     const about = redo && gist(redo.old.src.text || '');
     this.estimate({ text: said }, redo && gist(said).some((w) => about.includes(w)) ? redo : {});
+  }
+  // The same words as last time are the same food, at the amount they meant then. "2 fried eggs in butter" after "3 fried eggs in butter" is 2 of it,
+  // but only when the 3 did turn out to be how many
+  saidBefore(how, all) {
+    const key = gist(how.name).join(' ');
+    for (const m of key ? all : []) {
+      if (!m.said) continue;
+      const [words, unit, n] = m.said, was = this.howMany(words);
+      if (gist(was.name).join(' ') !== key || !this.unitsOf(m).includes(unit)) continue;
+      if (was.n === how.n && was.unit === how.unit) return [m, [unit, n]];
+      if (was.n === n && was.unit === unit && how.n && how.unit === unit) return [m, [unit, this.fitTo(unit, how.n)]];
+    }
+    return [];
   }
   // src is { text }, { pic } or both. more: the barcode it goes with, whether it's a label, and when it's another go, the old answer: { old, was, name }
   async estimate(src, more = {}) {
@@ -143,6 +171,7 @@ class Food extends Cardio {
     const q = this.portion(m.n), odd = q && m.g && !Number.isInteger(Math.round(q * 1000) / 250), unit = odd ? (m.ml ? 'ml' : 'g') : 's'; this.setState({ food: '' }); this.show(m, { from: 'saved', had: true, unit, val: this.fitTo(unit, q * UNITS[unit].of(m)) });
   }
   usual(m) { return m && m.la && UNITS[m.la[0]] && (m.la[0] === 's' || m.g) ? tidyQ(m.la[1] / UNITS[m.la[0]].of(m)) || 1 : 1; }   // what one tap adds
+  asked(m, ask) { return tidyQ(ask[1] / UNITS[ask[0]].of(m)); }   // the amount that was typed, in servings
   unitsOf(m) { return m && m.g ? (m.ml ? ['s', 'ml', 'fl'] : ['s', 'g', 'oz']) : ['s']; }
   fitTo(unit, v) { const u = UNITS[unit]; return Math.min(u.max, Math.max(1 / u.round, Math.round(v * u.round) / u.round)); }
   servings(s = this.state.scan) { return tidyQ(s.val / UNITS[s.unit].of(s.item)); }
@@ -191,10 +220,11 @@ class Food extends Cardio {
   scanAdd() {
     const s = this.state.scan, { item, code } = s, n = item.n.trim(), q = this.servings(s);
     if (!n) { this.setState({ scan: { ...s, bare: true } }); return; }
-    const la = [s.unit, s.val], done = (name, qty) => { this.setState({ food: '' }); Store.setApp({ meals: (Store.data.app.meals || []).map((m) => (m.n === name ? { ...m, la } : m)) }); this.changed(); this.closeSheet(() => { this.eat(name, qty); this.menuAt = null; }); };
+    const typed = s.from === 'claude' && s.src && !s.src.pic && s.src.text;
+    const done = (name, qty, la = [s.unit, s.val]) => { const keep = { la, ...(typed ? { said: [typed, ...la] } : {}) }; this.setState({ food: '' }); Store.setApp({ meals: (Store.data.app.meals || []).map((m) => (m.n === name ? { ...m, ...keep } : m)) }); this.changed(); this.closeSheet(() => { this.eat(name, qty); this.menuAt = null; }); };
     if (s.from === 'saved') { if (s.had) { const by = tidyQ(q - this.portion(n)); this.closeSheet(() => { if (by) this.eat(n, by); }); } else done(n, q); return; }
     const old = Store.data.app.meals || [], at = old.findIndex((m) => code && m.code === code), tw = code ? null : this.twin(item);
-    if (tw) { done(tw.m.n, tidyQ(q * tw.k)); return; }
+    if (tw) { done(tw.m.n, tidyQ(q * tw.k), s.unit === 's' ? ['s', this.fitTo('s', s.val * tw.k)] : undefined); return; }
     const name = at >= 0 && old[at].n === n ? n : this.freeName(n), m = { ...bite({ ...item, n: name }), ...keepExtra(item), ...(code ? { code } : {}) };
     Store.setApp({ meals: [m].concat(old.filter((_, i) => i !== at)) }); this.changed();
     done(name, q);
@@ -254,7 +284,7 @@ class Food extends Cardio {
     return {
       ...this.macroVals(eatNow),
       gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : this.gapText(gaps), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => { if (!e.target.value) this.redo = null; this.setState({ food: e.target.value, guess: '' }); }, foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
-      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map((x) => { const q = this.portion(x.n), on = key === 'm' + x.n; return { id: x.n, n: x.n, info: (q && x.g && !Number.isInteger(tidyQ(q) * 4) ? comma(q * x.g) + (x.ml ? ' ml, ' : ' g, ') : q && x.un ? show(q) + ' ' + x.un[q === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, q || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : this.usual(x)); }, chipSay: q ? 'Remove one portion' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
+      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map(({ m: x, ask }) => { const q = this.portion(x.n), on = key === 'm' + x.n, want = ask && !q ? this.asked(x, ask) : 0, n = q || want; return { id: x.n, n: x.n, info: (n && x.g && !Number.isInteger(tidyQ(n) * 4) ? comma(n * x.g) + (x.ml ? ' ml, ' : ' g, ') : n && x.un ? show(n) + ' ' + x.un[n === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, n || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x, !!ask, ask); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : want || this.usual(x)); }, chipSay: q ? 'Remove one portion' : want ? 'Add this much' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
     };
   }
 }
