@@ -107,6 +107,8 @@ Things that aren't obvious:
 - What's said to the microphone never becomes a number nobody said. Claude answers null, the app shows a gray box (`talkHole`), and that line isn't logged. Only food is estimated.
 - An activity is kept by its name (`k`), and doesn't have to be in `MOVES`. Pickleball comes from the microphone and has minutes but no distance. `moveNames()` has all of them.
 - The microphone's workouts are always finished ones: no rest timer. They're called `MIXED` unless the day was named out loud, because a day opens with what was done on it last time, and "bench, 3 sets" would become all of Chest and tri.
+- What was typed to get a food is kept on it (`said`: the words, and the amount they turned out to be), because Claude's name for it is shorter. `hits()` searches both, and the same words again open that food without asking Claude (`saidBefore()`).
+- The box on Food grows so every word shows (`fitFood()`), up to 40% of the screen. The owner couldn't see the start of a long one.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.
 - The questions open once, in `greet()`. The tests switch it off, except `about_you.py`.
 - Nobody's weight goal is assumed. Until `app.aim` is set, Trends gives no advice.

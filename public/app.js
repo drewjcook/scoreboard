@@ -44,7 +44,7 @@ class App extends Say {
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
-  componentDidUpdate() { this.saveWork(); this.syncSeg(); this.draw(); const f = this.after; this.after = null; if (f) f(); }
+  componentDidUpdate() { this.saveWork(); this.syncSeg(); this.draw(); this.fitFood(); const f = this.after; this.after = null; if (f) f(); }
   componentWillUnmount() { clearInterval(this.clock); window.removeEventListener('resize', this.onSize); this.jobs.forEach(clearTimeout); this.letGo(); cancelAnimationFrame(this.raf); this.raf = 1; }
   draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); this.drawTalk(); }
 

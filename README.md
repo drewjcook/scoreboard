@@ -62,7 +62,9 @@ Each one can have a target. A gray number is one the app worked out, a black one
 
 Fiber, sugar and sodium started being kept in December 2026. A food without one shows "--", never 0, and a line under the box fills in what's missing with one question to Claude when it's tapped. The barcode list in the app doesn't have them, so for someone who follows one, a scan also asks Open Food Facts.
 
-Typing narrows the list to foods with every word typed. A food logged before is never sent to Claude again, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
+Typing narrows the list to foods with every word typed. When none has them all, as with a whole description, the closest ones are listed instead, by how many words they share. The words are looked for in a food's name and in what was typed to get it. Nothing goes to Claude until Add is tapped.
+
+A food logged before is never sent to Claude again, by its name or by the same description, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
 The camera reads a barcode by itself. A photo of food waits until you tap Estimate, so it can be taken again first, or have a description added: what a photo can't show, like the oil it was cooked in. Without one, only the photo is sent. Under the answer, Retake photo keeps the description and Edit description keeps the photo, and Claude is told its last answer so only what you changed moves. Food that was typed in can be reworded the same way. A nutrition label for a barcode that isn't in the lists is read as soon as it's photographed. The code is in `public/camera.js`.
 
