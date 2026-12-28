@@ -78,6 +78,12 @@ The log is kept on the phone and on the server. Settings, Save a copy puts every
 
 Two phones can log at the same time, even with no signal. Food, activities, saved foods, your own exercises, your own days and the exercises that go by 2.5 lb are put together line by line (`keys` in `push()` in `src/index.js`). A single number, like body weight, takes whichever phone was sent last.
 
+## Minimizing a lift
+
+The arrow at the top of a lift puts it down without finishing it, and so does dragging the top of it down. It turns into a bar above the tabs with the exercise, the set you're on and the rest that's left, and everything else works as usual. The colour runs out as you rest, and then it says Go. Tap the bar or drag it up and the lift is just as it was. The bar covers Push, Pull, Other and Can't lift until you finish.
+
+There's one lift at a time, so tapping a day takes you back to the one that's going. A workout from another day can still be changed or filled in, and the lift is there again afterwards. One left for twelve hours is finished by itself, and if iPhone closes the app the lift is on the screen when you open it again. The code is in `public/work.js`.
+
 ## A note on an exercise
 
 Add a note, under the sets in a workout, keeps one line with that exercise, like "seat on 4". It shows under the name every time, and a tap changes it. Clearing it takes it off. Friends you swap trends with don't see it.

@@ -48,6 +48,6 @@ class Settings extends Days {
   }
   settingsVals() {
     const s = this.state, aim = this.aim(), aims = AIMS.map(([k, t]) => ({ n: t, on: k === aim, bg: k === aim ? '#000' : '#E4E4E4', fg: k === aim ? '#fff' : '#000', go: () => this.setAim(k) }));
-    return { shAim: s.sheet === 'aim', aims, aimAsk: !aim && !s.view, aimT: (AIMS.find(([k]) => k === aim) || ['', 'Not set'])[1], prefAim: () => this.into(() => this.openSheet('aim')), saveCopy: () => this.saveCopy(), newApp: !!s.newer, renew: () => { if (!this.noClick) location.reload(); } };
+    return { shAim: s.sheet === 'aim', aims, aimAsk: !aim && !s.view, aimT: (AIMS.find(([k]) => k === aim) || ['', 'Not set'])[1], prefAim: () => this.into(() => this.openSheet('aim')), saveCopy: () => this.saveCopy(), newApp: !!s.newer && !this.barOn(), renew: () => { if (!this.noClick) location.reload(); } };
   }
 }

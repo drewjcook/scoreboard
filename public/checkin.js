@@ -107,6 +107,7 @@ class Checkin extends Trends {
     const did = this.did(ck), ate = Math.round(Stats.cals(D) || 0), last = this.lastMonth(), near = [s.mon - 1, s.mon, s.mon + 1].filter((b) => b >= 0 && b <= last), tall = this.tall = Math.max(5, this.state.page === TAB.check ? this.tall || 0 : 0, this.month(s.mon).rows);   // never shorter while you look, so the page can't jump
     const clock = (t) => { const q = ((t % 1440) + 1440) % 1440; return String(Math.floor(q / 60)).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0'); };
     const mins = (e) => { const [h, i] = e.target.value.split(':').map(Number); return Number.isFinite(h) && Number.isFinite(i) ? h * 60 + i : null; };
+    const going = s.mini && !!this.work && this.work.date === ck && !did.ms.length, bg = this.paint(going ? { ms: [...new Set(this.EX.map((x) => x.m))], cardio: did.cardio } : did);   // the lift that's been put down
     return {
       bwT: today ? 'Weight today' : 'Weight, ' + this.dated(ck, 'short'), cBack: () => { if (s.cback < this.oldest()) this.setCk(s.cback + 1); }, cFwd: () => { if (s.cback) this.setCk(s.cback - 1); }, cFirst: s.cback >= this.oldest(), cToday: today, cFwdC: today ? '#B8B8B8' : '#000',
       bwA: reel(Math.floor(bw.v + 0.001), 3), bwB: reel(Math.round(bw.v * 10) % 10, 1, true), bwC: bw.on ? '#000' : '#A3A3A3', bwOp: key === 'bw' || s.bwT !== null ? 0 : 1, onBw: key === 'bw', asideB: key === 'bw' ? 0 : 1, asideOn: key === 'bw' ? 'none' : 'auto',
@@ -119,7 +120,7 @@ class Checkin extends Trends {
       fives: [1, 2, 3, 4, 5].map((n) => ({ n, on: D.five === n, say: 'Rested ' + n + ' of 5', line: n > 1 ? '2px solid #000' : '0', pick: (e) => { if (e.detail === 0 && performance.now() - (this.rated || -1e4) > 700) { const off = D.five === n; this.check({ five: off ? undefined : n }); this.to('five', off ? 0 : n); } } })),
       fiveW: this.fw * 5 + 'px', fw: this.fw + 'px',
       // what the day held, and where to change it
-      didT: did.name || (today ? 'No workout yet' : 'No workout'), didBg: this.paint(did) || '#333', didFg: this.paint(did) ? '#000' : '#fff', didGo: () => { if (!this.noClick) this.goTab(TAB.lift, 0, s.cback); }, ateT: ate ? comma(ate) + ' cal' : 'No food', ateGo: () => { if (!this.noClick) this.goTab(TAB.food, 0, s.cback); },
+      didT: going ? s.name : did.name || (today ? 'No workout yet' : 'No workout'), didBg: bg || '#333', didFg: bg ? '#000' : '#fff', didGo: () => { if (this.noClick) return; if (going) this.tuck(false); else this.goTab(TAB.lift, 0, s.cback); }, ateT: ate ? comma(ate) + ' cal' : 'No food', ateGo: () => { if (!this.noClick) this.goTab(TAB.food, 0, s.cback); },
       months: near.map((b) => { const m = this.month(b), on = m.id === ck.slice(0, 8), i = on ? m.at + Number(ck.slice(8)) - 1 : 0; return { ...m, h: 44 + m.rows * 47 + 4 + 'px', on, x: (i % 7) / 7 * 100 + '%', y: 44 + Math.floor(i / 7) * 47 - 3 + 'px' }; }),
       monH: 44 + tall * 47 + 4 + 'px', monBack: () => { if (!this.noClick && s.mon < last) this.goMonth(s.mon + 1); }, monFwd: () => { if (!this.noClick && s.mon) this.goMonth(s.mon - 1); }, monOld: s.mon >= last, monNew: !s.mon, monBackC: s.mon >= last ? '#5A5A5A' : '#fff', monFwdC: s.mon ? '#fff' : '#5A5A5A'
     };

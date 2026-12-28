@@ -71,7 +71,7 @@ class Exercises extends Camera {
     this.setState({ fresh: '', freshK: 'load' });
     if (!this.list().some((x) => x.n === (had || { n }).n)) this.addEx((had || { n }).n);
   }
-  logged(n) { return this.works().some((w) => w.ex.some((x) => x.n === n && x.sets.length)) || (this.state.inWork && this.EX.some((x, i) => x.n === n && this.setsOf(i))); }
+  logged(n) { return this.works().some((w) => w.ex.some((x) => x.n === n && x.sets.length)) || (this.lifting() && this.EX.some((x, i) => x.n === n && (this.state.log[i] || []).length)); }
   editOwn(n) { const x = this.yours(n); if (x && !this.noClick) this.setState({ sheet: 'own', own: { was: n, n, m: x.m, kind: x.kind, fixed: this.logged(n) }, guess: '' }); }
   // a new name goes on every workout it's in, so its line on Trends carries on
   saveOwn() {
@@ -82,11 +82,11 @@ class Exercises extends Camera {
     const jot = n !== o.was && Store.data.app.notes, fine = n !== o.was && this.stepOf(o.was) < 5 && Store.data.app.fine, plan = Store.data.app.ownDays;
     Store.setApp({ custom: Store.data.app.custom.map((e) => (e.n === o.was ? next : e)), ...(jot && this.cueOf(o.was) ? { notes: jot.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(fine ? { fine: fine.map((x) => (x.n === o.was ? { ...x, n } : x)) } : {}), ...(plan && plan.some((d) => has(d.ex)) ? { ownDays: plan.map((d) => (has(d.ex) ? { ...d, ex: d.ex.map(as) } : d)) } : {}) });
     Object.values(Store.data.works).forEach((w) => { if (has(w.ex)) Store.setWork({ ...w, ex: w.ex.map(as) }); });
-    if (this.work && this.work.ex) this.work = { ...this.work, ex: this.work.ex.map(as) };
+    this.keepUp(as, (n) => n);
     if (this.build) this.build = this.build.map(as);
     if (this.draft) this.draft.ex = this.draft.ex.map(as);
     this.changed();
-    if (this.state.inWork && has(this.EX)) { const cur = this.EX[this.state.ex].n === o.was; this.EX = this.EX.map((e) => (e.n === o.was ? { ...as(e), ...how } : e)); this.bests(); this.listDirty = true; if (cur && how.kind) this.setState({ w: how.w, r: how.r }); }
+    if (this.lifting() && has(this.EX)) { const cur = this.EX[this.state.ex].n === o.was; this.EX = this.EX.map((e) => (e.n === o.was ? { ...as(e), ...how } : e)); this.bests(); this.listDirty = true; if (cur && how.kind) this.setState({ w: how.w, r: how.r }); }
     this.setState({ sheet: 'ex', own: null, guess: '', muscle: o.m, ...(this.state.lift === o.was ? { lift: n } : {}) });
   }
   dropOwn() { const o = this.state.own; Store.setApp({ custom: (Store.data.app.custom || []).filter((x) => x.n !== o.was) }); this.changed(); this.setState({ sheet: 'ex', own: null, guess: '' }); }   // workouts that have it keep it

@@ -15,20 +15,20 @@ const RECIPE = (link) => 'Make a shortcut named Scoreboard sleep with exactly th
 // the time frames this phone was left on
 const kept = () => { try { return JSON.parse(localStorage.getItem(Net.name('scoreboard-frames'))) || {}; } catch (e) { return {}; } };
 
-class App extends Say {
+class App extends Work {
   constructor(p) {
     super(p);
     this.EX = [BLANK]; this.best = [0]; this.jobs = []; this.ver = 0; this.hv = null; this.order = [0, 1, 2, 3];
     const app = Store.data.app;
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
-      page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, name: '', grow: null, sum: null, tmp: null, slp: null, cue: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
+      page: TAB.lift, back: 0, near: 0, cback: 0, mon: 0, inWork: false, mini: false, name: '', grow: null, sum: null, tmp: null, slp: null, cue: null, fv: null, bwT: null, food: '', guess: '', flyT: '',
       sheet: null, muscle: 'chest', fresh: '', freshK: 'load', own: null, dayEd: null, newer: false, quiz: null, meal: null, pastDay: null, act: { k: 'Treadmill', min: 30, d: 0 }, actT: null, col: null, scan: null, amtT: null, cam: null, nt: null, up: '', link: '', acct: null, pop: null, view: null, ask: null, me: '', palMe: '', meT: '', pals: [], palsLeft: [], palN: '', palS: '', palX: '', keyV: '', keyS: '', cashV: '', cashFix: false, cashing: false, fill: '', lift: '', fr: kept(), scrub: null, wsc: null, said: '', talk: null, undo: null
     };
     this.tf = this.tt = Array(POINTS).fill(0);
     this.fit(); this.now = this.dayKey(); this.sort();
     const g = (h) => this.gest(h);
-    this.g = { home: g(this.homeG()), tabs: g(this.tabsG()), row: g(this.rowG()), rest: g(this.restG()), seg: g(this.segG()), sleep: g(this.sleepG()), five: g(this.fiveG()), meal: g(this.mealG()), chart: g(this.chartG()), lift: g(this.liftG()), wt: g(this.weightG()), sheet: g(this.sheetG()), order: g(this.orderG()), strip: g(this.stripG()), night: g(this.nightG()), lanes: g(this.lanesG()), month: g(this.monthG()), cols: g(this.colsG()) };
+    this.g = { home: g(this.homeG()), tabs: g(this.tabsG()), row: g(this.rowG()), rest: g(this.restG()), seg: g(this.segG()), sleep: g(this.sleepG()), five: g(this.fiveG()), meal: g(this.mealG()), chart: g(this.chartG()), lift: g(this.liftG()), wt: g(this.weightG()), sheet: g(this.sheetG()), order: g(this.orderG()), strip: g(this.stripG()), tuck: g(this.tuckG(false)), mini: g(this.tuckG(true)), night: g(this.nightG()), lanes: g(this.lanesG()), month: g(this.monthG()), cols: g(this.colsG()) };
   }
   componentDidMount() {
     this.q = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,14 +39,14 @@ class App extends Say {
     // a photo chosen from the library, or taken with the iPhone's own camera when the live one is blocked
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f && e.target.id === 'copy-file') this.bringCopy(f); else if (f) this.photoFile(f); });
     this.resume(); this.line();
-    Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.state.inWork && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
+    Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.lifting() && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') { this.tick(); this.checkPals(); } else this.cutOff(); });
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
   componentDidUpdate() { this.saveWork(); this.syncSeg(); this.draw(); this.fitFood(); const f = this.after; this.after = null; if (f) f(); }
   componentWillUnmount() { clearInterval(this.clock); window.removeEventListener('resize', this.onSize); this.jobs.forEach(clearTimeout); this.letGo(); cancelAnimationFrame(this.raf); this.raf = 1; }
-  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); this.drawTalk(); }
+  draw() { this.drawRail(); this.drawRoll(); this.drawNav(); this.drawMini(); this.drawHome(); this.drawSeg(); this.drawCheck(); this.drawMonths(); this.drawFood(); this.drawTrend(); this.drawRow(); this.drawSheet(); this.drawCam(); this.drawNights(); this.drawTalk(); }
 
   // ================= size: fills any phone; on a computer it sits in a phone-sized frame
   fit() {
@@ -88,87 +88,6 @@ class App extends Say {
   sinceMuscle(m) {
     if (m === 'cardio') { const a = this.moved()[0]; return a ? Stats.num(this.now) - Stats.num(a.date) : undefined; }
     return this.memo('since', () => { const o = {}; this.finished().forEach((w) => w.ex.forEach((x) => { if (x.sets.length && !(x.m in o)) o[x.m] = Stats.num(this.now) - Stats.num(w.date); })); return o; })[m];
-  }
-
-  // ================= workouts: open, save, finish
-  lastOf(n, date, id) { const w = this.finished().find((q) => q.id !== id && q.date <= date && q.ex.some((x) => x.n === n && x.sets.some((s) => !s.warm))); return w ? w.ex.find((x) => x.n === n).sets.filter((s) => !s.warm).map((s) => [s.w, s.r]) : []; }
-  exOf(x, date, id) { const k = this.known(x.n) || x; return { n: x.n, t: k.t || x.n.slice(0, 10), m: k.m, kind: k.kind, w: k.w || 0, r: k.r || 10, last: this.lastOf(x.n, date, id) }; }
-  bests() {
-    const L = this.lifts(), bw = this.heavy(), top = (x) => Math.max(0, ...this.finished().flatMap((w) => w.ex.filter((y) => y.n === x.n).map((y) => Stats.best(y, bw) || 0)));
-    this.best = this.EX.map((x) => (!L[x.n] ? 0 : Math.round(x.kind === 'body' ? top(x) : Math.max(...L[x.n].pts.map((p) => p.v)))));   // pull-ups and dips all count at today's weight, so only getting stronger is a new best
-  }
-  heavy() { return Stats.weightOn(Store.data.days, this.now); }
-  resume() {
-    const w = this.works().find((q) => !q.done);
-    if (!w) return;
-    if (Date.now() - (w.upd || w.start) > 12 * 36e5) { if (w.ex.some((x) => x.sets.length)) Store.setWork({ ...w, done: true, end: w.upd, rest: null }); else Store.dropWork(w.id); this.changed(); return; }
-    this.openWork(w);
-  }
-  openWork(w) {
-    this.work = w; this.EX = w.ex.map((x) => this.exOf(x, w.date, w.id)); this.bests();
-    const log = {}; w.ex.forEach((x, i) => { log[i] = this.copy(x.sets); });
-    const ex = Math.min(w.cur || 0, this.EX.length - 1), r = w.rest, el = r ? Math.floor((Date.now() - r.t0) / 1000) : 0, on = !!r && !w.done, run = on && el < r.dur;   // a rest that ended while the app was closed still says so
-    if (on) this.t0 = r.t0;
-    this.saved = log; this.savedRest = on ? r.t0 + ':' + r.dur : ''; this.place('at', ex); this.place('down', 1); this.seen = undefined;
-    this.after = () => this.enterWork();
-    this.setState({ inWork: true, name: w.name, ex, log, ...this.fresh(ex, log[ex]), run, el: run ? el : 0, over: on && !run, ...(on ? { dur: r.dur } : {}) });
-  }
-  saveWork() {
-    const s = this.state;
-    if (!s.inWork || !this.work) return;
-    const rest = s.run || s.over ? this.t0 + ':' + s.dur : '';
-    if (s.log === this.saved && rest === this.savedRest && !this.listDirty) return;
-    const any = Object.values(s.log).some((a) => a.length);
-    this.saved = s.log; this.savedRest = rest; this.listDirty = false;
-    if (!any && !Store.data.works[this.work.id]) return;
-    this.work = { ...this.work, upd: Date.now(), cur: s.ex, rest: s.run || s.over ? { t0: this.t0, dur: s.dur } : null, ex: this.EX.map((x, i) => ({ n: x.n, t: x.t, m: x.m, kind: x.kind, sets: s.log[i] || [] })) };
-    Store.setWork(this.work); this.changed();
-    if (s.dur !== (Store.data.app.dur || 180)) Store.setApp({ dur: s.dur });
-  }
-  finish() {
-    const s = this.state, by = {}, w = this.work;
-    this.stopRoll(); this.letGo();
-    this.EX.forEach((e, i) => (s.log[i] || []).filter((x) => !x.warm).forEach((x) => {
-      const b = by[e.m] = by[e.m] || { m: e.m, lb: 0, sets: 0 };
-      b.sets++; b.lb += [x, ...x.d].reduce((a, q) => a + q.w * (e.kind === 'time' ? 0 : q.r), 0);
-    }));
-    const all = Object.values(by), again = w.done, stored = Store.data.works[w.id];
-    if (stored) { if (Object.values(s.log).some((a) => a.length)) Store.setWork({ ...this.work, done: true, end: w.end || Date.now(), rest: null }); else Store.dropWork(w.id); this.changed(); if (s.back) this.sort(); }
-    this.work = null; this.saved = undefined;
-    if (!all.length || again) { this.leaveWork(); return; }
-    const lb = all.reduce((a, b) => a + b.lb, 0), sets = all.reduce((a, b) => a + b.sets, 0), top = lb || sets, room = this.H - 350 - this.low, unit = Math.min(96, room / sets), low = Math.min(62, room / all.length);
-    this.after = () => {
-      const f = this.box(this.$('finish')), at = (f.x + f.w / 2) + 'px ' + (f.y + 22) + 'px)';
-      this.move(this.$('sum'), [{ clipPath: 'circle(0px at ' + at }, { clipPath: 'circle(1000px at ' + at }], { duration: 420, easing: 'cubic-bezier(.45,.05,.45,1)' });
-      [...this.el.querySelectorAll('[data-fall]')].reverse().forEach((el, i) => this.move(el, [{ transform: 'translateY(' + -this.H + 'px)', easing: 'cubic-bezier(.5,0,.85,.5)' }, { transform: 'none', offset: 0.55, easing: 'cubic-bezier(.1,.6,.4,1)' }, { transform: 'translateY(-22px)', offset: 0.72, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'none', offset: 0.88 }, { transform: 'none' }], { duration: 620, delay: 260 + i * 170 }));
-      this.later(() => this.setState((q) => (q.sum ? { sum: { ...q.sum, n: top } } : {})), 300);
-    };
-    this.setState({ run: false, sum: { n: 0, lb, sets, rows: all.map((b) => ({ m: b.m, h: Math.max(low, b.sets * unit), sets: b.sets })) } });
-  }
-  leaveWork() {   // slides the workout away
-    const out = () => { this.setState({ inWork: false, run: false, over: false, sure: false }); this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); };
-    this.to('down', 0, { k: 220, c: 26 });
-    const a = this.move(this.$('work'), [{ transform: 'none' }, { transform: 'translateY(' + this.H + 'px)' }], { duration: 300, easing: 'cubic-bezier(.6,0,.6,1)', fill: 'both' });
-    if (a) a.onfinish = out; else out();
-  }
-  // a finished workout can be deleted whole. The first tap asks, the second does it
-  deleteWork() {
-    if (!this.work || !this.work.done || this.noClick) return;
-    clearTimeout(this.unsure);
-    if (!this.state.sure) { this.setState({ sure: true }); this.unsure = setTimeout(() => this.setState({ sure: false }), 3500); return; }
-    const id = this.work.id;
-    this.stopRoll(); this.letGo(); this.work = null; this.saved = undefined;
-    Store.dropWork(id); this.changed(); this.sort(); this.leaveWork();
-  }
-  sumClose() {
-    if (!this.state.sum || this.shutting) return;
-    this.shutting = true;
-    this.setState({ inWork: false });
-    this.to('down', 0, { k: 220, c: 26 });
-    this.later(() => this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })), 320);
-    const end = () => { this.shutting = false; this.setState({ sum: null }); };
-    const a = this.move(this.$('sum'), [{ clipPath: 'inset(0 0 0% 0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: 340, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'both' });
-    if (a) a.onfinish = end; else end();
   }
 
   // ================= bottom tabs
@@ -231,7 +150,7 @@ class App extends Say {
     const px = 1 + held * 0.085, py = 1 + held * 0.065, mid = this.tw / 2;
     a.style.transform = 'translateX(' + (at * this.tw).toFixed(2) + 'px) scale(' + px.toFixed(4) + ',' + py.toFixed(4) + ')';
     this.$('pillIn').style.transform = 'translate(' + (mid - (mid + at * this.tw) / px).toFixed(2) + 'px,' + (25 - 25 / py).toFixed(2) + 'px) scale(' + (1 / px).toFixed(4) + ',' + (1 / py).toFixed(4) + ')';
-    this.$('tabs').style.transform = 'translate(' + (Math.sign(x - at) * pull / 2).toFixed(2) + 'px,' + (this.sp('down', 0).x * 110).toFixed(2) + 'px) scale(' + (s + pull / wide).toFixed(4) + ',' + (s - 0.02 * pull / Math.max(1, room)).toFixed(4) + ')';
+    this.$('tabs').style.transform = 'translate(' + (Math.sign(x - at) * pull / 2).toFixed(2) + 'px,' + ((this.state.mini ? Math.min(1, Math.max(0, 1 - this.sp('tuck', 0).x) * 2) : this.sp('down', 0).x) * 110).toFixed(2) + 'px) scale(' + (s + pull / wide).toFixed(4) + ',' + (s - 0.02 * pull / Math.max(1, room)).toFixed(4) + ')';
   }
 
   // ================= day picker
@@ -253,7 +172,7 @@ class App extends Say {
   // a past day on any phone: the name shrinks and the lines close up until every exercise fits. The buttons always do
   dayFit(name, wide, big, n, btns) {
     const rows = (t, size) => t.split(' ').reduce(([k, at], x) => { const z = this.wideAs(x + ' ', size); return at + z - this.wideAs(' ', size) > wide && at ? [k + 1, z] : [k, at + z]; }, [1, 0])[0];
-    const said = btns.reduce((a, t) => a + this.wideAs(t, 1), 0), pad = btns.length > 1 && said * 26 + 80 + 6 > wide ? 12 : 20, btn = Math.max(18, Math.min(26, Math.floor((wide - pad * 2 * btns.length - 6) / Math.max(1, said)))), tall = this.H - 254 - this.m.foot;
+    const said = btns.reduce((a, t) => a + this.wideAs(t, 1), 0), pad = btns.length > 1 && said * 26 + 80 + 6 > wide ? 12 : 20, btn = Math.max(18, Math.min(26, Math.floor((wide - pad * 2 * btns.length - 6) / Math.max(1, said)))), tall = this.H - 254 - this.m.foot - (this.barOn() ? 56 : 0);
     const word = this.fits(name.replace(/ /g, '\n'), wide), T = (name.length > 14 ? [60, 48] : [80, 60, 48]).map((n) => Math.min(n, Math.floor(word))).map((size) => ({ size, free: tall - 16 - rows(name, size) * size * 0.88 - (big ? 54 : 16) - 14 - 56 - 8 })), t = T.find((x) => x.free >= n * 34) || T[T.length - 1], row = Math.max(34, Math.min(45, Math.floor(t.free / Math.max(1, n))));
     return { size: t.size, row, room: Math.max(2, Math.floor(t.free / row)), btn, pad };
   }
@@ -313,37 +232,6 @@ class App extends Say {
     if (this.noClick) return;
     const day = this.state.pastDay;
     this.closeSheet(() => this.begin(d[0], { t: this.H, b: this.H, l: 0, r: this.W }, d[1], Math.floor(Math.min(d[0].length > 14 ? 62 : 74, this.fits(d[1], (this.W - 44) / 1.22))) + 'px', this.H, 1, 0, null, null, day));
-  }
-  begin(name, q, label, size, y, z, x = 0, names, open, day = this.now) {   // open: a workout to go back into instead of a new one. day: the date it's for
-    if (this.state.grow || this.state.inWork) return;
-    this.EX = open ? open.ex.map((x) => this.exOf(x, open.date, open.id)) : names ? names.map((n) => this.exOf({ n }, day)) : this.listFor(name, day);
-    this.bests();
-    const c = COLOR[this.EX[0].m];
-    this.after = () => {
-      const o = { duration: 340, easing: 'cubic-bezier(.55,0,.15,1)', fill: 'both' };
-      const a = this.move(this.$('grow'), [{ visibility: 'visible', clipPath: 'inset(' + q.t + 'px ' + (this.W - q.r) + 'px ' + (this.H - q.b) + 'px ' + q.l + 'px)' }, { visibility: 'visible', clipPath: 'inset(0px 0px 0px 0px)' }], o);
-      const n = this.move(this.$('growN'), [{ transform: 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')' }, { transform: 'translate(0px,' + this.H * 0.38 + 'px) scale(1.22)' }], o);
-      const go = () => {
-        if (open) { this.place('open', 0); this.place('out', 0); this.hv = null; this.openWork(open); this.after = () => { if (a) a.cancel(); if (n) n.cancel(); this.setState({ grow: null }); this.enterWork(); }; return; }
-        this.place('at', 0); this.place('open', 0); this.place('out', 0); this.seen = undefined; this.hv = null;
-        const t = Date.now(); this.work = { id: day + '-' + t.toString(36), date: day, name, start: t, done: day !== this.now }; this.none = {}; this.saved = this.none; this.savedRest = '';
-        this.after = () => { if (a) a.cancel(); if (n) n.cancel(); this.setState({ grow: null }); this.enterWork(); };
-        this.setState({ inWork: true, name, ex: 0, log: this.none, ...this.fresh(0, []), run: false, over: false, el: 0, lag: 0, tune: false, pr: null });
-      };
-      if (a) a.onfinish = () => this.later(go, 70); else go();
-    };
-    this.to('down', 1, { k: 260, c: 30 });
-    this.setState({ grow: { label, size, c }, ex: 0 });   // the last workout may have been left on an exercise further down than this one goes
-  }
-  enterWork() {
-    const ease = 'cubic-bezier(.2,.9,.25,1)';
-    this.move(this.$('wave'), [{ clipPath: 'inset(0px 0 0 0)' }, { clipPath: 'inset(' + (this.H - this.P) + 'px 0 0 0)' }], { duration: 380, easing: 'cubic-bezier(.4,0,.15,1)' });
-    this.move(this.$('panel'), [{ transform: 'translateY(' + this.P + 'px)' }, { transform: 'none' }], { duration: 460, delay: 60, easing: ease });
-    this.move(this.$('rail'), [{ transform: 'translateX(60px)' }, { transform: 'none' }], { duration: 380, delay: 140, easing: ease });
-    this.rise('name', 200);
-    this.rowEls().forEach((el, i) => this.move(el, [{ transform: 'perspective(500px) rotateX(-92deg)' }, { transform: 'perspective(500px) rotateX(0deg)' }], { duration: 240, delay: 300 + i * 60, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
-    this.move(this.$('bar'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 260, delay: 320, easing: ease });
-    const i = this.board().rows.findIndex((x) => x.on); if (i > 0) this.follow(i);
   }
   mark(m) { const d = Store.day(this.now), old = d.mark && d.mark.min ? [{ id: 'was', k: d.mark.k, min: d.mark.min }] : []; Store.setDay(this.now, { mark: d.mark && d.mark.k === m.k ? undefined : m, ...(old.length ? { cardio: old.concat(d.cardio || []) } : {}) }); this.changed(); this.setState({}); }
   // what a past day looks like
@@ -495,7 +383,7 @@ class App extends Say {
     return { ...v, g: this.g, W: px(W), H: px(H), fL: this.left + 'px', fT: this.top + 'px', fW: (W * this.k).toFixed(2) + 'px', fH: (H * this.k).toFixed(2) + 'px', under: px(this.low), place: 'scale(' + this.k + ')', mz: { num: px(m.num), fs: px(m.fs), step: px(m.step), log: px(m.log), gap: px(m.gap), pad: px(m.pad), foot: px(m.foot), P: px(this.P) }, BH: px(this.BH), barLeft: px((W - this.tw * 4 - 10) / 2), barW: px(this.tw * 4 + 10), tw: px(this.tw), tw4: px(this.tw * 4), tabF: this.tw < 84 ? '23px' : '25px',
       num: { bw: num('bw'), rng: num('rng'), goal: num('goal'), min: num('min'), dist: num('dist'), srv: num('srv') }, tapNum: (e) => this.tapNum(e),
       // workout
-      inWork: s.inWork, wasDone: !!(this.work && this.work.done && Store.data.works[this.work.id]), whenT: this.work && this.work.date !== this.now ? words(this.work.date, { month: 'short', day: 'numeric' }) : 'Today', wipe: () => this.deleteWork(), wipeT: s.sure ? 'Tap again to delete it' : 'Delete workout', wipeC: s.sure ? '#FF8A5C' : '#fff', finish: () => this.finish(), finishT: this.work && this.work.done ? 'Done' : 'Finish', rows: v.rows.map((x) => ({ ...x, swipe: x.set !== undefined && !x.on ? '1' : '0' })),
+      ...this.miniVals(), wasDone: !!(this.work && this.work.done && Store.data.works[this.work.id]), whenT: this.work && this.work.date !== this.now ? words(this.work.date, { month: 'short', day: 'numeric' }) : 'Today', wipe: () => this.deleteWork(), wipeT: s.sure ? 'Tap again to delete it' : 'Delete workout', wipeC: s.sure ? '#FF8A5C' : '#fff', finish: () => this.finish(), finishT: this.work && this.work.done ? 'Done' : 'Finish', rows: v.rows.map((x) => ({ ...x, swipe: x.set !== undefined && !x.on ? '1' : '0' })),
       isSet: v.isSet && kind !== 'time', isTime: v.isSet && kind === 'time', rMinus: kind === 'time' ? '\u22125' : '\u22121', rPlus: kind === 'time' ? '+5' : '+1', rLess: kind === 'time' ? '5 seconds less' : '1 rep less', rMore: kind === 'time' ? '5 seconds more' : '1 rep more', wOff: kind === 'time' ? 'none' : 'grid',
       lefts: v.lefts.map((x) => ({ ...x, pick: () => { if (!this.noClick) x.pick(); } })), toggleTune: () => { if (!this.noClick) v.toggleTune(); }, tabFs: this.EX.length > 7 ? '19px' : '24px', addMore: () => { this.added = undefined; this.openSheet('ex', { muscle: this.EX[s.ex].m }); },
       ...(rd ? { level: 'translateY(' + ((1 - rd.R / rd.ref) * 100).toFixed(2) + '%)', levelT: 'transform .07s linear', asideW: 0, asideR: 0 } : {}), rdOn: !!rd, rdHide: rd ? 0 : 1, rdText: rd ? Math.floor(rd.R / 60) + ':' + String(rd.R % 60).padStart(2, '0') : '', rdLabel: s.run ? 'left to rest' : 'rest between sets',
