@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     ok(seen==['8 weeks','6 months','1 year','all time'],'the lengths are '+', '.join(seen))
     b=a.p.locator('[data-a=tHead] [data-drag]').bounding_box(); a.drag(b['x']+30,b['y']+20,b['x']+30,b['y']-45,n=16); a.w(1300); t=a.p.locator('[data-a=tHead] [data-drag] button').inner_text(); ok(t!='8 weeks' and head()==gain(name,BACK[t]),'and it still rolls under a finger, to '+t)
     # ---- picking one from the list
-    pips=lambda: a.js("(()=>{const e=[...document.querySelectorAll('[data-a=tHead]>div:first-child>span')].map(x=>x.getBoundingClientRect());return [e.length,e[e.length-1].right,e.findIndex(r=>r.width>30)]})()")
+    pips=lambda: a.js("(()=>{const e=[...document.querySelectorAll('[data-a=pips]>span')].map(x=>x.getBoundingClientRect());return [e.length,e[e.length-1].right,e.findIndex(r=>r.width>30)]})()")
     n,right,at=pips(); ok(n==len(LIFTS) and right<=w-19,'a mark for all %d lifts, and they fit'%n); a.p.locator('[data-a=tCap]').tap(); a.w(900); a.shot(); L=a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].map(e=>e.innerText.split('\\n'))"); ok(sorted(x[0] for x in L)==sorted(n for n,_ in LIFTS),'the list has every lift')
     sh=lambda v:int(v.replace('\u2212','-').replace('+','').split(' ')[0]); ok(all(sh(v)==gain(n,BACK[t]) for n,v in L),'each with how far it went'); ok(a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].every(e=>e.offsetHeight>=44)"),'big enough to hit')
     ok(a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].map(e=>getComputedStyle(e).backgroundColor).filter((c,i,A)=>i&&c!==A[i-1]).length")<=8,'the same muscle together'); a.p.locator('[data-a=sheet] [aria-pressed]').last.tap(); a.w(1200); a.shot()
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
         n={'8 weeks':8,'6 months':26,'1 year':53,'All time':31}[t]; wide=14 if t=='All time' else 7; run=[m for i,m in moves.items() if i<n*wide and m['k']=='Run']
         ok(bars==n,'cardio, %s: %d bars'%(t,bars)); ok('%d times, %.1f mi'%(len(run),sum(m['d'] for m in run)) in s,'and what they add up to'); ok('last %d days'%wide in s,'one bar is %d days'%wide)
     each('move',cardio); a.shot()
-    b=P('[data-a=cardio] [role=img]').bounding_box(); a.T('Start',24,b['y']+60); a.w(300); s=txt('[data-a=cardio] h2'); a.T('End'); a.w(200); ok(' to ' in s,'a finger on the first bar says when: '+s)
+    b=P('[data-a=cardio] [role=img]').bounding_box(); a.T('Start',24,b['y']+60); a.w(400); s=txt('[data-a=cardio] h2'); a.T('End'); a.w(200); ok(' to ' in s,'a finger on the first bar says when: '+s)
     def avg7(i): v=[days[K(j)]['bw'] for j in range(i,i+7) if K(j) in days]; return mean(v) if len(v)>1 else None
     def weight(t,back):
         s=txt('[data-of=wt]')

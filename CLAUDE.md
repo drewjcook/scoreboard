@@ -77,7 +77,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `M
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
 | `macros.js` | Which food numbers someone follows, the big one, their targets (`fuel`), and the numbers at the top of Food (`MACRO` has every one) |
-| `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), and the list of lifts |
+| `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), swiping between lifts (`liftG`, `row()`), and the list of them |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
 | `store.js`, `net.js` | Saving on the phone first, then to the server. Works with no signal |
@@ -99,6 +99,8 @@ Things that aren't obvious:
 - Don't hide something with `visibility` or `inert` if what's inside it gets animated. Chrome can leave the inside stuck that way (a finished animation keeps the old style), and the lift came back empty. `drawMini()` makes it see-through instead.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
 - Someone's own day is known by its name, in `app.split` and on every workout done on it, so renaming one renames those workouts. It can't have the name of a day in `DAYS`. It says Done only once that very day was done; the app's own days go by muscle.
+- **A sideways finger anywhere on the top block of Trends moves between lifts.** The graph only reads out points when the finger rests first, or taps. It used to grab the finger at once, and the owner found it hard to swipe and easy to set off by mistake. No graph on a page that scrolls may react to the first touch: use `graphG()`.
+- Lifts sit in a row like the days on Lift (`slot`, and the spring `line`). The ones either side are always drawn, so nothing has to load as they're pulled in. `LIVE` is only on the one on the page, so `$('tCap')` and the like never find a neighbour.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A photo goes to Claude only when Estimate is tapped, so nobody pays for a blurry one. `note` in `src/claude.js` is how the app used to send a correction: keep it for phones that haven't updated.
 - A sleep link can only add sleep, nothing else.

@@ -46,7 +46,7 @@ Swiping back on the first page does the same for a workout or cardio. A workout 
 
 ## Trends
 
-Every graph has its own length, from a week or eight weeks up to a year, and this phone remembers each one. "All time" shows up once a log is more than a year old. Tap the length to change it, or roll it on the lift. Tap the lift's name for a list of all of them, or swipe. The nights of sleep go from two weeks to six months, where each bar is a week's average. Calories you burn has no length, because it's only right for the last three or four weeks. The code is in `public/trends.js`.
+Every graph has its own length, from a week or eight weeks up to a year, and this phone remembers each one. "All time" shows up once a log is more than a year old. Tap the length to change it, or roll it on the lift. Swipe sideways anywhere on the lift for the next one. Rest a finger on its line to read it, or tap a point. Tap the lift's name for a list of all of them. The nights of sleep go from two weeks to six months, where each bar is a week's average. Calories you burn has no length, because it's only right for the last three or four weeks. The code is in `public/trends.js`.
 
 Sets a week counts working sets for each muscle, not warm-ups, and averages them over the length you pick. A newer log is only divided by its own weeks.
 

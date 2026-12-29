@@ -93,7 +93,7 @@ class Motion extends DCLogic {
     if (!q) return;
     const k = this.el.getBoundingClientRect().width / this.el.offsetWidth || 1, up = (q.y - e.clientY) / k;
     if (!q.on) {
-      if (Math.abs(up) < 6) return;
+      if (Math.abs(up) < (q.key === 'rng' ? 16 : 6)) return;   // the time range sits where a thumb swipes between lifts, so it waits to see which way that's going
       q.on = this.dragged = true; q.y = e.clientY;
       return this.openRoll(q.key);
     }
