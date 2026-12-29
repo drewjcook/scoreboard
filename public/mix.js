@@ -180,7 +180,7 @@ class Mix extends Food {
   // ----------------- everything the list shows
   scanVals() {
     const v = super.scanVals(), s = this.state, sn = s.scan || {}, it = sn.item || {}, mixOn = v.found && !!it.mix, key = s.roll ? s.roll.key : '', set = (more) => this.setState({ scan: { ...this.pot(), ...more } });
-    if (!mixOn) return { ...v, plain: v.found, mixOn: false, tailUp: '0px' };
+    if (!mixOn) return { ...v, mixOff: v.found, mixOn: false, tailUp: '0px' };
     const typing = sn.mixT !== null && sn.mixT !== undefined, left = inIt(it.mix).length, room = this.W - 40 - 144 - 12, busy = sn.addS === 'busy', edit = sn.from === 'edit';
     const snug = (a, b, big, small) => { const w = this.wideAs(a, big) + this.wideAs(' ' + b, small), k = Math.min(1, room / w); return [Math.floor(big * k) + 'px', Math.floor(small * k) + 'px']; };
     const rows = it.mix.map((i, k) => {
@@ -193,7 +193,7 @@ class Mix extends Food {
     });
     const [sf, sw] = snug(inParts(sn.val || 1), v.srvW, 64, 34), had = sn.add || '';
     return {
-      ...v, plain: false, mixOn, tailUp: '-24px', mixOne: edit, mixRows: rows, mixMany: !edit, mixSrv: inParts(sn.val || 1), mixSf: sf, mixSw: sw, mixSo: s.amtT !== null ? 0 : 1, serving: '',
+      ...v, mixOff: false, mixOn, tailUp: '-24px', mixOne: edit, mixRows: rows, mixMany: !edit, mixSrv: inParts(sn.val || 1), mixSf: sf, mixSw: sw, mixSo: s.amtT !== null ? 0 : 1, serving: '',
       mixT: had, mixTyped: (e) => set({ add: e.target.value, addS: this.pot().addS === 'busy' ? 'busy' : '' }), mixKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); if (had.trim()) this.mixAdd(); else e.target.blur(); } }, mixHint: !had, mixGo: () => { if (document.activeElement && document.activeElement.id === 'mix-add') document.activeElement.blur(); this.mixAdd(); }, mixGoOn: !!had.trim(), mixGoT: 'Add', mixBusy: busy, amtKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.mixNudge(e.key === 'ArrowUp' ? 1 : -1); } }, mixSay: busy ? '' : sn.addS || '', mixNear: (e) => this.mixNear(e), mixLeft: () => this.mixLeft(),
       mixHits: busy ? [] : this.mixHits().map(({ i }) => { const w = wayOf(i), a = muchOf(i, w); return { id: i.n, n: i.n, a: inParts(a, w) + ' ' + wordFor(i, w, a), go: () => { if (document.activeElement) document.activeElement.blur(); this.mixPush(i); }, say: 'Add ' + i.n }; }),
       addT: edit || sn.had ? 'Save' : 'Add', wrongT: sn.from === 'saved' ? 'Edit this food' : 'Enter the numbers myself',

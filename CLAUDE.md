@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app. The names given to the page in `renderVals()` are shared the same way: a `plain` in Food once hid Warm-up on the workout screen.)
 
 | File | What's in it |
 | --- | --- |
