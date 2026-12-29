@@ -1,11 +1,12 @@
 /* Food: what you ate, how much, and Claude's estimates. The camera is in camera.js.
      days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, fi, su, na, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat, fiber, sugar
                        and milligrams of sodium for one serving, and how many. Only c and p are always there
+                       `mix` is what was in it, only on a day it wasn't quite the saved food: see mix.js
      app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap. `said` is what was typed to get it, and
                        the amount that turned out to be: ['3 fried eggs in butter', 's', 3] */
 const FIELDS = ['c', 'p', 'k', 's', 'u', 'fi', 'su', 'na'];
 const bite = (m) => { const e = { n: m.n }; FIELDS.concat('g', 'ml').forEach((f) => { if (m[f] !== undefined) e[f] = m[f]; }); return e; };
-const EXTRA = ['sv', 'g', 'ml', 'un', 'code', 'la', 'said'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], its barcode, the amount you last had ["g", 140]
+const EXTRA = ['sv', 'g', 'ml', 'un', 'mix', 'code', 'la', 'said'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], what's in it, its barcode, the amount you last had ["g", 140]
 const keepExtra = (m) => Object.fromEntries(EXTRA.filter((f) => m && m[f] !== undefined).map((f) => [f, m[f]]));
 const amount = (v, max) => { const n = v === '' || v === null || v === undefined ? NaN : Math.round(+v * 10) / 10; return n >= 0 && n <= max ? n : undefined; };
 // the ways to say how much: `of` is how many of them make one serving of food x
@@ -72,9 +73,9 @@ class Food extends Cardio {
   fitFood() { const e = this.$('food'), now = this.W + this.state.food; if (!e || now === this.fitted) return; this.fitted = now; e.style.height = '0px'; e.style.height = Math.max(50, Math.min(Math.floor((this.H * 0.4 - 24) / 26) * 26 + 24, e.scrollHeight)) + 'px'; }
   foundIt() { this.redo = null; if (this.state.food) { this.menuAt = null; this.setState({ food: '' }); } }   // back to the whole list, with what you just added on top
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
-  setPortion(n, q) {
-    const m = this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
-    if (q > 0 && !eat.some((e) => e.n === n)) eat.push({ ...bite(m), q });
+  setPortion(n, q, as) {
+    const m = as || this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
+    if (q > 0 && !eat.some((e) => e.n === n)) eat.push({ ...(as ? whole(as) : bite(m)), q });
     Store.setDay(this.ck(), { eat: eat.length ? eat : undefined }); this.changed();
     this.to('pb', this.bigFill(), { k: 120, c: 16 }); this.setState({});
   }
@@ -96,10 +97,10 @@ class Food extends Cardio {
     };
   }
   forget(n) { Store.setApp({ meals: (Store.data.app.meals || []).filter((m) => m.n !== n) }); this.changed(); this.setState({}); }
-  eat(n, by) {
+  eat(n, by, as) {   // as: a food that isn't quite the saved one that day
     const was = this.portion(n), q = tidyQ(Math.max(0, Math.min(99, was + by)));
     if (q === was) return;
-    const m = this.meals().find((x) => x.n === n);
+    const m = as || this.asEaten(this.meals().find((x) => x.n === n));
     if (by > 0) this.foundIt();
     this.after = () => {
       const row = [...this.el.querySelectorAll('[data-meal]')].find((r) => r.dataset.meal === n), page = this.$('p2'), P = this.box(page), down = page.scrollTop;
@@ -111,7 +112,7 @@ class Food extends Cardio {
         this.move(this.$('prot'), [{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'scale(1.08)', offset: 0.7 }, { transform: 'none' }], { duration: 480 });
       }
     };
-    const { top } = this.macros(), more = bitOf(m, top); this.setState({ flyT: more === undefined ? '' : '+' + comma(more * by) + (MACRO[top].u ? ' ' + MACRO[top].u : '') }); this.setPortion(n, q);
+    const { top } = this.macros(), more = bitOf(m, top); this.setState({ flyT: more === undefined ? '' : '+' + comma(more * by) + (MACRO[top].u ? ' ' + MACRO[top].u : '') }); this.setPortion(n, q, as);
   }
   // Type what you ate; Claude estimates it, looking up a restaurant's or brand's own numbers when you name one
   addFood() {
@@ -148,7 +149,7 @@ class Food extends Cardio {
     const mine = this.shot = {}, on = () => this.shot === mine && this.state.sheet === 'scan';
     this.scanTo({ step: 'look', say: src.pic ? 'Looking at the photo' : 'Working it out' });
     let got = null, bad = null;
-    try { got = (await Net.post(src.pic ? 'photo' : 'food', { image: src.pic, text: src.text || undefined, was: more.was })).got; } catch (e) { bad = e; }
+    try { got = (await Net.post(src.pic ? 'photo' : 'food', { image: src.pic, text: src.text || undefined, was: more.was, parts: true })).got; } catch (e) { bad = e; }
     if (!on()) return;
     const fail = (say, code) => this.setState({ scan: { step: 'fail', say, bad: code, src, more, code: more.code, label: more.label, name: src.text && (!src.pic || src.text.length <= 30) ? src.text : '' } });
     if (bad) { fail(bad.say, bad.code); return; }
@@ -158,7 +159,7 @@ class Food extends Cardio {
     if (!m) { fail(src.pic ? 'Claude couldn\u2019t tell what that is. Get closer, with more light.' : 'That didn\u2019t look like food.', 'food'); return; }
     if (got.kind === 'label') { m.n = m.n.slice(0, 46) || more.name || ''; delete m.un; this.show(m, { code: more.code, label: more.label, from: 'label', ask: true, src, named: m.n, val: this.fitTo('s', amount(got.count, 50) || 1) }); return; }
     const named = m.n = m.n.slice(0, 30); if (more.name) m.n = more.name;   // a name you typed stays
-    const unit = { oz: 'oz', g: 'g', ml: 'ml', 'fl oz': 'fl' }[got.measure], n = amount(got.count, 50) || 1, use = unit && this.unitsOf(m).includes(unit) ? unit : 's';
+    const unit = { oz: 'oz', g: 'g', ml: 'ml', 'fl oz': 'fl' }[got.measure], n = amount(got.count, 50) || 1, use = unit && !m.mix && this.unitsOf(m).includes(unit) ? unit : 's';
     this.show(m, { from: 'claude', ask: true, src, named, seen: String(got.seen || '').slice(0, 120), web: /^[\w.-]{3,60}$/.test(got.source || '') ? got.source.replace(/^www\./, '') : '', unit: use, val: this.fitTo(use, n * UNITS[use].of(m)) });
   }
   // the sheet that asks how much, already filled in with the likely answer
@@ -234,7 +235,8 @@ class Food extends Cardio {
     if (!m.n || m.c === undefined || m.p === undefined) { this.setState({ guess: 'Fill in at least the name, calories and protein.' }); return; }
     FIELDS.forEach((k) => { if (m[k] === undefined) delete m[k]; });
     const meals = (Store.data.app.meals || []).slice(), i = meals.findIndex((x) => x.n === f.was);
-    if (i >= 0) meals[i] = { ...m, ...keepExtra(meals[i]) }; else meals.unshift({ ...m, ...(f.code ? { code: f.code } : {}) });
+    const kept = keepExtra(meals[i]); if (kept.mix && FIELDS.some((k) => m[k] !== meals[i][k])) delete kept.mix;   // numbers typed by hand don't come from what's in it any more
+    if (i >= 0) meals[i] = { ...m, ...kept }; else meals.unshift({ ...m, ...(f.code ? { code: f.code } : {}) });
     Store.setApp({ meals });
     const eat = Store.day(this.ck()).eat;
     if (f.was && eat && eat.some((e) => e.n === f.was)) Store.setDay(this.ck(), { eat: eat.map((e) => (e.n === f.was ? { ...m, ...(e.g ? { g: e.g } : {}), ...(e.ml ? { ml: 1 } : {}), q: e.q } : e)) });
@@ -259,7 +261,7 @@ class Food extends Cardio {
   scanVals() {
     const s = this.state, key = s.roll ? s.roll.key : '', sn = s.scan || {}, it = sn.item || {}, found = sn.step === 'found', src = sn.src || {}, un = UNITS[sn.unit] || UNITS.s, set = (scan) => this.setState({ scan: { ...this.state.scan, ...scan } });
     const wordOf = (k, n) => (k === 's' ? (it.un ? it.un[n === 1 ? 0 : 1] : n === 1 ? 'serving' : 'servings') : n === 1 && k === 'g' ? 'gram' : n === 1 && k === 'oz' ? 'ounce' : UNITS[k].w), show = (n) => String(Math.round(n * 100) / 100), frac = (n) => (n === 0.5 ? '\u00bd' : String(n)), big1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-    const setup = ['nokey', 'key', 'credit'].includes(sn.bad), unclear = sn.bad === 'food' || sn.bad === 'photo', sayWords = src.text ? 'Edit description' : 'Add description', own = sn.from === 'saved' || !!sn.src;
+    const setup = ['nokey', 'key', 'credit'].includes(sn.bad), unclear = sn.bad === 'food' || sn.bad === 'photo', sayWords = src.text ? 'Edit description' : 'Add description', own = sn.from === 'saved' || sn.from === 'edit' || !!sn.src;
     const byHand = (meal) => { this.shot = null; this.closeCam(); this.stopRoll(); this.setState({ sheet: 'meal', guess: '', meal: { ...EMPTY, ...meal } }); };
     return {
       look: sn.step === 'look', found, lost: sn.step === 'missing' || sn.step === 'fail', lostT: sn.say || 'Photograph the nutrition label and Claude reads it. Next time, the barcode is enough.',
@@ -274,7 +276,7 @@ class Food extends Cardio {
       amtSay: 'How much, in ' + (sn.unit ? wordOf(sn.unit, 2) : 'servings'), amtV: s.amtT === null ? show(sn.val || 1) : s.amtT, amtInk: s.amtT === null ? 'transparent' : '#000', amtType: (e) => this.typeAmount(e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 6)), amtBlur: () => this.setState({ amtT: null }), amtKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.nudge(e.key === 'ArrowUp' ? 1 : -1); } },
       hasUnits: this.unitsOf(it).length > 1, units: this.unitsOf(it).map((k) => ({ n: k === 's' ? big1(wordOf('s', 2)) : UNITS[k].t, on: k === sn.unit, bg: k === sn.unit ? '#000' : '#E4E4E4', fg: k === sn.unit ? '#fff' : '#000', go: () => this.setUnit(k) })),
       ...(found ? this.partVals(it, this.servings(sn)) : { parts: [], partCols: 'none' }), scanAdd: () => this.scanAdd(), addT: sn.had ? 'Save' : 'Add',
-      wrongT: sn.from === 'saved' ? 'Edit this food' : own ? 'Enter the numbers myself' : 'Wrong numbers? Photograph the label', wrong: () => { if (own) byHand({ was: sn.from === 'saved' ? it.n : '', n: it.n.slice(0, 46), code: sn.code, ...Object.fromEntries(FIELDS.filter((f) => it[f] !== undefined).map((f) => [f, String(it[f])])) }); else this.openCam({ label: true, code: sn.code, name: it.n }); }
+      wrongT: sn.from === 'saved' ? 'Edit this food' : own ? 'Enter the numbers myself' : 'Wrong numbers? Photograph the label', wrong: () => { if (own) byHand({ was: sn.from === 'saved' ? it.n : sn.was || '', n: it.n.slice(0, 46), code: sn.code, ...Object.fromEntries(FIELDS.filter((f) => it[f] !== undefined).map((f) => [f, String(it[f])])) }); else this.openCam({ label: true, code: sn.code, name: it.n }); }
     };
   }
   // ---- everything the Food page shows
@@ -284,7 +286,7 @@ class Food extends Cardio {
     return {
       ...this.macroVals(eatNow),
       gap: gaps.length > 0, gapT: s.fill === 'busy' ? 'Estimating' : s.fill === 'fail' ? 'Couldn\u2019t estimate. Try again' : this.gapText(gaps), gapGo: () => this.fillGaps(), flyText: s.flyT, food: s.food, foodSet: (e) => { if (!e.target.value) this.redo = null; this.setState({ food: e.target.value, guess: '' }); }, foodKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addFood(); } }, foodAdd: () => this.addFood(), foodBtn: 'Add', foodOff: false,
-      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map(({ m: x, ask }) => { const q = this.portion(x.n), on = key === 'm' + x.n, want = ask && !q ? this.asked(x, ask) : 0, n = q || want; return { id: x.n, n: x.n, info: (n && x.g && !Number.isInteger(tidyQ(n) * 4) ? comma(n * x.g) + (x.ml ? ' ml, ' : ' g, ') : n && x.un ? show(n) + ' ' + x.un[n === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, n || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x, !!ask, ask); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : want || this.usual(x)); }, chipSay: q ? 'Remove one portion' : want ? 'Add this much' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
+      foodIn: () => this.foodFocus(true), foodOut: () => this.foodFocus(false), mealsMin: s.finding || s.food ? px(H) : '0px', meals: this.hits().map(({ m, ask }) => { const x = this.asEaten(m), q = this.portion(x.n), on = key === 'm' + x.n, want = ask && !q ? this.asked(x, ask) : 0, n = q || want; return { id: x.n, n: x.n, info: (n && x.g && !Number.isInteger(tidyQ(n) * 4) ? comma(n * x.g) + (x.ml ? ' ml, ' : ' g, ') : n && x.un ? show(n) + ' ' + x.un[n === 1 ? 0 : 1] + ', ' : '') + this.lineOf(x, n || 1), say: 'How much ' + x.n, open: () => { if (!this.noClick) this.howMuch(x, !!ask, ask); }, grab: num('m' + x.n), chip: () => { if (!this.dragged) this.eat(x.n, q ? -Math.min(this.usual(x), q) : want || this.usual(x)); }, chipSay: q ? 'Remove one portion' : want ? 'Add this much' : 'Add one portion', roll: on, z: on ? 3 : 'auto', top: on ? '-26px' : '2px', h: on ? '96px' : '40px', t: q ? show(q) : '+', tz: show(q).length > 3 ? '23px' : '30px', op: on ? 0 : 1, bg: q || on ? '#FFE500' : 'transparent', fg: q ? '#000' : '#fff', ring: q || on ? 'none' : 'inset 0 0 0 3px #6A6A6A' }; }), mRt: this.mN && !this.portion(this.mN) ? 'Forget' : 'Remove'
     };
   }
 }

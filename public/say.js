@@ -69,7 +69,7 @@ class Say extends Checkin {
   talkWords(t, text) {
     const one = (m) => [m.n, [m.sv, m.g && !/\d ?(g|ml)\b/i.test(m.sv || '') ? comma(m.g) + (m.ml ? ' ml' : ' g') : ''].filter(Boolean).join(', ')], foods = this.menu(); this.menuAt = null;
     return {
-      text, day: t.day, now: this.now, lifts: (Store.data.app.custom || []).concat(LIBRARY).map((x) => x.n), moves: this.moveNames().map((k) => [k, this.unit(k) ? this.unit(k).many : '']), foods: foods.slice(0, 100).map(one), plans: this.allDays().map((d) => d[0]).filter((n) => n !== 'Cardio'),
+      parts: true, text, day: t.day, now: this.now, lifts: (Store.data.app.custom || []).concat(LIBRARY).map((x) => x.n), moves: this.moveNames().map((k) => [k, this.unit(k) ? this.unit(k).many : '']), foods: foods.slice(0, 100).map(one), plans: this.allDays().map((d) => d[0]).filter((n) => n !== 'Cardio'),
       ...(t.rows.length ? { was: t.rows.map((r) => ({ id: r.id, do: r.do, ...(r.do === 'lift' ? { name: r.n, sets: r.sets.map((s) => ({ lb: s.w, [r.kind === 'time' ? 'seconds' : 'reps']: s.r, as: s.as })) } : r.do === 'cardio' ? { name: r.k, minutes: r.min, distance: r.d || null } : { name: r.m.n, count: r.q }) })) } : {}), off: t.off
     };
   }

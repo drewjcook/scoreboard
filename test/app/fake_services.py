@@ -15,7 +15,7 @@ class H(http.server.BaseHTTPRequestHandler):
         q=json.loads(s.rfile.read(int(s.headers['content-length']))); key=s.headers.get('x-api-key','')
         c=q['messages'][0]['content']; txt=c if isinstance(c,str) else ' '.join(b.get('text','') for b in c); img=not isinstance(c,str) and any(b['type']=='image' for b in c)
         said=re.search(r'They wrote this about it: ("(?:[^"\\]|\\.)*")',txt); said=json.loads(said[1]) if said else None; again='changed what they wrote' in txt   # the words that came with a photo, and whether they replace earlier ones
-        typed=re.search(r'They wrote: ("(?:[^"\\]|\\.)*")',txt); LOG.append(dict(said=said,typed=typed and json.loads(typed[1]),again=again,key=key,version=s.headers.get('anthropic-version'),model=q['model'],keys=sorted(q),img=img,tools=q.get('tools'),text=txt[-900:],turns=len(q['messages'])))
+        typed=re.search(r'They wrote: ("(?:[^"\\]|\\.)*")',txt); LOG.append(dict(said=said,typed=typed and json.loads(typed[1]),again=again,key=key,version=s.headers.get('anthropic-version'),model=q['model'],keys=sorted(q),img=img,parts='"parts"' in txt,tools=q.get('tools'),text=txt[-900:],turns=len(q['messages'])))
         err=lambda c,t,m: s.out(c,{'type':'error','error':{'type':t,'message':m}})
         if s.headers.get('anthropic-version')!='2026-10-21' : return err(400,'invalid_request_error','version')
         if any(k in q for k in('temperature','top_p')): return err(400,'invalid_request_error','temperature')
@@ -25,6 +25,16 @@ class H(http.server.BaseHTTPRequestHandler):
         ans=lambda t,**k: s.out(200,{'type':'message','role':'assistant','model':q['model'],'stop_reason':k.get('stop','end_turn'),'content':k.get('content') or [{'type':'thinking','thinking':'','signature':'x'},{'type':'text','text':t}],'usage':{'input_tokens':1000,'output_tokens':300,'server_tool_use':{'web_search_requests':k.get('w',0)}}})
         if 'word ok' in txt: return ans('ok')
         F=dict(name='Eggs',serving='1 large egg',unit='egg',units='eggs',grams=50,drink=False,count=3,measure='',calories=72,protein=6.3,carbs=0.4,saturated=1.6,unsaturated=2.7,fiber=0,sugar=0.2,sodium=71,source='')
+        # what's in a bowl: name, how much, unit, grams, grams in a cup, then its own numbers. They come to 720 calories and 49 g of protein, like the bowl, but not to its carbs and fat
+        P=lambda n,a,u,g,cup,c,p,k,s,o,fi,su,na,us=None: dict(name=n,amount=a,unit=u,units=us or u,grams=g,cup=cup,calories=c,protein=p,carbs=k,saturated=s,unsaturated=o,fiber=fi,sugar=su,sodium=na)
+        BOWL=[P('Chicken',5,'oz',142,140,198,28,0,2,5,0,0,600),P('White rice',1,'cup',158,158,205,4,45,0.1,0.3,0.6,0.1,2),P('Black beans',0.5,'cup',86,172,114,7.6,20,0.1,0.4,7.5,0.3,200),P('Cheese',1,'oz',28,113,113,7,0.4,6,3.4,0,0.1,180),P('Tortilla',1,'tortilla',30,0,90,2.4,15,0.6,1.6,1,0.5,220,'tortillas')]
+        bowl=lambda **k: dict(dict(F,name='Chicken burrito bowl',serving='1 bowl',unit='bowl',units='bowls',grams=444,count=1,calories=720,protein=49,carbs=72,saturated=7,unsaturated=17,fiber=12,sugar=6,sodium=1650),**k)
+        if 'adding an ingredient' in txt:
+            LOG[-1]['full']=txt; LOG[-1]['part']=w=json.loads(re.search(r'They wrote: ("(?:[^"\\]|\\.)*")',txt)[1]).lower()
+            if 'overload' in w: return err(529,'overloaded_error','Overloaded')
+            if 'brick' in w: return ans('{"name": ""}')
+            if 'oil' in w: return ans(json.dumps(P('Olive oil',2,'tsp',9,216,80,0,0,1.2,7.8,0,0,0)))
+            return ans(json.dumps(P('Sour cream',2,'tbsp',30,240,60,0.7,1.4,3,2,0,1,15)))
         if img:
             plate=lambda **k: ans(json.dumps(dict(dict(F,kind='food',name='Chicken, rice and veg',seen='chicken thigh 5 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=465,count=1,calories=700,protein=45,carbs=61,saturated=6,unsaturated=23),**k)))
             if said:
@@ -58,6 +68,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if 'chicken' in w: L.append(dict(do='food',saved='Chicken and rice',count=1) if 'Chicken and rice' in had else new(name='Chicken and rice',serving='1 plate',unit='plate',units='plates',grams=450,count=1,calories=640,protein=52,carbs=70,saturated=3,unsaturated=9))
             if 'shake' in w: L.append(new(name='Protein shake',serving='1 shake',unit='shake',units='shakes',grams=350,count=1,calories=160,protein=25,carbs=5,saturated=1,unsaturated=1.5))
             if 'eggs' in w: L.append(new(count=3))
+            if 'burrito' in w: L.append(dict(do='food',**bowl(**({'parts':BOWL} if '"parts"' in txt else {}))))
             if 'odd' in w: L+=[dict(do='lift',name='Mystery',muscle='wing',sets=[]),dict(do='food',name='Air'),dict(do='dance'),'what',dict(do='lift',name='Lateral raise',sets=[dict(lb=-5,reps=900)])]
             if 'slept' in w: more['left']='slept 7 hours'
             if 'yesterday' in w:
@@ -67,6 +78,8 @@ class H(http.server.BaseHTTPRequestHandler):
             L=[keep(x) for x in L]; [x.update(id=same['Pickleball']['id']) for x in L if isinstance(x,dict) and x.get('name')=='Pickleball' and 'Pickleball' in same]
             return ans(json.dumps(dict(items=L,**dict(dict(workout='',left=''),**more))))
         if 'missing for one serving' in txt: return ans(json.dumps([dict(i=i,carbs=110,saturated=14,unsaturated=30,fiber=6,sugar=9,sodium=1250) for i in range(max(1,txt.count('"food"')))]))
+        if 'urrito bowl' in txt: return ans(json.dumps(bowl(**({'parts':BOWL} if '"parts"' in txt else {}))))
+        if 'odd parts' in txt: return ans(json.dumps(bowl(name='Odd bowl',parts=BOWL[:2]+[dict(name='Air')])))
         if 'hipotle' in txt:
             if len(q['messages'])==1: return ans('',stop='pause_turn',content=[{'type':'server_tool_use','id':'s1','name':'web_search','input':{'query':'chipotle'}}],w=1)
             if q['messages'][1]['content'][0]['type']!='server_tool_use': return err(400,'invalid_request_error','paused')

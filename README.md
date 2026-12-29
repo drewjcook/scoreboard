@@ -66,6 +66,8 @@ Typing narrows the list to foods with every word typed. When none has them all, 
 
 A food logged before is never sent to Claude again, by its name or by the same description, even with an amount in front, like "2 eggs" or "200 g rice": it opens at that amount. Only something new is estimated.
 
+A food made of several things is still one line in the log, with a list of what's in it. Tap one to change how much there is or take it out, or add one that's missing, and the numbers follow. What it's measured in is only on the line that's open: cups, spoons, ounces, grams, or its own word, like eggs. Changing that doesn't change the food, and the app remembers it for next time. Adding the same food another day opens the same list, and what's changed there is only for that day. Edit this food changes it for good. All of that is free. Only an ingredient that's never been in the log is estimated, for a fraction of a cent. Foods saved before the app kept a list don't have one until they're estimated again. The code is in `public/mix.js`.
+
 The camera reads a barcode by itself. A photo of food waits until you tap Estimate, so it can be taken again first, or have a description added: what a photo can't show, like the oil it was cooked in. Without one, only the photo is sent. Under the answer, Retake photo keeps the description and Edit description keeps the photo, and Claude is told its last answer so only what you changed moves. Food that was typed in can be reworded the same way. A nutrition label for a barcode that isn't in the lists is read as soon as it's photographed. The code is in `public/camera.js`.
 
 ## Cardio
@@ -114,7 +116,7 @@ Trends asks once whether you want to gain, stay the same or lose, and words its 
 
 ## Friends
 
-At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day. What each of them has cost you this month is under Settings, Claude. A friend with their own key isn't counted there.
+At the bottom of Trends, Friends makes a link for someone else. They get their own passcode and their own log at `/f/<ten random letters>/`, kept in a separate database. They can use your Claude key only if you turn that on, up to 40 requests a day, and always with Haiku 5.5, the cheapest model, whichever one you use yourself. With a key of their own they pick the model. What each of them has cost you this month is under Settings, Claude. A friend with their own key isn't counted there.
 
 Removing a friend locks them out at once. Their log is kept for 30 days in case it was a mistake: Bring back, at the bottom of Friends, returns it with the same link and passcode. After that it's deleted for good.
 
