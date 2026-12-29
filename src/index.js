@@ -44,7 +44,7 @@ const lines = (x) => x === undefined || (Array.isArray(x) && x.every(isMap));
 // what goes to Claude with something said out loud: the words, the day, and the names already in the log. Kept short, because it's paid for by length
 const names = (x, most, long = 40) => (Array.isArray(x) ? x : []).slice(0, most).map((n) => String(n).slice(0, long));
 const pairs = (x, most) => (Array.isArray(x) ? x : []).slice(0, most).map((p) => names(p, 2, 60));
-const spoken = (b) => ({ text: String(b.text || '').trim().slice(0, 1500), day: b.day, now: b.now, lifts: names(b.lifts, 160), moves: pairs(b.moves, 40), foods: pairs(b.foods, 100), plans: names(b.plans, 30), off: names(b.off, 20),
+const spoken = (b) => ({ parts: b.parts === true, text: String(b.text || '').trim().slice(0, 1500), day: b.day, now: b.now, lifts: names(b.lifts, 160), moves: pairs(b.moves, 40), foods: pairs(b.foods, 100), plans: names(b.plans, 30), off: names(b.off, 20),
   was: Array.isArray(b.was) && b.was.length ? b.was.slice(0, 40) : null });
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const PATH = /^(days\/\d{4}-\d\d-\d\d|works\/[\w-]{1,60}|app\/main)$/;
@@ -100,9 +100,10 @@ export class Box extends DurableObject {
     if (at === '/api/model' && post) { if (!Claude.MODELS[body.model]) return no(400, 'model'); this.put('model', body.model); return this.hello(inside); }
     if (at === '/api/sleep-link' && post) return reply({ url: url.origin + (this.who === 'main' ? '' : '/f/' + this.who) + '/s/' + this.link(body.fresh) });
     if (at === '/api/code' && !post) { const code = url.searchParams.get('c') || ''; return /^\d{6,14}$/.test(code) ? reply({ got: await product(code, this.env.FOOD_URL) }) : no(400, 'code'); }
-    if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
+    if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was, parts: body.parts === true }));
     if (at === '/api/say' && post) return !DATE.test(body.day) || !DATE.test(body.now) ? no(400, 'day') : this.ask((o) => Claude.said({ ...o, ...spoken(body) }));
-    if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was }));
+    if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was, parts: body.parts === true }));
+    if (at === '/api/part' && post) return this.ask((o) => Claude.part({ ...o, text: String(body.text || '').trim().slice(0, 120), of: String(body.of || '').slice(0, 46), has: names(body.has, 14) }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
     if (at === '/api/friends') {
       if (this.who === 'main') return post ? this.friend(body, url) : reply({ me: this.get('me') || '', friends: this.friends(url), left: this.left() });
@@ -325,6 +326,6 @@ export class Box extends DurableObject {
     const n = s.f.day === day ? s.f.n : 0;
     if (n >= LENT) return { full: true };
     this.put('friends', this.get('friends').map((x) => (x.slug === slug ? { ...x, day, n: n + 1 } : x)));
-    return { key: s.key, model: this.model() };
+    return { key: s.key, model: Claude.FRIENDS };   // whatever you use yourself
   }
 }

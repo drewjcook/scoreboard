@@ -5,9 +5,9 @@
 const DESC = { k: 340, c: 34 }, DESC_LINES = 4;
 const oneLine = (t) => t.replace(/\s+/g, ' ').trim();
 // the answer being corrected, the way Claude gave it
-const wasOf = ({ item: it, named }) => ({ name: named, serving: it.sv, grams: it.g, calories: it.c, protein: it.p, carbs: it.k, saturated: it.s, unsaturated: it.u, fiber: it.fi, sugar: it.su, sodium: it.na });
+const wasOf = ({ item: it, named }) => ({ name: named, serving: it.sv, grams: it.g, calories: it.c, protein: it.p, carbs: it.k, saturated: it.s, unsaturated: it.u, fiber: it.fi, sugar: it.su, sodium: it.na, ...(it.mix ? { parts: inIt(it.mix).map((i) => ({ name: i.n, amount: muchOf(i), unit: wordFor(i, wayOf(i), 2) })) } : {}) });
 
-class Camera extends Food {
+class Camera extends Mix {
   // ----------------- the camera. A barcode held in the frame is picked up by itself; only the button takes a photo
   openCam(opts = {}) {
     const again = !!this.state.cam && this.sp('cam').t === 1;   // it's already up, behind a photo: only the photo goes

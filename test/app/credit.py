@@ -1,4 +1,4 @@
-# credit left on the Claude account, and what each friend has used. The stand-in Claude makes every estimate cost half a cent
+# credit left on the Claude account, and what each friend has used. The stand-in Claude makes every estimate cost half a cent, or a twentieth of that for a friend, who gets the cheap model
 from app import *
 import web
 K='sk-ant-api03-GOOD'+'x'*30+'9Zq4'; near=lambda a,b: a is not None and abs(a-b)<1e-9
@@ -11,10 +11,10 @@ def add(n,code):
     r=me.q('POST','/api/friends',{'name':n})[1]['friends'][-1]; g='/f/'+r['slug']; s=web.S(); s.q('POST',g+'/api/enter',{'pass':code}); return r['slug'],g,s
 ls,lg,lee=add('Lee','593821'); as_,ag,al=add('Alexandria Montgomery-S','771204'); ok(H()['split'] is None,'friends who don\'t use your key aren\'t listed')
 me.q('POST','/api/friends',{'slug':ls,'share':True}); me.q('POST','/api/friends',{'slug':as_,'share':True}); [EAT(lee,at=lg) for _ in range(3)]; s=H()['split']
-ok([f['name'] for f in s['friends']]==['Lee','Alexandria Montgomery-S'] and near(s['friends'][0]['cost'],.015) and s['friends'][1]['cost']==0,'Lee\'s three are Lee\'s: %s'%s); ok(near(H()['left'],4.96),'and come off your credit'); ok(near(s['me']+.015,H()['cost']) and s['before']<1e-9,'it all adds up')
-g=lee.q('GET',lg+'/api/hello')[1]; ok(g['left'] is None and g['split'] is None and '4.96' not in json.dumps(g),'Lee sees none of it'); ok(lee.q('POST',lg+'/api/credit',{'left':1})[1]['error']=='nokey' and near(H()['left'],4.96),'and can\'t change it')
-lee.q('POST',lg+'/api/key',{'key':K[:-4]+'LEE1'}); EAT(lee,at=lg); s=H()['split']; ok(near(s['friends'][0]['cost'],.015),'what Lee spends on his own key isn\'t yours to see'); ok(lee.q('POST',lg+'/api/credit',{'left':2})[1]['left']==2 and near(H()['left'],4.96),'Lee can count his own')
-me.q('POST','/api/friends',{'slug':ls,'gone':True}); s=H()['split']; ok(near(s['gone'],.015) and len(s['friends'])==1,'removed, but what he used still counts')
+ok([f['name'] for f in s['friends']]==['Lee','Alexandria Montgomery-S'] and near(s['friends'][0]['cost'],.00075) and s['friends'][1]['cost']==0,'Lee\'s three are Lee\'s: %s'%s); ok(near(H()['left'],4.97425),'and come off your credit'); ok(near(s['me']+.00075,H()['cost']) and s['before']<1e-9,'it all adds up')
+g=lee.q('GET',lg+'/api/hello')[1]; ok(g['left'] is None and g['split'] is None and '4.97' not in json.dumps(g),'Lee sees none of it'); ok(lee.q('POST',lg+'/api/credit',{'left':1})[1]['error']=='nokey' and near(H()['left'],4.97425),'and can\'t change it')
+lee.q('POST',lg+'/api/key',{'key':K[:-4]+'LEE1'}); EAT(lee,at=lg); s=H()['split']; ok(near(s['friends'][0]['cost'],.00075),'what Lee spends on his own key isn\'t yours to see'); ok(lee.q('POST',lg+'/api/credit',{'left':2})[1]['left']==2 and near(H()['left'],4.97425),'Lee can count his own')
+me.q('POST','/api/friends',{'slug':ls,'gone':True}); s=H()['split']; ok(near(s['gone'],.00075) and len(s['friends'])==1,'removed, but what he used still counts')
 # running out
 EAT(al,'spent up',ag); ok(H()['left']==0,'Claude says it\'s gone, whoever was asking'); EAT(me); ok(H()['left'] is None,'it works again, so credit was added: ask'); SET(.004); EAT(me); ok(H()['left']==0,'never below nothing'); SET(None); ok(H()['left'] is None,'can be turned off')
 [EAT(al,'Chipotle bowl',ag) for _ in range(4)]
