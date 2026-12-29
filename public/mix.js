@@ -109,13 +109,13 @@ class Mix extends Food {
   }
   mixHits() {
     const s = this.pot(), how = this.mixSaid(s.add || ''), q = gist(how.name); if (!q.length) return [];
-    const have = s.item.mix.map((i) => i.n), found = this.mixPast().filter((i) => { const w = gist(i.n); return !have.includes(i.n) && q.every((t) => w.some((x) => x.startsWith(t))); }).map((i) => {
+    const out = s.item.mix.filter((i) => !i.q).map(({ was, ...i }) => ({ ...i, q: was })), have = inIt(s.item.mix).map((i) => i.n), found = out.concat(this.mixPast().filter((i) => !out.some((o) => o.n === i.n))).filter((i) => { const w = gist(i.n); return !have.includes(i.n) && q.every((t) => w.some((x) => x.startsWith(t))); }).map((i) => {
       const w = how.w || (how.n && i.ct ? 'x' : ''); if (!how.n) return i;
       return waysOf(i).includes(w) ? { ...i, by: w, as: undefined, q: how.n / allOf(i, w) } : null;   // cups of something only ever weighed: Claude knows
     }).filter(Boolean);
     return found.map((i) => ({ i, same: gist(i.n).join(' ') === q.join(' ') })).sort((a, b) => b.same - a.same).slice(0, 3);
   }
-  mixPush(i) { const mix = this.pot().item.mix.concat({ ...i, ...(i.as ? {} : { as: undefined }) }); this.mixSlide(() => this.mixPut(mix, { add: '', addS: '', open: null, mixT: null }), mix.length - 1); }
+  mixPush(i) { const mix = this.pot().item.mix.filter((o) => o.q || o.n !== i.n).concat({ ...i, ...(i.as ? {} : { as: undefined }) }); this.mixSlide(() => this.mixPut(mix, { add: '', addS: '', open: null, mixT: null }), mix.length - 1); }
   async mixAdd() {
     const s = this.pot(), text = oneLine(s.add || '').slice(0, 120); if (!text || s.addS === 'busy') return;
     const hit = this.mixHits().find((h) => h.same); if (hit) { this.mixPush(hit.i); return; }
