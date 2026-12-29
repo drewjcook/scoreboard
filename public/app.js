@@ -39,7 +39,7 @@ class App extends Work {
     // a photo chosen from the library, or taken with the iPhone's own camera when the live one is blocked
     this.el.addEventListener('change', (e) => { if (e.target.type !== 'file') return; const f = e.target.files[0]; e.target.value = ''; if (f && e.target.id === 'copy-file') this.bringCopy(f); else if (f) this.photoFile(f); });
     this.el.addEventListener('touchmove', (e) => { if (this.G && this.G.on && e.cancelable) e.preventDefault(); }, { passive: false });   // once a finger is moving something, the page stays still under it
-    this.resume(); this.line();
+    this.resume(); this.line(); if (!this.work) this.comeIn();
     Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.lifting() && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') { this.tick(); this.checkPals(); } else this.cutOff(); });
     this.later(() => this.checkPals(), 1500);
@@ -169,7 +169,7 @@ class App extends Work {
     return { n, fs: Math.floor(fs) + 'px', ds: Math.round(Math.min((h - 13) * 0.95, r === 'Done' ? 36 : r === 'New' ? 28 : Math.min(r > 99 ? 62 : r > 9 ? 92 : 112, h * 0.72))) + 'px' };
   }
   hover(h) { if (h === this.hv) return; this.hv = h; this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 330, c: 27 })); }
-  blockAt(y) { if (y < 153 || y > 213 + this.BH) return null; const t = this.tops((i) => this.heft(i)); let i = t.length - 1; while (i > 0 && y - 183 < t[i]) i--; return i; }
+  blockAt(y) { if (y < 153 || y > 213 + this.BH) return null; const t = this.tops((i) => this.heft(i)).map((v, i) => v + this.coming(i)); let i = t.length - 1; while (i > 0 && y - 183 < t[i]) i--; return i; }
   // a past day on any phone: the name shrinks and the lines close up until every exercise fits. The buttons always do
   dayFit(name, wide, big, n, btns) {
     const rows = (t, size) => t.split(' ').reduce(([k, at], x) => { const z = this.wideAs(x + ' ', size); return at + z - this.wideAs(' ', size) > wide && at ? [k + 1, z] : [k, at + z]; }, [1, 0])[0];
@@ -182,6 +182,9 @@ class App extends Work {
     const inBlocks = (g) => this.state.back === 0 && g.tgt.closest('[data-block]');
     return {
       ok: () => !this.state.grow && !this.state.sheet,
+      // while the days are still sliding in, a tap is for the one that was under the finger as it came down
+      down: (g) => { g.early = inBlocks(g) && this.coming(this.DAY().length - 1) !== 0; },
+      tap: (g) => { if (!g.early) return; this.startDay([...this.el.querySelectorAll('[data-block]')].indexOf(g.tgt.closest('[data-block]'))); this.noClick = true; setTimeout(() => { this.noClick = false; }, 80); },
       wait: (g) => (g.tgt.closest('[data-hold]') ? 380 : 140),
       hold: (g) => { const b = g.tgt.closest('[data-hold]'); if (b) { g.pop = true; this.openPop(b); return true; } if (!inBlocks(g)) return false; g.scrub = true; this.hover(this.blockAt(g.y)); return true; },
       start: (axis, g) => { if (axis === 'y') { if (!inBlocks(g)) return false; g.scrub = true; } else this.d0 = this.sp('day').x; },
@@ -210,7 +213,7 @@ class App extends Work {
     this.el && this.el.querySelectorAll('[data-day]').forEach((p) => { const x = -p.dataset.day - d; p.style.visibility = Math.abs(x) < 1 ? 'inherit' : 'hidden'; p.style.transform = 'translateX(' + (x * this.W).toFixed(2) + 'px)'; });
     const t = this.tops((i) => this.sp('b' + i, this.heft(i)).x), hv = this.hv; this.hv = null;
     this.el && this.el.querySelectorAll('[data-block]').forEach((b, i) => {
-      b.style.transform = 'translateY(' + t[i].toFixed(2) + 'px)';
+      b.style.transform = 'translateY(' + (t[i] + this.coming(i)).toFixed(2) + 'px)';
       b.querySelector('[data-bn]').style.transform = 'scale(' + (1 + 0.045 * Math.max(0, this.sp('b' + i).x - this.heft(i))).toFixed(4) + ')';
     });
     this.hv = hv;
@@ -218,7 +221,7 @@ class App extends Work {
   startDay(i) {
     if (this.noClick && !this.G && this.hv === null) return;
     if (this.DAY()[i][0] === 'Cardio') { this.hover(null); this.openMoves('block'); return; }
-    const t = this.tops((k) => this.sp('b' + k).x), l = this.look(i), z = this.sp('b' + i).x, h = this.hv; this.hv = null;
+    const t = this.tops((k) => this.sp('b' + k).x).map((v, k) => Math.min(this.BH, v + this.coming(k))), l = this.look(i), z = this.sp('b' + i).x, h = this.hv; this.hv = null;
     const grown = 1 + 0.045 * Math.max(0, z - this.heft(i)); this.hv = h;
     this.begin(this.DAY()[i][0], { t: 183 + t[i], b: i < t.length - 1 ? 183 + t[i + 1] : 183 + this.BH, l: 0, r: this.W }, l.n, l.fs, 183 + t[i], grown, 0, null, this.doneToday(i));
   }

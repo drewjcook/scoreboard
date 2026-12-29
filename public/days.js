@@ -32,6 +32,13 @@ class Days extends Exercises {
     this.sortedFor = a0.map((d) => d[0]).join(); this.order = a0.map((_, i) => i).sort((a, b) => r(b) - r(a) || old(b) - old(a) || a - b);
     this.order.forEach((_, i) => { const s = this.sp('b' + i); s.x = s.t = this.heft(i); s.v = 0; s.on = false; });
   }
+  // opening the app: the days slide up from the bottom, the top one first. Each stays under the one above it, and any of them can be tapped on the way
+  comeIn() {
+    if (this.q && this.q.matches) return;
+    const n = this.came = this.DAY().length;
+    for (let i = 0; i < n; i++) { const late = n > 1 ? i / (n - 1) : 0; this.place('in' + i, this.BH); this.to('in' + i, 0, { k: 210 - 84 * late, c: 27 - 5.4 * late, e: 0.2 }); }
+  }
+  coming(i) { return this.came ? this.sp('in' + Math.min(i, this.came - 1)).x : 0; }   // how far below its place a day still is
   // the workout behind a day that says Done. Your own has to be that very day: doing Upper A doesn't finish Upper B
   doneToday(i) { const d = this.DAY()[i], own = this.ownDay(d[0]); return this.finished().find((w) => w.date === this.now && (own ? w.name === d[0] : w.ex.some((x) => x.sets.length && (x.m === d[2] || x.m === d[3])))); }
   tag(i) { const r = this.days(i); return r === null ? 'New' : r === 0 && (!this.ownDay(this.DAY()[i][0]) || this.doneToday(i)) ? 'Done' : r; }
