@@ -42,6 +42,8 @@ Anyone can log sleep by hand on Check-in: tap the bar for the same times as last
 
 Tap a day on the calendar, at the bottom of Check-in, to see what it held or fill in what's missing. Days are coloured by what was trained, and the calendar goes back to the first thing logged. Under Rested, one block opens that day's workout and the other its food. Nothing marks a day that was missed.
 
+When the app starts, the days slide up into place (`comeIn()` in `public/days.js`). They can be tapped on the way. Nothing slides if a lift is going, with Reduce Motion on, or when you only switched away and came back.
+
 Swiping back on the first page does the same for a workout or cardio. A workout logged late counts for its own date everywhere, including days rested and Trends. It opens like a finished workout, with no rest timer. A past day lists every exercise. On a small phone the name and the lines shrink first, then the last line says how many more there are.
 
 ## Trends
