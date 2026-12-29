@@ -56,6 +56,7 @@ now own_exercises
 now own_days
 now small_things
 now time_frames
+now swipe_lifts
 now find_food
 now food_box
 now minimize

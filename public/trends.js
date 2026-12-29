@@ -1,6 +1,8 @@
 /* Trends: every graph on that page, and what a finger does on each. The sums are in stats.js.
    A friend's numbers can stand in for yours here (state.view); everything else in the app always uses yours. */
 const POINTS = 40;
+const HOLD = 250;   // how long a finger rests on a graph before it's reading it, not swiping
+const LIVE = { head: 'tHead', num: 'tNum', cap: 'tCap', chart: 'chart', path: 'tPath', a: 'tA', b: 'tB', dot: 'tDot', ball: 'tBall' };   // what the lift on the page is known by. Its neighbours have no names
 // how far back a graph can go, in days. Every graph has its own choice, and this phone remembers it
 const SPANS = { '7 days': 7, '2 weeks': 14, '8 weeks': 56, '6 months': 182, '1 year': 365, 'All time': 1e5 };
 const SPOKEN = { lift: 'Lift', move: 'Cardio', wt: 'Weight', day: 'Food', night: 'Sleep', sets: 'Sets', good: 'Good days', strip: 'Nights' };   // what VoiceOver calls each graph's time range
@@ -52,13 +54,20 @@ class Trends extends Macros {
   }
   nowLine() { const m = this.sp('mix', 1).x; return this.tt.map((v, i) => this.tf[i] + (v - this.tf[i]) * m); }
   line(bend) { const a = this.part(); if (!a.length) return; const to = this.even(a); if (bend) { this.tf = this.nowLine(); this.tt = to; const s = this.sp('mix'); s.x = 0; s.v = 0; this.to('mix', 1, { k: 130, c: 17 }); } else { this.tf = this.tt = to; } }
-  spot() { const m = this.sp('mix').x, r = (a) => [Math.min(...a), Math.max(...a)], f = r(this.tf), t = r(this.tt), lo = f[0] + (t[0] - f[0]) * m, hi = Math.max(lo + 1, f[1] + (t[1] - f[1]) * m); return (v) => 134 - (v - lo) / (hi - lo) * 92; }
-  shift(by) {
-    const L = this.shown(), i = L.indexOf(this.cur());
-    if (L.length < 2) return;
-    const lift = L[(i + by + L.length) % L.length].n;
-    this.after = () => this.wipeIn(by);
-    this.setState({ lift });
+  spot(was = this.tf, now = this.tt, m = this.sp('mix').x) { const r = (a) => [Math.min(...a), Math.max(...a)], f = r(was), t = r(now), lo = f[0] + (t[0] - f[0]) * m, hi = Math.max(lo + 1, f[1] + (t[1] - f[1]) * m); return (v) => 134 - (v - lo) / (hi - lo) * 92; }
+  trace(a, y) { return 'M' + a.map((v, i) => (6 + i / (POINTS - 1) * (this.W - 52)).toFixed(1) + ' ' + y(v).toFixed(1)).join('L'); }
+  above(a, y) { return 'translateY(' + (Math.min(...a.map(y)) - 44).toFixed(1) + 'px)'; }   // each end's number sits just above the line
+  // Lifts sit side by side, like the days on Lift. Every one has a place in the row (slot), and "line" is how far along the row the page is.
+  // One picked from the list comes in from the right, wherever it belongs: this.placed has what's really in each place until it stops moving
+  beside(k) {
+    const L = this.shown(), at = this.state.slot + k, was = this.placed && L.find((o) => o.n === this.placed[at]);
+    return was || L[((L.indexOf(this.cur()) + k) % L.length + L.length) % L.length];
+  }
+  turnLift(by, pick) {
+    const { slot } = this.state, o = this.cur(), to = pick || (by && this.shown().length > 1 ? this.beside(by) : null), at = slot + (to ? by : 0), s = this.sp('line');
+    s.done = () => { const odd = this.placed && this.placed.odd; this.placed = null; if (odd) this.setState({}); };
+    if (to) { this.placed = { ...this.placed, [slot]: o.n, [at]: to.n }; if (pick) this.placed.odd = true; this.after = () => { this.line(); this.draw(); }; this.setState({ lift: to.n, slot: at, scrub: null }); }
+    this.to('line', at, { k: 260, c: 29, e: 0.001 });
   }
   // every lift with how far it's come, in blocks of its muscle's colour. The one on the page is the other way round
   liftList() {
@@ -69,38 +78,62 @@ class Trends extends Macros {
       return { id: o.n, n: o.n, v: (by < 0 ? '\u2212' : by ? '+' : '') + Math.abs(by) + (o.kind === 'time' ? ' sec' : ' lb'), on, bg: on ? '#000' : c, fg: on ? c : '#000', go: () => this.pickLift(o.n) };
     });
   }
-  pickLift(n) { const same = this.cur().n === n; this.closeSheet(); if (!same) { this.after = () => this.wipeIn(1); this.setState({ lift: n }); } }
-  wipeIn(by) {
-    this.line(true);
-    this.move(this.$('tWave'), [{ clipPath: by > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 320, easing: 'cubic-bezier(.45,.05,.3,1)' });
-    this.move(this.$('tCap'), [{ transform: 'translateX(' + by * 60 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.1,.3,1)' });
-  }
+  pickLift(n) { const same = this.cur().n === n; this.closeSheet(); if (!same) this.turnLift(1, this.shown().find((o) => o.n === n)); }
+  // Anywhere on the block, a sideways finger pulls the next lift in. On the graph, a finger that rests first reads it, and a tap shows one point
   liftG() {
+    const on = (g) => !!g.tgt.closest('[data-a="chart"]');
     return {
-      start: (axis) => (this.sideways(axis) ? undefined : false), move: (g) => this.place('nudge', g.dx * 0.45),
-      end: (g, v) => { this.to('nudge', 0, { k: 380, c: 28, e: 0.3 }); if (!v.cancel && Math.abs(g.dx + v.vx * 0.08) > 60) this.shift(g.dx < 0 ? 1 : -1); }
+      wait: () => HOLD, hold: (g) => { if (!on(g)) return false; g.read = true; this.readAt(g, true); this.peek(); return true; },
+      start: (axis, g) => {
+        if (axis !== 'x') return null;   // a thumb often sets off a little upward. If the page really is scrolling, the browser takes the finger
+        if (!this.sideways(axis)) return false;
+        this.peek(); if (this.state.scrub) this.setState({ scrub: null });
+        g.dx0 = g.dx; this.l0 = this.sp('line').x;
+      },
+      move: (g) => { if (g.read) { this.readAt(g); return; } const { slot } = this.state, far = this.shown().length > 1 ? 1 : 0; this.place('line', this.rub(this.l0 - (g.dx - g.dx0) / this.W, slot - far, slot + far)); },
+      end: (g, v) => {
+        if (g.read) { this.setState({ scrub: null }); return; }
+        // a flick turns however short it is, a slow pull once it's a quarter of the way. Flicked back the other way, it stays
+        const quick = Math.abs(v.vx) > 150 && Math.abs(g.dx) > 20, by = v.cancel ? 0 : quick ? (v.vx * g.dx > 0 ? -Math.sign(g.dx) : 0) : Math.abs(g.dx) > this.W * 0.25 ? -Math.sign(g.dx) : 0;
+        this.sp('line').v = -v.vx / this.W; this.turnLift(by);
+      },
+      tap: (g) => { if (on(g)) { this.readAt(g, true); this.peek(() => this.setState({ scrub: null })); } }
     };
   }
-  chartG() {
-    const go = (g) => {
-      const a = this.part(); if (!a.length) return;
-      const x0 = a[0].x, w = Math.max(1, a[a.length - 1].x - x0), at = Math.min(1, Math.max(0, (g.x - 26) / (this.W - 52)));
-      let i = 0; a.forEach((p, k) => { if (Math.abs((p.x - x0) / w - at) < Math.abs((a[i].x - x0) / w - at)) i = k; });
-      if (!this.state.scrub || this.state.scrub.i !== i) this.setState({ scrub: { i, at: (a[i].x - x0) / w, v: a[i].v, date: a[i].date } });
-    };
-    return { now: true, start: (a, g) => { go(g); this.after = () => { this.draw(); this.move(this.$('tBall'), [{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 220 }); }; }, move: go, end: () => this.setState({ scrub: null }) };
+  readAt(g, pop) {
+    const a = this.part(); if (!a.length) return;
+    const x0 = a[0].x, w = Math.max(1, a[a.length - 1].x - x0), at = Math.min(1, Math.max(0, (g.x - 26) / (this.W - 52)));
+    let i = 0; a.forEach((p, k) => { if (Math.abs((p.x - x0) / w - at) < Math.abs((a[i].x - x0) / w - at)) i = k; });
+    if (pop) this.after = () => { this.draw(); this.move(this.$('tBall'), [{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 220 }); };
+    if (pop || !this.state.scrub || this.state.scrub.i !== i) this.setState({ scrub: { i, at: (a[i].x - x0) / w, v: a[i].v, date: a[i].date } });
+  }
+  peek(off) { clearTimeout(this.peekT); if (off) this.peekT = setTimeout(off, 2000); }   // what a tap showed goes away by itself
+  // a graph with nothing on either side: slide along it, rest on it or tap it. Scrolling past leaves it alone
+  graphG(read, off) {
+    const go = (g) => { this.peek(); read(g); };
+    return { wait: () => HOLD, hold: (g) => { go(g); return true; }, start: (axis, g) => { if (axis !== 'x') return null; go(g); }, move: read, end: off, tap: (g) => { go(g); this.peek(off); } };
   }
   drawTrend() {
-    const p = this.$('tPath');
-    if (!p) return;
-    const a = this.nowLine(), y = this.spot(), wide = this.W - 52, X = (f) => 6 + f * wide, n = this.sp('nudge', 0).x, last = POINTS - 1;
-    p.setAttribute('d', 'M' + a.map((v, i) => X(i / last).toFixed(1) + ' ' + y(v).toFixed(1)).join('L'));
-    const over = (p) => 'translateY(' + (Math.min(...p.map(y)) - 44).toFixed(1) + 'px)';   // each end's number sits just above the line
-    this.$('tA').style.transform = over(a.slice(0, 7)); this.$('tB').style.transform = over(a.slice(-7));
-    this.$('tNum').style.transform = 'translateX(' + n.toFixed(2) + 'px)'; this.$('tCap').parentNode.style.transform = 'translateX(' + (n * 1.5).toFixed(2) + 'px)';
-    const s = this.state.scrub;
-    if (s) { this.$('tDot').style.transform = 'translateX(' + (20 + X(s.at)).toFixed(2) + 'px)'; this.$('tBall').style.top = (y(s.v) - 15).toFixed(1) + 'px'; }
+    const P = this.el ? this.el.querySelectorAll('[data-lift]') : [];
+    if (!P.length) return;
+    const x = this.sp('line', this.state.slot).x, a = this.nowLine(), y = this.spot(), s = this.state.scrub;
+    P.forEach((e) => { e.style.transform = 'translateX(' + ((e.dataset.lift - x) * (this.W + 3)).toFixed(2) + 'px)'; });
+    this.$('tPath').setAttribute('d', this.trace(a, y)); this.$('tA').style.transform = this.above(a.slice(0, 7), y); this.$('tB').style.transform = this.above(a.slice(-7), y);
+    if (s) { this.$('tDot').style.transform = 'translateX(' + (26 + s.at * (this.W - 52)).toFixed(2) + 'px)'; this.$('tBall').style.top = (y(s.v) - 15).toFixed(1) + 'px'; }
   }
+  // one lift's block, k places along from the one on the page
+  panel(k) {
+    const s = this.state, W = this.W, px = (n) => n + 'px', rolling = !k && !!s.roll && s.roll.key === 'rng', DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66];
+    const o = k ? this.beside(k) : this.cur(), a = this.part(o), p = this.even(a), y = this.spot(p, p, 1), sc = k ? null : s.scrub, secs = o.kind === 'time', A = Math.round(a[0].v), B = Math.round(a[a.length - 1].v), big = sc ? Math.round(sc.v) : Math.abs(B - A);
+    const capX = Math.round(26 + (sc ? 0 : 67) + String(big).split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0)), cap1 = sc ? (secs ? 'seconds on' : 'lb max on') : secs ? 'seconds, ' : 'lb on ', capN = sc ? '' : (this.known(o.n) || { t: o.n }).t.replace(/\S+/g, (q) => (/^[A-Z]([A-Z]|-)/.test(q) ? q : q.toLowerCase()));
+    return {
+      id: s.slot + k, off: k ? 'true' : undefined, tab: k ? -1 : undefined, el: k ? {} : LIVE, c: COLOR[o.m], plus: B < A ? '\u2212' : '+', plusW: sc ? '0em' : '.42em', reel: this.reel(big, 3), x: px(capX), fs: px(this.snug(cap1 + capN, W - capX - 12)), aside: rolling ? 0 : 1, cap1, capN,
+      cap2: sc ? words(sc.date, { month: 'short', day: 'numeric' }) : this.span('lift') > 365 ? 'over' : 'in the last', say: o.n + '. Pick an exercise', rng: rolling, rngOp: sc || rolling ? 0 : 1, d: this.trace(p, y), upA: this.above(p.slice(0, 7), y), upB: this.above(p.slice(-7), y), vA: A, vB: B, endOp: sc ? 0 : 1, dotOp: sc ? 1 : 0,
+      dA: words(a[0].date, this.span('lift') > 200 ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }), dB: words(a[a.length - 1].date, { month: 'short', day: 'numeric' }), dM: secs ? 'Longest hold' : o.kind === 'body' ? 'Estimated max with body weight' : 'Estimated one-rep max', chartSay: 'Estimated max on ' + o.n + ', from ' + A + ' to ' + B
+    };
+  }
+  // the lift on the page, one on each side ready to be pulled in, and any still on its way out
+  row() { const { slot } = this.state, x = this.sp('line', slot).x, one = this.shown().length < 2, lo = one ? 0 : Math.max(-3, Math.min(-1, Math.floor(x) - slot)), hi = one ? 0 : Math.min(3, Math.max(1, Math.ceil(x) - slot)); return this.cur() ? Array.from({ length: hi - lo + 1 }, (_, i) => this.panel(lo + i)) : []; }
   // body weight: the faint dots are weigh-ins, the line is the 7-day average
   scale() {
     const back = this.span('wt');
@@ -115,12 +148,11 @@ class Trends extends Macros {
   reach() { return this.memo('reach', () => { const k = Object.keys(this.tData().days).sort()[0]; return Math.max(56, k ? Stats.num(this.now) - Stats.num(k) + 1 : 0); }); }   // days since the first thing logged
   weightG() {
     const go = (g) => { const s = this.scale(); if (!s) return; let b = s.pts[0]; s.pts.forEach((p) => { if (Math.abs(s.X(p.x) - (g.x - 20)) < Math.abs(s.X(b.x) - (g.x - 20))) b = p; }); if (!this.state.wsc || this.state.wsc.x !== b.x) this.setState({ wsc: b }); };
-    return { now: true, start: (a, g) => go(g), move: go, end: () => this.setState({ wsc: null }) };
+    return this.graphG(go, () => this.setState({ wsc: null }));
   }
 
   trendsVals() {
-    const s = this.state, W = this.W, px = (n) => n + 'px', key = s.roll ? s.roll.key : '', reel = (...a) => this.reel(...a);
-    const L = this.shown(), o = this.cur(), a = this.part(), sc = s.scrub, secs = o && o.kind === 'time', gain = a.length ? Math.round(a[a.length - 1].v) - Math.round(a[0].v) : 0, big = sc ? Math.round(sc.v) : Math.abs(gain), DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66];
+    const s = this.state, W = this.W, px = (n) => n + 'px', L = this.shown(), o = this.cur();
     const gap = L.length > 14 ? 3 : 5, pip = Math.min(L.length > 7 ? 10 : 14, Math.max(2, (W - 40 - 34) / Math.max(1, L.length - 1) - gap)).toFixed(2);   // one mark for every lift, however many
     const WT = this.memo('wt', () => Stats.weight(this.tData().days, this.now)), BN = this.memo('burn', () => Stats.burn(this.tData().days, this.now)), LK = this.memo('links ' + this.span('good'), () => { const from = Stats.num(this.now) - this.span('good'); return Stats.links(this.tWorks().filter((w) => Stats.num(w.date) >= from), this.tData().days); }), G = this.scale(), wsc = s.wsc;
     const foods = this.memo('foods', () => { let n = 0; for (let i = 1; i <= Stats.FIT.days; i++) if (Stats.cals(this.tDay(i)) !== null) n++; return n; });
@@ -137,14 +169,13 @@ class Trends extends Macros {
     // without a tracker: the same average night from the times you typed
     const HN = this.memo('nightH ' + this.span('night'), () => { const L = []; for (let i = 0; i <= far('night') && L.length < most('night'); i++) { const d = Store.day(this.ago(i)); if (d.bed !== undefined && d.wake !== undefined) L.push(d); } const mid = (f) => this.clockT(Math.round(Stats.mean(L.map((d) => d[f])) / 5) * 5).join(' '); return L.length < 3 ? null : { n: L.length, min: Stats.mean(L.map((d) => Stats.sleep(d) * 60)), bed: mid('bed'), wake: mid('wake') }; });
     const NT = this.memo('night ' + this.span('night'), () => { const L = []; for (let i = 0; i <= far('night') && L.length < most('night'); i++) { const d = this.tDay(i); if (Stats.staged(d)) L.push(d.st); } return L.length < 3 ? null : { n: L.length, ...Object.fromEntries(['d', 'r', 'c', 'u', 'a'].map((k) => [k, Stats.mean(L.map((s) => s[k]))])) }; });
-    const capX = Math.round(26 + (sc ? 0 : 67) + String(big).split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0)), cap1 = sc ? (secs ? 'seconds on' : 'lb max on') : secs ? 'seconds, ' : 'lb on ', capN = sc ? '' : (o ? (this.known(o.n) || { t: o.n }).t.replace(/\S+/g, (q) => (/^[A-Z]([A-Z]|-)/.test(q) ? q : q.toLowerCase())) : '');
     const rate = WT.rate, sign = signed, long = !!G && this.span('wt') > 56 && G.pts[G.pts.length - 1].x - G.pts[0].x > 56, when = (n, back) => words(Stats.key(n), back > 200 ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' });
     const wBig = wsc ? wsc.v.toFixed(1) : long ? sign(Math.round((G.pts[G.pts.length - 1].v - G.pts[0].v) * 10) / 10, 1) : rate !== null ? sign(rate, 1) : G ? G.pts[G.pts.length - 1].v.toFixed(1) : '', wCap = wsc ? '7-day average, ' + words(Stats.key(wsc.x), { month: 'short', day: 'numeric' }) : long ? 'lb since ' + words(Stats.key(G.pts[0].x), { month: 'short', year: 'numeric' }) : rate !== null ? 'lb a week' : '7-day average';
     return {
       hasLift: !!o, noLift: !o && !(!s.view && this.weeks().top), mineT: !s.view, theirsT: !!s.view, viewN: s.view ? s.view.name : '', viewOff: () => this.leaveView(), noLiftT: s.view ? 'No lines yet' : 'Your lines start soon', burnH: s.view ? 'Calories burned' : 'Calories you burn', avgH: s.view ? 'Average day' : 'Your average day', nightH: s.view ? 'Average night' : 'Your average night',
-      firstT: s.view ? 'They show up after two workouts with the same exercise.' : this.finished().length ? 'One more workout with the same exercise and your first line shows up here.' : 'Finish two workouts with the same exercise and your first line shows up here.', tc: o ? COLOR[o.m] : '#FFE500', pips: L.map((x) => ({ w: x === o ? '34px' : pip + 'px', o: x === o ? 1 : 0.4 })), pipG: gap + 'px', plus: gain < 0 ? '\u2212' : '+', plusW: sc ? '0em' : '.42em', tReel: reel(big, 3), capX: px(capX), capFs: px(this.snug(cap1 + capN, W - capX - 12)),
-      cap1, capN, cap2: sc ? words(sc.date, { month: 'short', day: 'numeric' }) : this.span('lift') > 365 ? 'over' : 'in the last', capSay: o ? o.n + '. Pick an exercise' : '', asideG: key === 'rng' ? 0 : 1, rngText: this.inWords(this.frames('lift')[this.frameAt('lift')]), rngOp: sc || key === 'rng' ? 0 : 1, onRng: key === 'rng', shLifts: s.sheet === 'lifts', liftRows: this.liftList(), fr: this.frameVals(),
-      pickOpen: () => { if (!this.noClick) this.openSheet('lifts'); }, vA: a.length ? Math.round(a[0].v) : '', vB: a.length ? Math.round(a[a.length - 1].v) : '', endOp: sc ? 0 : 1, dotOp: sc ? 1 : 0, chartW: px(W - 40), chartBox: '0 0 ' + (W - 40) + ' 150', dA: a.length ? words(a[0].date, this.span('lift') > 200 ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }) : '', dB: a.length ? words(a[a.length - 1].date, { month: 'short', day: 'numeric' }) : '', dM: secs ? 'Longest hold' : o && o.kind === 'body' ? 'Estimated max with body weight' : 'Estimated one-rep max', chartSay: o ? 'Estimated max on ' + o.n + ', from ' + Math.round((a[0] || {}).v) + ' to ' + Math.round((a[a.length - 1] || {}).v) : '',
+      firstT: s.view ? 'They show up after two workouts with the same exercise.' : this.finished().length ? 'One more workout with the same exercise and your first line shows up here.' : 'Finish two workouts with the same exercise and your first line shows up here.', pips: L.map((x) => ({ w: x === o ? '34px' : pip + 'px', o: x === o ? 1 : 0.4 })), pipG: gap + 'px', panels: this.row(), rngText: this.inWords(this.frames('lift')[this.frameAt('lift')]),
+      shLifts: s.sheet === 'lifts', liftRows: this.liftList(), fr: this.frameVals(),
+      pickOpen: () => { if (!this.noClick) this.openSheet('lifts'); }, chartW: px(W - 40), chartBox: '0 0 ' + (W - 40) + ' 150',
       hasW: !!G, noW: !G, wFrom: G ? when(G.x0, Stats.num(this.now) - G.x0) : '', wThin: G ? G.thin : 7, wThick: G ? G.thick : 7, wSay: '7-day average weight, ' + this.frames('wt')[this.frameAt('wt')], wBig, wCap, wCapFs: px(Math.min(28, this.snug(wCap, W - 40 - 10 - this.wideAs(wBig, 96)))), wNote: s.view ? (rate === null ? 'The weekly pace needs three weeks of weigh-ins.' : WT.now ? 'Averaging ' + WT.now.toFixed(1) + '.' : '') : this.weightNote(WT.now, rate), wPath: G ? G.path : 'M0 0', wDots: G ? G.dots : 'M0 0', wBox: '0 0 ' + (W - 40) + ' 104', wLine: wsc && G ? 'M' + G.X(wsc.x) + ' 0V104' : 'M-9 0', wBall: wsc && G ? 'M' + G.X(wsc.x) + ' ' + G.Y(wsc.v) + 'h.01' : 'M-9 0',
       hasB: !!BN, noB: !BN, burnT: BN ? comma(Math.round(BN.cal / 10) * 10) : '', burnN: BN && s.view ? 'Eating ' + comma(Math.round(BN.eaten / 10) * 10) + ' a day on average.' : BN ? this.eatNote(BN, WT.now) : '', burnW: Math.min(100, foods / Stats.FIT.food * 100) + '%', burnG: s.view ? 'Needs three weeks of food and weigh-ins.' : foods >= Stats.FIT.food ? 'Food\u2019s covered. Now it needs three weeks of weigh-ins, 3 or 4 a week.' : foods + ' of ' + Stats.FIT.food + ' days of food logged in the last three weeks. Then you\u2019ll see the calories you really burn.',
       setsOn: this.tWorks().some((w) => w.ex.some((x) => x.sets.length)), setsNo: !SW.length, sets: SW.map((x) => ({ n: MUSCLE[x.m], c: COLOR[x.m], w: (x.v / SW[0].v * 100).toFixed(1) + '%', v: x.v < 0.5 ? '<1' : Math.round(x.v) })), setsN: 'No sets in the last ' + this.frames('sets')[this.frameAt('sets')].replace(/^1 /, '') + '.',

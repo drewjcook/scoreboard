@@ -59,7 +59,7 @@ class Cardio extends Nights {
   }
   colsG() {
     const go = (g) => { const N = this.weeks().W.length, i = Math.min(N - 1, Math.max(0, Math.floor((g.x - 20) / (this.W - 40) * N))); if (this.state.col !== i) this.setState({ col: i }); };
-    return { now: true, start: (a, g) => go(g), move: go, end: () => this.setState({ col: null }) };
+    return this.graphG(go, () => this.setState({ col: null }));
   }
 
   cardioVals() {
