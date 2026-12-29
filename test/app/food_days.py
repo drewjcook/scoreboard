@@ -5,8 +5,7 @@ F=dict(Eggs=dict(c=72,p=6,k=0,s=2,u=3),Bagel=dict(c=390,p=13,k=60,s=6,u=4),Rice=
 NAME=dict(Trail='Trail mix',Chicken='Chicken burrito bowl with extra guacamole',Cola='Diet cola',Old='Leftovers')
 eat=lambda *L: [dict(F[n],n=NAME.get(n,n),q=q) for n,q in L]
 DAYS={0:eat(('Eggs',2),('Bagel',1)),1:eat(('Eggs',3),('Bagel',1),('Chicken',1),('Rice',.5),('Trail',1),('Cola',2),('Old',1)),2:eat(('Chicken',2),('Beer',2),('Rice',2)),3:eat(('Bagel',2),('Chicken',1)),5:eat(('Chicken',3)),8:eat(('Eggs',4),('Rice',3)),14:eat(('Bagel',1)),40:eat(('Chicken',2),('Rice',1))}
-cal=lambda i: round(sum(e['c']*e['q'] for e in DAYS.get(i,[]))); pro=lambda i: sum(e['p']*e['q'] for e in DAYS.get(i,[]))
-C=lambda n: format(int(n+.5),',')
+cal=lambda i: int(sum(e['c']*e['q'] for e in DAYS.get(i,[]))+.5); pro=lambda i: sum(e['p']*e['q'] for e in DAYS.get(i,[]))
 with sync_playwright() as pw:
   for w,h,sb in ((402,874,34),(375,667,0),(350,640,0)):
     print(w,h); a=A(pw,w=w,h=h,sb=sb,init="document.addEventListener('DOMContentLoaded',()=>{const d=App.prototype.draw;App.prototype.draw=function(){window.APP=this;d.call(this)}})"); a.code('482915',1200); a.into()
@@ -27,7 +26,8 @@ with sync_playwright() as pw:
     # ---- the week
     a.T('Start',bar(1)[0],y); a.w(60); a.T('End'); a.w(1300); W=a.p.locator('[data-a=week]'); ok(W.count()==1 and on()==1 and a.js("(APP.state.fr.meals||'order')")=='order','a tap on the day you\'re on opens the week, in order'); a.shot()
     full=lambda i: a.js("words('%s',{weekday:'long',month:'short',day:'numeric'})"%ago(i)); head=lambda: W.locator('h1').inner_text(); ok(head().startswith(full(1)[:12]),'on the same day: '+head())
-    tot=lambda k: a.js("(()=>{const x=APP.weekVals().wkTot.find(q=>q.id==='%s');return x.none?'--':Math.round(sumOf(Store.day(APP.ck()).eat,'%s'))})()"%(k,k)); ok(tot('c')==cal(1) and tot('p')==int(pro(1)+.5) and all(x.inner_text() for x in W.locator('[data-tot]').all()),'its numbers')
+    fat=int(sum((e.get('s',0)+e.get('u',0))*e['q'] for e in DAYS[1])+.5); carb=int(sum(e.get('k',0)*e['q'] for e in DAYS[1])+.5)
+    tot=lambda k: a.js("(()=>{const d=document.querySelector('[data-tot=\"%s\"]'),y=d.getBoundingClientRect().top;return +[...d.children].filter(e=>e.firstElementChild&&e.getBoundingClientRect().width>2).map(e=>Math.round((y-e.firstElementChild.getBoundingClientRect().top)/d.getBoundingClientRect().height)).join('')})()"%k); seen=[tot(k) for k in 'cpkf']; ok(seen==[cal(1),int(pro(1)+.5),carb,fat],'its numbers: %s'%seen)
     blocks=lambda i: a.js("[...document.querySelectorAll('[data-wday=\"%d\"] [data-block-of]')].map(e=>{const b=e.getBoundingClientRect();return [e.dataset.blockOf,b.top,b.height,getComputedStyle(e).backgroundColor,b.width]}).sort((x,y)=>y[1]-x[1])"%i)
     names=[NAME.get(q,q) for q in ('Eggs','Bagel','Chicken','Rice','Trail','Cola','Old')]; B=blocks(1); ok([b[0] for b in B]==names,'first logged at the bottom: %s'%[b[0] for b in B]); col={b[0]:b[3] for b in B}
     YE,BL,OR,GR='rgb(255, 229, 0)','rgb(76, 147, 255)','rgb(255, 138, 92)','rgb(154, 154, 154)'; ok(col['Eggs']==YE and col['Bagel']==BL and col[NAME['Trail']]==OR and col['Rice']==BL and col[NAME['Chicken']]==YE and col['Diet cola']==GR and col['Leftovers']==GR,'coloured by what each is mostly, gray when it can\'t be told')
