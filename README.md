@@ -56,7 +56,11 @@ Sets a week counts working sets for each muscle, not warm-ups, and averages them
 
 ## Food
 
-Food has its own tab: protein so far, the rest of the day's numbers, and everything you've eaten before with today's on top. The arrows at the top go to other days. The code is in `public/food.js`.
+Food has its own tab: protein so far, the rest of the day's numbers, and everything you've eaten before with today's on top. The code is in `public/food.js`.
+
+The bars beside the big number are the last days of it, up to ten, as many as fit. Slide along them to change the day, or hold at the left end to keep going back. Everything on the page follows, so a forgotten day can be filled in there.
+
+A tap on the bar of the day you're on opens the week. Each day is a stack of what was eaten, as tall as its calories, and the day you're on is wide enough to read. In order has the first thing logged at the bottom, since the time isn't kept. By macro groups them by colour, biggest lowest, and the phone remembers which was used last. Yellow is a food with at least a quarter of its calories from protein; otherwise it's blue or orange, for whichever of carbs and fat has more calories, and gray when that isn't known. Closing it leaves Food on that day. The code is in `public/week.js`.
 
 Tapping the day's numbers, or Settings, Your macros, is where anyone picks what Food shows: calories, protein, carbs, net carbs (carbs without the fiber), fat, unsaturated fat, saturated fat, fiber, sugar and sodium, as few or as many as they like, and which one is the big number. The big one is also on Lift. Until someone picks, it's protein over calories, carbs and the two fats. The code is in `public/macros.js`.
 
