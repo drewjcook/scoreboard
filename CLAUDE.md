@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app.)
 
 | File | What's in it |
 | --- | --- |
@@ -64,6 +64,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `C
 | `dc.js` | The tiny template engine: `{{ name }}`, `<sc-if>`, `<sc-for>`, `data-onclick`. Holes take a name, never an expression, so work values out in `renderVals()` |
 | `app.js` | The four tabs, day picker, sheets, and `renderVals()`. It's still the biggest file: when working on one part of it, move that part out first |
 | `lifting.js` | The workout screen and rest timer |
+| `work.js` | Opening a workout, saving it as it goes, finishing it, and minimizing it to the bar above the tabs (`tuck`, `miniVals`) |
 | `nights.js` | Every night of sleep, and sliding a finger through one (`lanesG`, `drawRun`) |
 | `cardio.js` | Cardio and other activities |
 | `checkin.js` | Weight, sleep, how rested, and the calendar |
@@ -93,6 +94,8 @@ Things that aren't obvious:
 - The weight and the reps are always one size, and only what comes after the point is smaller (`PART` in `motion.js`). Shrinking all of 27.5 to fit is what it did first, and the owner found it far too small.
 - The next set starts with the numbers of the one just logged (`fresh()`), and the first with how last time started. A warm-up or a drop doesn't count as the last set.
 - A finished workout has `done: true`. Editing one, or logging one for a past day, must not start the rest timer.
+- A minimized lift is still the one in `this.work`, with `mini` true and `inWork` false. While it slides, both are true. Ask `lifting()` whether there's one at all. Opening a workout from another day puts it in `this.aside` until that one is closed, so **anything new a lift needs to remember goes in `KEPT`** in `work.js`.
+- Don't hide something with `visibility` or `inert` if what's inside it gets animated. Chrome can leave the inside stuck that way (a finished animation keeps the old style), and the lift came back empty. `drawMini()` makes it see-through instead.
 - The rest timer is a start time and a length (`rest` on the workout), so it's right however long the app was away. It's kept after it ends, until it's put away or the next set, so "Go" is still there if iPhone closed the app.
 - Someone's own day is known by its name, in `app.split` and on every workout done on it, so renaming one renames those workouts. It can't have the name of a day in `DAYS`. It says Done only once that very day was done; the app's own days go by muscle.
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**

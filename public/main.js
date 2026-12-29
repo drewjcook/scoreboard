@@ -17,7 +17,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { newer = had; if (newer && app) app.setState({ newer }); });   // the first screen says so
     document.addEventListener('visibilitychange', () => {   // a new version waits until you come back to the app and aren't in the middle of anything
       if (document.visibilityState !== 'visible') return;
-      if (newer && app && !app.state.inWork && !app.state.sheet && !app.state.cam && !Store.pending()) location.reload(); else navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+      if (newer && app && !app.state.inWork && !app.state.mini && !app.state.sheet && !app.state.cam && !Store.pending()) location.reload(); else navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
     });
   }
 }

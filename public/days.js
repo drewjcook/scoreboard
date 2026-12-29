@@ -73,6 +73,7 @@ class Days extends Exercises {
     const all = Store.data.app.ownDays || [], next = { n, at: Date.now(), ex }, was = this.split().map((x) => x[0]), old = all.some((x) => x.n === d.was);
     Store.setApp({ ownDays: old ? all.map((x) => (x.n === d.was ? next : x)) : all.concat(next), ...(!d.was ? { split: was.concat(n) } : n !== d.was && was.includes(d.was) ? { split: was.map((x) => (x === d.was ? n : x)) } : {}) });
     if (d.was && n !== d.was) Object.values(Store.data.works).forEach((w) => { if (w.name === d.was) Store.setWork({ ...w, name: n }); });   // the workouts done on it go by the new name too
+    if (d.was) this.keepUp((x) => x, (x) => (x === d.was ? n : x));
     if (!d.was) this.draft = null;
     this.changed(); this.sort(); this.dayBack();
     if (!d.was) this.after = () => { const e = [...this.el.querySelectorAll('[data-splitrow]')].find((x) => x.dataset.splitrow === n), s = this.$('sheetIn'); if (!e) return; s.scrollTop = 0; s.scrollTop = Math.max(0, e.offsetTop + 62 - s.offsetTop - s.clientHeight); this.move(e, [{ transform: 'scaleX(0)', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 340, easing: 'cubic-bezier(.3,1.15,.4,1)' }); };

@@ -58,6 +58,7 @@ now small_things
 now time_frames
 now find_food
 now food_box
+now minimize
 now old_days
 now four_tabs
 now sets_a_week

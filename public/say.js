@@ -182,7 +182,7 @@ class Say extends Checkin {
     const u = this.state.undo, on = !!u && u.day === key && !this.state.talk;
     return { dateF: Math.min(36, Math.floor((this.W - 158) / this.wideAs(date, 1))) + 'px', mic: () => this.talkOpen(key), undoOn: on, undoT: on ? 'Logged ' + u.t : '', undoGo: () => this.undoTalk() };
   }
-  today() { const f = this.figures(this.now, 0); return { ...f, noteL: this.state.newer || f.undoOn ? '' : Store.note(), noteR: f.undoOn ? '' : 'Days rested' }; }
+  today() { const f = this.figures(this.now, 0); return { ...f, noteL: (this.state.newer && !this.barOn()) || f.undoOn ? '' : Store.note(), noteR: f.undoOn ? '' : 'Days rested' }; }
   talkShown(r) {
     const t = this.state.talk, on = t.open === r.id, b = t.box, show = (v) => String(Math.round(v * 100) / 100), mine = (i, f) => !!b && b.id === r.id && b.i === i && b.f === f, to = this.talkDay(t.rows, t.day), when = r.day === to ? '' : words(r.day, { weekday: 'short', month: 'short', day: 'numeric' });
     const box = (i, f, v, say, more) => ({ key: r.id + f + (i < 0 ? '' : i), v: mine(i, f) ? b.t : v === null ? '' : show(v), bg: (mine(i, f) ? b.t : v !== null) ? '#fff' : '#8A8A8A', ph: '?', say, mode: f === 'w' || f === 'd' || f === 'q' ? 'decimal' : 'numeric', w: '58px', u: '', in: (e) => { const el = e.target; this.talkIn(); if (!mine(i, f)) this.setState({ talk: { ...this.state.talk, rows: this.talkNow(), box: { id: r.id, i, f, t: el.value } } }, () => { if (document.activeElement === el) el.select(); }); }, set: (e) => this.talkSet({ box: { id: r.id, i, f, t: e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 6) } }), ...more });

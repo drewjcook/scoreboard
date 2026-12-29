@@ -32,7 +32,7 @@
 <div style="display: flex; justify-content: space-between; margin-top: 8px; line-height: 1"><sc-for list="{{ p.figs }}" as="q"><button type="button" data-onclick="{{ q.go }}" aria-label="{{ q.say }}" style="margin: 0 -8px; padding: 0 8px; border: 0; background: transparent; color: #fff; text-align: left"><span style="display: block; font-size: 42px; font-weight: 900; white-space: nowrap; color: {{ q.c }}">{{ q.v }}</span><span style="display: block; margin-top: 2px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #C4C4C4">{{ q.u }}</span></button></sc-for></div>
 <div style="display: flex; justify-content: space-between; margin-top: 12px; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 700"><span style="white-space: nowrap"><sc-if value="{{ p.undoOn }}">{{ p.undoT }}<button type="button" data-onclick="{{ p.undoGo }}" style="height: 44px; margin: -12px 0; padding: 0 10px; border: 0; background: transparent; color: #FFE500; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 20px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Undo</button></sc-if></span><span>{{ p.noteR }}</span></div>
 </div>
-<div style="position: absolute; left: 0; right: 0; top: 180px; bottom: calc({{ mz.foot }} + 74px); display: grid; grid-template-columns: 1fr {{ p.side }}; color: {{ p.ink }}">
+<div style="position: absolute; left: 0; right: 0; top: 180px; bottom: calc({{ mz.foot }} + 74px + {{ barUp }}); display: grid; grid-template-columns: 1fr {{ p.side }}; color: {{ p.ink }}">
 <div style="padding: 16px 20px; background: {{ p.c1 }}; overflow: hidden"><h2 style="margin: 0; font-size: {{ p.size }}; line-height: 0.88; font-weight: 900">{{ p.name }}</h2><div style="margin-top: 16px; font-size: 36px; line-height: 1.05; font-weight: 900">{{ p.big }}</div>
 <div style="margin-top: 14px"><sc-for list="{{ p.lines }}" as="l"><div style="display: flex; justify-content: space-between; gap: 12px; padding: {{ p.lineP }} 0; border-top: 3px solid; font-size: {{ p.lineF }}; line-height: 1; font-weight: 800"><span>{{ l.a }}</span><span style="white-space: nowrap">{{ l.b }}</span></div></sc-for></div>
 <sc-if value="{{ p.can }}"><button type="button" data-onclick="{{ p.edit }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: #000; color: #fff; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">Edit workout</button></sc-if><sc-if value="{{ p.canLift }}"><button type="button" data-onclick="{{ p.lift }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">Log workout</button></sc-if><sc-if value="{{ p.canMove }}"><button type="button" data-onclick="{{ p.editMove }}" style="height: 48px; margin: 8px 3px 0 0; padding: 0 {{ p.btnP }}; border: 0; background: {{ p.moveBg }}; color: {{ p.moveFg }}; font-size: {{ p.btnF }}; font-weight: 800; white-space: nowrap">{{ p.moveT }}</button></sc-if></div>
@@ -135,7 +135,7 @@
 </div></div></sc-for>
 <div style="position: absolute; right: 8px; top: 0; display: flex"><button type="button" data-onclick="{{ monBack }}" disabled="{{ monOld }}" aria-label="Month before" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ monBackC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button><button type="button" data-onclick="{{ monFwd }}" disabled="{{ monNew }}" aria-label="Month after" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: {{ monFwdC }}"><svg width="14" height="22" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.6"></path></svg></button></div>
 </div>
-<div style="height: calc({{ mz.foot }} + 84px)"></div>
+<div style="height: calc({{ mz.foot }} + 84px + {{ barUp }})"></div>
 </section>
 
 <!-- Food -->
@@ -188,7 +188,7 @@
 <div data-a="foodBar" style="display: grid; grid-template-columns: auto 1fr auto; margin: 12px 0 0"><button type="button" data-a="camBtn" data-onclick="{{ camOpen }}" aria-label="Scan a barcode or photograph food" style="width: 58px; min-height: 50px; margin-right: 3px; padding: 0; border: 0; background: #333; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="32" height="26" viewBox="0 0 32 26" aria-hidden="true"><path d="M0 5h8l3-5h10l3 5h8v21H0z" fill="currentColor"></path><circle cx="16" cy="15" r="5.6" fill="none" stroke="#333" stroke-width="3.4"></circle></svg></button><textarea data-a="food" id="food" rows="1" maxlength="300" aria-label="What you ate" placeholder="Type what you ate" autocomplete="off" enterkeyhint="done" value="{{ food }}" data-onchange="{{ foodSet }}" data-onkeydown="{{ foodKey }}" data-onfocus="{{ foodIn }}" data-onblur="{{ foodOut }}" style="display: block; min-width: 0; width: 100%; height: 50px; box-sizing: border-box; padding: 12px 14px; border: 0; background: #fff; color: #000; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 26px; font-weight: 700; resize: none; overflow-x: hidden; overflow-y: auto"></textarea><button type="button" data-onclick="{{ foodAdd }}" disabled="{{ foodOff }}" style="min-height: 50px; padding: 0 18px; border: 0; background: #FFE500; color: #000; font-size: 26px; font-weight: 900">{{ foodBtn }}</button></div>
 <sc-if value="{{ gap }}"><button type="button" data-onclick="{{ gapGo }}" style="display: block; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: #FFE500; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ gapT }}</button></sc-if>
 </div>
-<div data-a="meals" data-onpointerdown="{{ g.meal.down }}" data-onpointermove="{{ g.meal.move }}" data-onpointerup="{{ g.meal.up }}" data-onpointercancel="{{ g.meal.cancel }}" style="position: relative; box-sizing: border-box; min-height: {{ mealsMin }}; margin-top: 10px; padding-bottom: calc({{ under }} + 110px); touch-action: pan-y">
+<div data-a="meals" data-onpointerdown="{{ g.meal.down }}" data-onpointermove="{{ g.meal.move }}" data-onpointerup="{{ g.meal.up }}" data-onpointercancel="{{ g.meal.cancel }}" style="position: relative; box-sizing: border-box; min-height: {{ mealsMin }}; margin-top: 10px; padding-bottom: calc({{ under }} + 110px + {{ barUp }}); touch-action: pan-y">
 <div data-a="mUnder" aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 51px; visibility: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; color: #000; font-size: 30px; font-weight: 900; line-height: 1"><span data-a="mL" style="transform-origin: 0 50%; transition: transform .12s">Add</span><span data-a="mR" style="transform-origin: 100% 50%; transition: transform .12s">{{ mRt }}</span></div>
 <sc-for list="{{ meals }}" as="m">
 <div data-meal="{{ m.id }}" key="{{ m.id }}" style="position: relative; z-index: {{ m.z }}; height: 52px; box-sizing: border-box; border-top: 1px solid #3A3A3A; display: grid; grid-template-columns: 1fr 76px; align-items: center">
@@ -283,16 +283,11 @@
 <sc-if value="{{ plotOn }}"><div role="img" aria-label="Each dot is a workout; higher means stronger than your trend" style="position: relative; height: 126px; margin-top: 12px"><span style="position: absolute; left: 0; right: 0; top: 62px; height: 2px; background: #6A6A6A"></span><svg width="{{ chartW }}" height="126" viewBox="{{ plotBox }}" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path data-a="fit" d="{{ fit }}" stroke="#FFE500" stroke-width="5" pathLength="1"></path></svg><sc-for list="{{ dots }}" as="d"><span data-dot="1" style="position: absolute; left: {{ d.x }}; top: {{ d.y }}; width: {{ dotW }}; height: {{ dotW }}; margin: -4px; border-radius: 5px; background: #fff"></span></sc-for></div>
 <div style="display: flex; justify-content: space-between; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; color: #C4C4C4"><span>{{ plotLo }}</span><span>Higher is stronger</span><span>{{ plotHi }}</span></div></sc-if>
 </div>
-<sc-if value="{{ mineT }}"><div style="display: grid; gap: 3px; padding: 32px 20px calc({{ under }} + 110px); line-height: 1"><button type="button" data-onclick="{{ palOpen }}" style="height: 56px; padding: 0; border: 0; background: {{ palBg }}; color: {{ palFg }}; font-size: 26px; font-weight: 800">{{ palB }}</button><button type="button" data-onclick="{{ prefsOpen }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Settings</button></div></sc-if><sc-if value="{{ theirsT }}"><div style="height: calc({{ under }} + 110px)"></div></sc-if>
+<sc-if value="{{ mineT }}"><div style="display: grid; gap: 3px; padding: 32px 20px calc({{ under }} + 110px + {{ barUp }}); line-height: 1"><button type="button" data-onclick="{{ palOpen }}" style="height: 56px; padding: 0; border: 0; background: {{ palBg }}; color: {{ palFg }}; font-size: 26px; font-weight: 800">{{ palB }}</button><button type="button" data-onclick="{{ prefsOpen }}" style="height: 56px; padding: 0; border: 0; background: #333; color: #fff; font-size: 26px; font-weight: 800">Settings</button></div></sc-if><sc-if value="{{ theirsT }}"><div style="height: calc({{ under }} + 110px + {{ barUp }})"></div></sc-if>
 </section>
 
-<nav data-a="tabs" aria-label="Sections" data-onpointerdown="{{ g.tabs.down }}" data-onpointermove="{{ g.tabs.move }}" data-onpointerup="{{ g.tabs.up }}" data-onpointercancel="{{ g.tabs.cancel }}" style="position: absolute; left: {{ barLeft }}; bottom: {{ mz.foot }}; width: {{ barW }}; height: 60px; box-sizing: border-box; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 6px #000; touch-action: none; will-change: transform">
-<div style="position: relative; display: grid; grid-template-columns: repeat(4, {{ tw }}); height: 50px; font-size: {{ tabF }}; font-weight: 800"><button type="button" data-onclick="{{ tab0 }}" aria-current="{{ on0 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">{{ tabT }}</button><button type="button" data-onclick="{{ tab1 }}" aria-current="{{ on1 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Check-in</button><button type="button" data-onclick="{{ tab2 }}" aria-current="{{ on2 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Food</button><button type="button" data-onclick="{{ tab3 }}" aria-current="{{ on3 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Trends</button>
-<div data-a="pill" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{ tw }}; height: 50px; border-radius: 25px; overflow: hidden; background: #000; pointer-events: none; will-change: transform"><div data-a="pillIn" style="display: flex; width: {{ tw4 }}; color: #fff; line-height: 50px; transform-origin: 0 0; will-change: transform"><span style="width: {{ tw }}; text-align: center">{{ tabT }}</span><span style="width: {{ tw }}; text-align: center">Check-in</span><span style="width: {{ tw }}; text-align: center">Food</span><span style="width: {{ tw }}; text-align: center">Trends</span></div></div>
-</div></nav>
-
 <!-- A workout -->
-<sc-if value="{{ inWork }}">
+<sc-if value="{{ workOn }}">
 <div data-a="work" data-still="1" style="position: absolute; inset: 0; display: flex; overflow: hidden; background: #000">
 
 <div data-a="page" data-ontouchstart="{{ touchStart }}" data-ontouchmove="{{ touchMove }}" data-ontouchend="{{ touchEnd }}" style="position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y">
@@ -304,9 +299,10 @@
 <div data-a="wave" aria-hidden="true" style="position: absolute; inset: 0; background: {{ c }}; clip-path: inset(100% 0 0 0)"></div>
 
 <div data-a="content" style="position: relative; height: 100%; display: flex; flex-direction: column">
-<div style="flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 16px 8px 20px">
+<div data-a="head" data-onpointerdown="{{ g.tuck.down }}" data-onpointermove="{{ g.tuck.move }}" data-onpointerup="{{ g.tuck.up }}" data-onpointercancel="{{ g.tuck.cancel }}" style="position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 16px 8px 20px; touch-action: none">
 <div style="min-width: 0; overflow: hidden"><h1 data-a="name" style="margin: 0; font-size: {{ nameSize }}; line-height: 54px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap">{{ name }}</h1></div>
 <button type="button" data-a="finish" data-onclick="{{ finish }}" style="flex: none; min-width: 48px; height: 44px; padding: 0; justify-content: flex-end; border: 0; background: transparent; color: #fff; display: flex; align-items: center; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">{{ finishT }}</button>
+<sc-if value="{{ canTuck }}"><button type="button" data-a="tuck" data-onclick="{{ tuckGo }}" aria-label="Minimize" style="position: absolute; left: calc(50% - 60px); top: 0; width: 120px; height: 44px; padding: 9px 0 0; border: 0; background: transparent; color: #fff; display: flex; align-items: flex-start; justify-content: center"><svg width="42" height="13" viewBox="0 0 42 13" aria-hidden="true"><path d="M2.5 2.5L21 9.5L39.5 2.5" fill="none" stroke="currentColor" stroke-width="5"></path></svg></button></sc-if>
 </div>
 <div data-a="cueBox" style="position: relative; flex: none; height: {{ cueH }}; margin: -10px 16px 0 20px; overflow: hidden">
 <sc-if value="{{ cueOn }}"><button type="button" data-a="cueT" data-onclick="{{ cueGo }}" style="display: block; width: 100%; min-height: 44px; padding: 6px 0 12px; border: 0; background: transparent; color: #fff; text-align: left; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 22px; font-weight: 600; line-height: 26px; overflow-wrap: anywhere">{{ cueT }}</button></sc-if>
@@ -472,6 +468,40 @@
 
 </div>
 </sc-if>
+<!-- A workout that's been put down: the bar above the tabs, and black behind them -->
+<sc-if value="{{ miniOn }}">
+<div data-a="mini" style="position: absolute; left: 0; right: 0; top: 0; height: 100%; transform: translateY(100%); will-change: transform">
+<div data-a="miniK" style="position: absolute; inset: 0; background: #000"></div>
+<div style="position: absolute; left: 0; right: 0; top: 3px; height: 56px; overflow: hidden"><button type="button" data-a="miniGo" data-onclick="{{ miniGo }}" data-onpointerdown="{{ g.mini.down }}" data-onpointermove="{{ g.mini.move }}" data-onpointerup="{{ g.mini.up }}" data-onpointercancel="{{ g.mini.cancel }}" aria-label="{{ miniSay }}" style="position: absolute; left: 0; top: 0; width: 100%; height: 56px; padding: 0; border: 0; overflow: hidden; background: {{ miniDim }}; color: #000; line-height: 1; touch-action: none">
+<span aria-hidden="true" style="position: absolute; inset: 0; background: {{ miniC }}; transform: {{ miniFill }}; transform-origin: 0 50%; transition: {{ miniT }}"></span><span data-a="miniB" aria-hidden="true" style="position: absolute; inset: 0; background: #000; opacity: 0"></span>
+<span aria-hidden="true" style="position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; white-space: nowrap"><span data-a="miniN" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: {{ miniFs }}; line-height: 40px; font-weight: 900">{{ miniN }}</span><span data-a="miniSet" style="flex: 1 0 auto; padding-top: 5px; text-align: left; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700">{{ miniSet }}</span><sc-if value="{{ miniOver }}"><span style="flex: none; height: 48px; overflow: hidden"><span data-a="miniO" style="display: block; font-size: 42px; line-height: 48px; font-weight: 900">Go</span></span></sc-if><sc-if value="{{ miniRun }}"><span data-a="miniT" style="flex: none; display: flex; font-size: 42px; line-height: 48px; font-weight: 900"><sc-for list="{{ miniM }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 48px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for><span style="width: 9px; text-align: center">:</span><sc-for list="{{ miniS }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 48px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></span></sc-if></span>
+</button></div>
+</div>
+</sc-if>
+
+<nav data-a="tabs" aria-label="Sections" data-onpointerdown="{{ g.tabs.down }}" data-onpointermove="{{ g.tabs.move }}" data-onpointerup="{{ g.tabs.up }}" data-onpointercancel="{{ g.tabs.cancel }}" style="position: absolute; left: {{ barLeft }}; bottom: {{ mz.foot }}; width: {{ barW }}; height: 60px; box-sizing: border-box; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 6px #000; touch-action: none; will-change: transform">
+<div style="position: relative; display: grid; grid-template-columns: repeat(4, {{ tw }}); height: 50px; font-size: {{ tabF }}; font-weight: 800"><button type="button" data-onclick="{{ tab0 }}" aria-current="{{ on0 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">{{ tabT }}</button><button type="button" data-onclick="{{ tab1 }}" aria-current="{{ on1 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Check-in</button><button type="button" data-onclick="{{ tab2 }}" aria-current="{{ on2 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Food</button><button type="button" data-onclick="{{ tab3 }}" aria-current="{{ on3 }}" style="padding: 0; border: 0; background: transparent; color: #000; line-height: 50px">Trends</button>
+<div data-a="pill" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{ tw }}; height: 50px; border-radius: 25px; overflow: hidden; background: #000; pointer-events: none; will-change: transform"><div data-a="pillIn" style="display: flex; width: {{ tw4 }}; color: #fff; line-height: 50px; transform-origin: 0 0; will-change: transform"><span style="width: {{ tw }}; text-align: center">{{ tabT }}</span><span style="width: {{ tw }}; text-align: center">Check-in</span><span style="width: {{ tw }}; text-align: center">Food</span><span style="width: {{ tw }}; text-align: center">Trends</span></div></div>
+</div></nav>
+
 <div data-a="grow" aria-hidden="true" style="position: absolute; inset: 0; visibility: hidden; background: {{ growC }}; color: #000; pointer-events: none"><span data-a="growN" style="position: absolute; left: 20px; top: 14px; font-size: {{ growF }}; white-space: pre-line; line-height: 0.88; font-weight: 900; transform-origin: 0 0">{{ growT }}</span></div>
 <sc-if value="{{ sumOn }}">
 <div data-a="sum" style="position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff">
@@ -813,6 +843,7 @@
 <script src="trends.js"></script>
 <script src="checkin.js"></script>
 <script src="say.js"></script>
+<script src="work.js"></script>
 <script src="app.js"></script>
 <script src="gate.js"></script>
 <script src="main.js"></script>

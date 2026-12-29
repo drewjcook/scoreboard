@@ -18,7 +18,7 @@ class You extends Settings {
     const s = this.state;
     if (this.greeted || !Store.ready()) return;
     this.greeted = true;
-    if (!Store.data.app.you && !s.inWork && !s.grow && !s.sheet && !s.cam && !s.page && !s.back) this.openAsk(0);
+    if (!Store.data.app.you && !s.inWork && !s.mini && !s.grow && !s.sheet && !s.cam && !s.page && !s.back) this.openAsk(0);
   }
   openAsk(i, one) { this.setState({ quiz: { i, one: !!one } }, () => this.rise('quiz')); }
   askAt(i) {

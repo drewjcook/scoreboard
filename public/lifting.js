@@ -88,7 +88,7 @@ class Lifting extends Motion {
     const el = Math.floor((Date.now() - this.t0) / 1000);
     if (el === s.el) return;
     if (el < s.dur) return this.setState({ el });
-    this.after = () => { this.rise('go', 0); this.move(this.$('buzz'), [0, 1, 0, 1, 0, 0].map((opacity) => ({ opacity, easing: 'steps(1, end)' })), { duration: 900, delay: 300 }); };
+    this.after = () => { ['go', 'miniO'].forEach((n) => this.rise(n, 0)); ['buzz', 'miniB'].forEach((n) => this.move(this.$(n), [0, 1, 0, 1, 0, 0].map((opacity) => ({ opacity, easing: 'steps(1, end)' })), { duration: 900, delay: 300 })); };
     this.setState({ run: false, over: true, el: 0, tune: false });
   }
   tuneBy(d) { this.setState((s) => ({ dur: Math.min(570, Math.max(30, s.dur + d)), over: false })); }
