@@ -33,6 +33,16 @@ When reporting back, use plain words and short numbered steps, and do the work r
 
 After it's merged, phones update like this: open the app, wait about ten seconds, and tap "Get the new version" on the first screen. Leaving the app and coming back does it too. A new icon only shows after the app is deleted from the Home Screen and added again. To see which version is live, open `/sw.js?<any number>` at the live address and read `VERSION`.
 
+## The demo
+
+There's a demo to show people, opened from a link: the real app with a made-up person's log and no server. It's a Claude artifact on the owner's account called "Scoreboard demo", and it's public, so look it up by that name and don't write its link here. Update it after anything people can see goes live, once the owner has said yes to the change itself.
+
+1. `python3 tools/demo/make.py` puts it together in `tools/demo/.out` from `public/` as it is. It stops and says where if the page has changed under it.
+2. `python3 tools/demo/check.py` opens it on a phone's screen and a computer's. `bad 0` is a pass.
+3. Send only the files that are different to the same artifact, never a new one.
+
+`demo.js` holds the made-up log and stands in for the server. A new question in `src/index.js` needs an answer there, or a plain "This demo can't". The camera can't run in it. The microphone asks Claude through the page, after it has asked the person. Never put anything from a real log in it.
+
 ## Tests
 
 ```
@@ -45,6 +55,7 @@ PART=2/6 bash test/app/run.sh                # one sixth of them
 
 Once per computer: `npm install`, `pip install playwright pillow`, and `playwright install chromium` unless `CHROME_PATH` is set. Run the ones near your change while working, and all of them before a pull request that touches `app.js`, `motion.js`, `store.js` or `index.html`.
 
+- Cloudflare's own check, "Workers Builds", is always red on a branch, for a reason that was never found. It has to be green on `main` after a merge.
 - GitHub runs all of them on every pull request, in six parts (`.github/workflows/tests.yml`). Don't ask the owner to merge until they pass.
 - `bad 0` is a pass. Lines starting with `!` about failed requests are expected where a test turns the network off or gives a wrong key.
 - Screenshots land in `test/app/.out/`, several in a row in one picture.
