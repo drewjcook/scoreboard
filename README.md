@@ -70,6 +70,10 @@ A food made of several things is still one line in the log, with a list of what'
 
 The camera reads a barcode by itself. A photo of food waits until you tap Estimate, so it can be taken again first, or have a description added: what a photo can't show, like the oil it was cooked in. Without one, only the photo is sent. Under the answer, Retake photo keeps the description and Edit description keeps the photo, and Claude is told its last answer so only what you changed moves. Food that was typed in can be reworded the same way. A nutrition label for a barcode that isn't in the lists is read as soon as it's photographed. The code is in `public/camera.js`.
 
+A food logged before has a camera button next to Add. It asks Claude only how much of each thing is in the photo, because what's in it is already known. What Claude can't see keeps its usual amount, in gray, and what plainly isn't there is taken out. It's the same food afterward, with today's amounts, and the saved one stays as it was. A food with no list gets one this way, or only more or less of it if it's one thing, like eggs.
+
+A photo can't show how big a bowl is, so one can be measured once: how far across it is, how many cups it holds, or both. Plates, mugs and lunch boxes count too, and one size is enough. It's picked above the shutter, and after any other photo of food, and Claude measures everything else by it. The bowl a food was in is picked by itself the next time. Up to 12 are kept. The code is in `public/dishes.js`.
+
 ## Cardio
 
 Other on the first page logs a machine, a run, a climb or anything else that isn't lifting: minutes, and a distance where there is one (miles, meters, yards or floors). Someone who does a lot of it can add Cardio to their days under Settings, Your days. It works like the lifting days, counting days since the last one. Trends adds up the minutes in each week, as far back as you choose. The code is in `public/cardio.js`. Friends you swap trends with don't see it.

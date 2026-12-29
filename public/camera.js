@@ -1,7 +1,7 @@
 /* The camera on Food: barcodes, labels and photos of food, and the words that go with a photo.
      state.cam     { still, ready, err, hit, busy, note, ask }: still is a photo standing where the live picture was, ask is waiting for words about it
      state.desc    those words. They stay when the photo is taken again, and go when the camera closes
-     this.camFor   { label, code }: why it was opened. A label isn't described, so it goes to Claude as soon as it's taken */
+     this.camFor   { label, code, of }: why it was opened. A label isn't described, so it goes to Claude as soon as it's taken. of is for a food that's already there: see dishes.js */
 const DESC = { k: 340, c: 34 }, DESC_LINES = 4;
 const oneLine = (t) => t.replace(/\s+/g, ' ').trim();
 // the answer being corrected, the way Claude gave it
@@ -25,7 +25,7 @@ class Camera extends Mix {
         const stop = await Scan.camera(video);
         if (!alive()) { stop(); return; }
         this.camStop = stop; this.camNow({ ready: true });
-        if (!opts.label) Scan.live(video, alive, (pts) => this.aimed(pts), (code, pts) => this.gotCode(code, pts)).catch(() => {});
+        if (!opts.label && !opts.of) Scan.live(video, alive, (pts) => this.aimed(pts), (code, pts) => this.gotCode(code, pts)).catch(() => {});
       } catch (e) { if (alive()) this.camNow({ err: true }); }
     };
     if (again && this.state.sheet) this.sheetDown(); else { this.sp('sheet').done = null; this.place('sheet', 0); }
@@ -83,7 +83,7 @@ class Camera extends Mix {
     if (this.shot !== me || !this.state.cam) return;
     if (!img) { this.scanTo({ step: 'fail', say: 'That photo wouldn\u2019t open. Try another one.' }); return; }
     img.alt = ''; this.freeze(img); this.askWords(Scan.jpeg(img), opts);
-    if (opts.label) return;
+    if (opts.label || opts.of) return;
     // a barcode in a photo is looked up by itself too, unless you've started on the words
     const code = await Scan.read(img).catch(() => null), c = this.state.cam;
     if (!code || this.shot !== me || !c || !c.ask || this.state.desc || document.activeElement === this.$('desc')) return;

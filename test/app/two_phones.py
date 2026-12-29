@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     b.x.set_offline(True); add(b,'Lunch'); b.w(300); add(a,'Dinner'); a.w(1200); b.p.reload(); b.w(1500); ok(eat(b)==['Lunch','Oats'],'no signal, closed and opened: lunch is still there')
     b.x.set_offline(False); b.w(500); seen(b); b.w(1500); seen(a); ok(eat(a)==['Dinner','Lunch','Oats']==eat(b),'both phones have all three: %s and %s'%(eat(a),eat(b)))
     ok(all(sorted(x['n'] for x in y.js('Store.data.app.meals'))==['Dinner','Lunch','Oats'] for y in (a,b)),'and so do the saved foods')
+    # a bowl measured on each
+    b.x.set_offline(True); b.js("Store.setApp({dishes:[{n:'Plate',w:10}]})"); a.js("Store.setApp({dishes:[{n:'Blue bowl',w:6.5,v:2.5}]})"); a.w(1200); b.x.set_offline(False); b.w(500); seen(b); b.w(1500); seen(a); ok(all(sorted(d['n'] for d in x.js('Store.data.app.dishes'))==['Blue bowl','Plate'] for x in (a,b)),'both phones have both bowls')
     # taking one off on one phone while the other changes another
     b.x.set_offline(True); b.js("Store.setDay('%s',{eat:Store.day('%s').eat.filter(e=>e.n!=='Oats')})"%(T,T)); a.js("Store.setDay('%s',{eat:Store.day('%s').eat.map(e=>e.n==='Dinner'?{...e,q:2}:e)})"%(T,T)); a.w(1200); b.x.set_offline(False); b.w(500); seen(b); b.w(1500); seen(a)
     ok(eat(a)==['Dinner','Lunch']==eat(b),'taken off on one: gone on both'); ok(all(x.js("Store.day('%s').eat.find(e=>e.n==='Dinner').q"%T)==2 for x in (a,b)),'changed on the other: changed on both')

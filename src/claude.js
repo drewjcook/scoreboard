@@ -99,18 +99,33 @@ export const food = (o) => ask(o, [{ type: 'text', text:
 PUBLISHED + '\n' +
 'End with one JSON object and nothing after it: {"name": a short label in sentence case, 26 characters at most, ' + AMOUNT + ', "measure": "oz", "g", "ml" or "fl oz" if they gave the amount that way, else "", ' + NUMBERS + ', ' + SOURCE + (o.parts ? ', ' + PARTS : '') + '}. If it is not food or drink, reply {"name": ""}.' + fix(o) }], { search: true });
 
-// words can come with a photo, for what it can't show. Without any, this asks exactly what it always did
+const picture = (image) => {
+  if (!/^[A-Za-z0-9+/]{100,7000000}={0,2}$/.test(image)) throw new Trouble('photo', 'That photo couldn\u2019t be used. Take another.');
+  return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } };
+};
+// a bowl or plate they've measured, which is the best ruler a photo can have. dish: { n: what they call it, w: inches across, v: cups it holds }, with either one or both
+const ruler = ({ n, w, v }) => 'The food is in or on a dish of theirs that they call ' + JSON.stringify(n) + '. They measured it: it is ' + [w && w + ' inches across the top (its longest side if it isn\u2019t round)', v && (w ? 'it ' : '') + 'holds ' + v + ' US cups when full to the brim'].filter(Boolean).join(', and ').replace(/^holds/, 'one that holds') + '. Take that as true and use it as your ruler: for the size of everything on it, and for how deep the food is, going by how far up the side it comes. ';
+const TRUE = '. Take what they wrote as true, even where the photo looks different';
+
+// words can come with a photo, for what it can't show. Without any, or a dish, or a food they've had before, this asks exactly what it always did
 export const photo = (o) => {
   const said = o.text;
-  if (!/^[A-Za-z0-9+/]{100,7000000}={0,2}$/.test(o.image)) throw new Trouble('photo', 'That photo couldn\u2019t be used. Take another.');
-  return ask(o, [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: o.image } }, { type: 'text', text:
-'This photo was taken to log food in a personal nutrition tracker. ' + (said ? 'They wrote this about it: ' + JSON.stringify(said) + '. Take what they wrote as true, even where the photo looks different: what the food is, how much of it, what is in it, how it was cooked, and how much of it they ate. Work out the rest from the photo. ' + PUBLISHED + '\n' : '') + 'Decide what it shows, trying these in order, and end with one JSON object and nothing after it.\n' +
+  return ask(o, [picture(o.image), { type: 'text', text:
+'This photo was taken to log food in a personal nutrition tracker. ' + (said ? 'They wrote this about it: ' + JSON.stringify(said) + TRUE + ': what the food is, how much of it, what is in it, how it was cooked, and how much of it they ate. Work out the rest from the photo. ' + PUBLISHED + '\n' : '') + (o.known ? 'It shows a food they have logged before: ' + JSON.stringify(o.known) + '. Answer as food, for all of it that is in the photo, with count 1. ' : '') + (o.dish ? ruler(o.dish) : '') + 'Decide what it shows, trying these in order, and end with one JSON object and nothing after it.\n' +
 '1. A nutrition facts label: {"kind": "label", "name": the product name if you can see it, else "", "serving": one serving as printed, like "2/3 cup (55 g)", "grams": the weight of one serving in grams (ml for a drink), "drink": true or false, ' + NUMBERS + '}. Use the column for one serving, not the whole package. Unsaturated is total fat minus saturated minus trans. Leave out fiber, sugar or sodium if the label doesn\u2019t say.' + (said ? ' Add "count": how many of those servings they had, or 1 if they didn\u2019t write it.' : '') + '\n' +
 '2. A barcode with its digits readable: {"kind": "barcode", "digits": the digits printed under it}.\n' +
 '3. Food, a drink, or the front of a package: {"kind": "food", "name": a short label in sentence case, 26 characters at most, "seen": each food you can see with its amount, 90 characters at most, like "chicken 5 oz, rice 1 cup, broccoli", ' + AMOUNT + ', ' + NUMBERS + (said ? ', ' + SOURCE : '') + (o.parts ? ', ' + PARTS : '') + '}. Work out each food\u2019s weight first, judging size from anything of known size in the picture (a dinner plate is about 27 cm across, a fork about 19 cm long), then its nutrition, then add them up. The serving is everything in the photo and count is 1, unless it is a few of the same thing: then it is one of them, and count is how many. ' + SENSE + '\n' +
 (said ? 'If the photo doesn\u2019t show it clearly but their words say what it is, go by their words and answer as food.\n' : '') +
 '4. Anything else, or too blurry to tell: {"kind": "none"}.' + fix(o) }], { search: !!said });
 };
+
+// how much there is today of each thing in a food they have often. parts: [{ i, name, amount, unit, grams }], as it usually is
+export const amounts = (o) => ask(o, [picture(o.image), { type: 'text', text:
+'This photo was taken to log food in a personal nutrition tracker. It shows ' + JSON.stringify(o.of || 'a food') + ', which they have often. What is in it is known. Only how much of each there is this time has to be worked out. These are the things in it, each with how much there usually is and what that weighs in grams: ' + JSON.stringify(o.parts) + '.\n' +
+(o.text ? 'They wrote this about it: ' + JSON.stringify(o.text) + TRUE + '.\n' : '') + (o.dish ? ruler(o.dish) + '\n' : '') +
+'First work out the scale' + (o.dish ? '' : ', from anything of known size in the picture (a dinner plate is about 27 cm across, a fork about 19 cm long)') + ', then how deep the food is, then how much of each thing there is, in the unit given for it. Go by the photo: the usual amounts only tell you the units and what is normal, so don\u2019t lean towards them when the photo shows more or less. What sits on top hides what is under it, so work out the bottom layer from how high the food comes and how wide the dish is there, less whatever is on top.\n' +
+'Use null for anything you can\u2019t judge, because it is stirred in, covered or too small to see. Never guess it from the usual amount. Use 0 only for something that would be in plain sight and isn\u2019t there, or that they wrote they left out.\n' +
+'End with one JSON object and nothing after it: {"parts": [{"i": its number, "amount": number or null}]}, with one for every line. If the photo shows some other food, or is too blurry to tell, reply {"parts": []}.' }]);
 
 // one more thing in a food that's already there. of: that food's name, and what else is in it
 export const part = (o) => ask(o, [{ type: 'text', text:

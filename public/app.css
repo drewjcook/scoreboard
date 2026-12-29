@@ -18,8 +18,10 @@ label:focus-within{outline:3px solid #fff;outline-offset:-3px}[role=dialog] labe
 /* what's cut off here can't be scrolled into view, even by an iPhone showing its keyboard */
 @supports(overflow:clip){[data-still]{overflow:clip!important}}
 
+[data-side]::-webkit-scrollbar{display:none}
+
 /* the clock strip and the home bar on an iPhone; fit() reads these */
-#amount:focus-visible,#mix-much:focus-visible,#mix-add:focus-visible,#act-min:focus-visible,#act-dist:focus-visible{outline:0!important}
+#amount:focus-visible,#mix-much:focus-visible,#mix-add:focus-visible,#act-min:focus-visible,#act-dist:focus-visible,#dish-w:focus-visible,#dish-v:focus-visible{outline:0!important}
 #safe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* the passcode screen */
 [data-pad] button{transition:background-color .3s,transform .14s cubic-bezier(.2,1.6,.4,1)}

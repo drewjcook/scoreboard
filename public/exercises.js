@@ -5,7 +5,7 @@
 const KINDS = [['load', 'Weight'], ['body', 'Body weight'], ['time', 'Time']];
 const FIRST_TIME = { load: { w: 20, r: 10 }, body: { w: 0, r: 8 }, time: { w: 0, r: 45 } };   // what the first set starts from
 
-class Exercises extends Camera {
+class Exercises extends Dishes {
   // today's list: from the open workout, or one being put together
   list() { return this.state.inWork ? this.EX : (this.build || []); }
   setsOf(i) { return this.state.inWork ? (this.state.log[i] || []).length : 0; }

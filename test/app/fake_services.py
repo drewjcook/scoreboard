@@ -35,6 +35,20 @@ class H(http.server.BaseHTTPRequestHandler):
             if 'brick' in w: return ans('{"name": ""}')
             if 'oil' in w: return ans(json.dumps(P('Olive oil',2,'tsp',9,216,80,0,0,1.2,7.8,0,0,0)))
             return ans(json.dumps(P('Sour cream',2,'tbsp',30,240,60,0.7,1.4,3,2,0,1,15)))
+        dish=re.search(r'dish of theirs that they call ("(?:[^"\\]|\\.)*")\. They measured it: it is (.*?)\. Take that',txt); LOG[-1]['dish']=[json.loads(dish[1]),dish[2]] if dish else None
+        if 'how much of each there is this time' in txt:   # a food they have often: how much there is today, in the unit it was asked in
+            usual=json.loads(re.search(r'weighs in grams: (\[.*?\])\.\n',txt)[1]); LOG[-1].update(usual=usual,full=txt); w=(said or '').lower()
+            if 'overload' in w: return err(529,'overloaded_error','Overloaded')
+            if 'blurry' in w: return ans('{"parts": []}')
+            if 'odd' in w: return ans(json.dumps(dict(parts=[dict(i=0,amount=-3),dict(i=1,amount='lots'),dict(i=2,amount=9999),'what',dict(i=40,amount=1),dict(amount=2)])))
+            now={'Greek yogurt':0.77,'Granola':0.44,'Blueberries':0 if 'no blueberries' in w else 0.24,'Peanut butter':2.2 if '2 tbsp' in w else None}
+            return ans('The bowl is wide.\n'+json.dumps(dict(parts=[dict(i=u['i'],amount=now[u['name']]*245 if u['unit']=='g' else now[u['name']]) for u in usual])))
+        old=re.search(r'a food they have logged before: (\{.*?\})\. Answer',txt); LOG[-1]['known']=old=json.loads(old[1]) if old else None
+        if img and old:
+            if old['name']=='Eggs': return ans(json.dumps(dict(F,kind='food',grams=102,calories=147,count=1)))
+            if old['name']=='Chicken breast': return ans(json.dumps(dict(F,kind='food',name='Chicken breast',serving='7.4 oz',unit='piece',units='pieces',grams=211,count=1,calories=345,protein=65,carbs=0)))
+            if old['name']=='Chili': return ans(json.dumps(dict(F,kind='food',name='Beef chili',serving='1 bowl',unit='bowl',units='bowls',grams=500,count=1,calories=585,protein=40,carbs=50)))
+            return ans(json.dumps(bowl(kind='food',parts=BOWL)))
         if img:
             plate=lambda **k: ans(json.dumps(dict(dict(F,kind='food',name='Chicken, rice and veg',seen='chicken thigh 5 oz, rice 1 cup, broccoli',serving='the whole plate',unit='plate',units='plates',grams=465,count=1,calories=700,protein=45,carbs=61,saturated=6,unsaturated=23),**k)))
             if said:

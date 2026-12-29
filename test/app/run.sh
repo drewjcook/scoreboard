@@ -61,6 +61,8 @@ now find_food
 now food_box
 now minimize
 now ingredients
+now bowls
+now bowls_sizes
 now old_days
 now four_tabs
 now sets_a_week

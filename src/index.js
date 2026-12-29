@@ -46,6 +46,11 @@ const names = (x, most, long = 40) => (Array.isArray(x) ? x : []).slice(0, most)
 const pairs = (x, most) => (Array.isArray(x) ? x : []).slice(0, most).map((p) => names(p, 2, 60));
 const spoken = (b) => ({ parts: b.parts === true, text: String(b.text || '').trim().slice(0, 1500), day: b.day, now: b.now, lifts: names(b.lifts, 160), moves: pairs(b.moves, 40), foods: pairs(b.foods, 100), plans: names(b.plans, 30), off: names(b.off, 20),
   was: Array.isArray(b.was) && b.was.length ? b.was.slice(0, 40) : null });
+// a dish someone measured, and what's in a food, only as far as they make sense
+const size = (x, most) => (+x > 0 && +x <= most ? Math.round(+x * 100) / 100 : undefined);
+const measured = (b) => { if (!isMap(b)) return null; const d = { n: String(b.n || '').slice(0, 20), w: size(b.w, 40), v: size(b.v, 40) }; return d.w || d.v ? d : null; };
+const usual = (x) => (Array.isArray(x) ? x : []).filter(isMap).slice(0, 14).map((l, i) => ({ i, name: String(l.name || '').slice(0, 26), amount: size(l.amount, 3000), unit: String(l.unit || '').slice(0, 14), grams: size(l.grams, 9999) }));
+const known = (b) => (isMap(b) ? { name: String(b.name || '').slice(0, 46), serving: String(b.serving || '').slice(0, 60), grams: size(b.grams, 9999), calories: size(b.calories, 9999) } : null);
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const PATH = /^(days\/\d{4}-\d\d-\d\d|works\/[\w-]{1,60}|app\/main)$/;
 const easy = (p) => /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p);
@@ -102,7 +107,8 @@ export class Box extends DurableObject {
     if (at === '/api/code' && !post) { const code = url.searchParams.get('c') || ''; return /^\d{6,14}$/.test(code) ? reply({ got: await product(code, this.env.FOOD_URL) }) : no(400, 'code'); }
     if (at === '/api/food' && post) return this.ask((o) => Claude.food({ ...o, text: String(body.text || '').slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was, parts: body.parts === true }));
     if (at === '/api/say' && post) return !DATE.test(body.day) || !DATE.test(body.now) ? no(400, 'day') : this.ask((o) => Claude.said({ ...o, ...spoken(body) }));
-    if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was, parts: body.parts === true }));
+    if (at === '/api/photo' && post) return this.ask((o) => Claude.photo({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), note: String(body.note || '').slice(0, 200), was: body.was, parts: body.parts === true, dish: measured(body.dish), known: known(body.known) }));
+    if (at === '/api/amounts' && post) return this.ask((o) => Claude.amounts({ ...o, image: String(body.image || ''), text: String(body.text || '').trim().slice(0, 300), of: String(body.of || '').slice(0, 46), parts: usual(body.parts), dish: measured(body.dish) }));
     if (at === '/api/part' && post) return this.ask((o) => Claude.part({ ...o, text: String(body.text || '').trim().slice(0, 120), of: String(body.of || '').slice(0, 46), has: names(body.has, 14) }));
     if (at === '/api/gaps' && post) return this.ask((o) => Claude.gaps({ ...o, foods: (Array.isArray(body.foods) ? body.foods : []).slice(0, 40) }));
     if (at === '/api/friends') {
