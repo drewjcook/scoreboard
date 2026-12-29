@@ -22,7 +22,7 @@ const Screen = (() => {
   document.addEventListener('focusout', () => setTimeout(settle, 150));   // the keyboard can leave the page pushed up
 
   let free = false;
-  const moves = (e) => { for (let n = e.target; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) { if (n === document.activeElement && typing()) return true; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true; } return false; };
+  const moves = (e) => { for (let n = e.target; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) { if (n === document.activeElement && typing()) return true; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true; if (n.dataset.side && n.scrollWidth > n.clientWidth + 1) return true; } return false; };
   document.addEventListener('touchstart', (e) => { free = moves(e); }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!free && e.cancelable) e.preventDefault(); }, { passive: false });
   let last = 0;   // the second of two quick taps does nothing, except on something that can be tapped

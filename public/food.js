@@ -6,8 +6,9 @@
                        the amount that turned out to be: ['3 fried eggs in butter', 's', 3] */
 const FIELDS = ['c', 'p', 'k', 's', 'u', 'fi', 'su', 'na'];
 const bite = (m) => { const e = { n: m.n }; FIELDS.concat('g', 'ml').forEach((f) => { if (m[f] !== undefined) e[f] = m[f]; }); return e; };
-const EXTRA = ['sv', 'g', 'ml', 'un', 'mix', 'code', 'la', 'said'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], what's in it, its barcode, the amount you last had ["g", 140]
+const EXTRA = ['sv', 'g', 'ml', 'un', 'mix', 'code', 'la', 'said', 'dish'];   // what one serving is, its weight, whether that's ml, its words ["egg", "eggs"], what's in it, its barcode, the amount you last had ["g", 140], the bowl it was in
 const keepExtra = (m) => Object.fromEntries(EXTRA.filter((f) => m && m[f] !== undefined).map((f) => [f, m[f]]));
+const dishIn = (s) => { const d = s.src && s.src.pic ? s.src.dish : s.dish; return d === undefined ? {} : { dish: d || undefined }; };   // the bowl picked for the photo behind an answer, kept with the food
 const amount = (v, max) => { const n = v === '' || v === null || v === undefined ? NaN : Math.round(+v * 10) / 10; return n >= 0 && n <= max ? n : undefined; };
 // the ways to say how much: `of` is how many of them make one serving of food x
 const UNITS = {
@@ -145,11 +146,11 @@ class Food extends Cardio {
   }
   // src is { text }, { pic } or both. more: the barcode it goes with, whether it's a label, and when it's another go, the old answer: { old, was, name }
   async estimate(src, more = {}) {
-    if (more.old && more.old.step === 'found' && more.old.src.pic === src.pic && more.old.src.text === src.text) { this.shot = null; this.scanTo(more.old); return; }   // nothing was changed after all
+    if (more.old && more.old.step === 'found' && more.old.src.pic === src.pic && more.old.src.text === src.text && more.old.src.dish === src.dish) { this.shot = null; this.scanTo(more.old); return; }   // nothing was changed after all
     const mine = this.shot = {}, on = () => this.shot === mine && this.state.sheet === 'scan';
     this.scanTo({ step: 'look', say: src.pic ? 'Looking at the photo' : 'Working it out' });
     let got = null, bad = null;
-    try { got = (await Net.post(src.pic ? 'photo' : 'food', { image: src.pic, text: src.text || undefined, was: more.was, parts: true })).got; } catch (e) { bad = e; }
+    try { got = (await Net.post(src.pic ? 'photo' : 'food', { image: src.pic, text: src.text || undefined, was: more.old && more.old.src.dish !== src.dish ? undefined : more.was, dish: this.dishOf(src.dish), parts: true })).got; } catch (e) { bad = e; }
     if (!on()) return;
     const fail = (say, code) => this.setState({ scan: { step: 'fail', say, bad: code, src, more, code: more.code, label: more.label, name: src.text && (!src.pic || src.text.length <= 30) ? src.text : '' } });
     if (bad) { fail(bad.say, bad.code); return; }
@@ -222,7 +223,7 @@ class Food extends Cardio {
     const s = this.state.scan, { item, code } = s, n = item.n.trim(), q = this.servings(s);
     if (!n) { this.setState({ scan: { ...s, bare: true } }); return; }
     const typed = s.from === 'claude' && s.src && !s.src.pic && s.src.text;
-    const done = (name, qty, la = [s.unit, s.val]) => { const keep = { la, ...(typed ? { said: [typed, ...la] } : {}) }; this.setState({ food: '' }); Store.setApp({ meals: (Store.data.app.meals || []).map((m) => (m.n === name ? { ...m, ...keep } : m)) }); this.changed(); this.closeSheet(() => { this.eat(name, qty); this.menuAt = null; }); };
+    const done = (name, qty, la = [s.unit, s.val]) => { const keep = { la, ...(typed ? { said: [typed, ...la] } : {}), ...dishIn(s) }; this.setState({ food: '' }); Store.setApp({ meals: (Store.data.app.meals || []).map((m) => (m.n === name ? { ...m, ...keep } : m)) }); this.changed(); this.closeSheet(() => { this.eat(name, qty); this.menuAt = null; }); };
     if (s.from === 'saved') { if (s.had) { const by = tidyQ(q - this.portion(n)); this.closeSheet(() => { if (by) this.eat(n, by); }); } else done(n, q); return; }
     const old = Store.data.app.meals || [], at = old.findIndex((m) => code && m.code === code), tw = code ? null : this.twin(item);
     if (tw) { done(tw.m.n, tidyQ(q * tw.k), s.unit === 's' ? ['s', this.fitTo('s', s.val * tw.k)] : undefined); return; }

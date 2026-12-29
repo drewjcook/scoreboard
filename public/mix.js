@@ -1,7 +1,7 @@
 /* What's in a food that's made of several things, one line each, so one can be changed, taken out or added.
      mix   on a saved food, and on what was eaten when that day's wasn't quite the same: [{ n: 'White rice', c, p, k, s, u, fi, su, na, g: 158, cup: 158, by: 'cup', q: 1 }]
            The numbers and the weight are for the amount Claude gave, and q is how much of that there is now: 0.5 is half.
-           cup: what one cup of it weighs. un and ct: ["egg", "eggs"] and how many. by: how it's measured. as: how someone chose to measure it instead
+           cup: what one cup of it weighs. un and ct: ["egg", "eggs"] and how many. by: how it's measured. as: how someone chose to measure it instead. dim, only while it's open: a photo didn't show how much
    A food's own numbers are always all of it added up, so nothing else in the app has to know about this */
 const CUPS = { cup: 1, tbsp: 16, tsp: 48 };
 const NAMED = { cup: ['cup', 'cups', 'cup', 'cups', 'Cups'], tbsp: ['tbsp', 'tbsp', 'tbsp', 'tbsp', 'Tbsp'], tsp: ['tsp', 'tsp', 'tsp', 'tsp', 'Tsp'], oz: ['oz', 'oz', 'ounce', 'ounces', 'Ounces'], g: ['g', 'g', 'gram', 'grams', 'Grams'], fl: ['fl oz', 'fl oz', 'fl oz', 'fl oz', 'Fl oz'], ml: ['ml', 'ml', 'ml', 'ml', 'ml'] };   // one and many in the list, one and many when it's open, and the button
@@ -17,7 +17,7 @@ const muchOf = (i, w = wayOf(i)) => { const v = allOf(i, w) * i.q; return w === 
 const pace = (i, w) => { const all = allOf(i, w); return w === 'cup' ? { by: 0.25, step: 0.25, dec: 2, max: 99 } : w === 'x' ? { by: all >= 4 ? 1 : 0.5, step: 0.5, dec: 1, max: 99 } : w === 'g' || w === 'ml' ? { by: all <= 15 ? 1 : all < 50 ? 5 : 10, step: all < 50 ? 1 : 5, dec: 0, max: 3000 } : { by: 0.5, step: 0.5, dec: 1, max: 99 }; };
 // 1.5 is 1½. Anything that isn't close to a quarter stays a number
 const inParts = (v, w) => { const n = Math.floor(v + 0.02), r = v - n, f = Math.abs(r) < 0.02 ? '' : Math.abs(r - 0.25) < 0.02 ? '\u00bc' : Math.abs(r - 0.5) < 0.02 ? '\u00bd' : Math.abs(r - 0.75) < 0.02 ? '\u00be' : null; return w === 'g' || w === 'ml' || f === null || (!n && !f) ? String(v < 1 ? cent(v) : Math.round(v * 10) / 10) : (n || (f ? '' : 0)) + f; };
-const wordFor = (i, w, v, open) => (w === 'x' ? (i.un || ['serving', 'servings'])[v <= 1 ? 0 : 1] : NAMED[w][(open ? 2 : 0) + (v <= 1 ? 0 : 1)]);
+const wordFor = (i, w, v, open) => (w === 'x' ? i.un || ['serving', 'servings'] : NAMED[w].slice(open ? 2 : 0))[v < 1.05 ? 0 : 1];   // 1.04 shows as 1
 const inIt = (mix) => mix.filter((i) => i.q > 0);
 const sameMix = (a, b) => !!a && !!b && a.length === b.length && a.every((i, k) => i.n === b[k].n && i.c === b[k].c && Math.abs(i.q - b[k].q) < 0.002);
 // everything in it added up. A number that one of them doesn't have can't be known for the whole
@@ -80,7 +80,7 @@ class Mix extends Food {
     };
     change();
   }
-  mixOpen(k) { if (this.noClick) return; const s = this.pot(), open = s.open === k ? null : k; this.stopRoll(); this.mixSlide(() => this.setState({ scan: { ...this.pot(), open, mixT: null } }), open === null ? undefined : k); }
+  mixOpen(k) { if (this.noClick) return; const s = this.pot(), open = s.open === k ? null : k; this.stopRoll(); this.mixSlide(() => this.setState({ scan: { ...this.pot(), open, mixT: null, item: { ...s.item, mix: s.item.mix.map(({ dim, ...i }, j) => (dim && j !== open ? { ...i, dim } : i)) } } }), open === null ? undefined : k); }
   mixTo(v, mixT) { const s = this.pot(), i = s.item.mix[s.open]; this.mixSet(s.open, { q: v / allOf(i, wayOf(i)) }, { mixT }); }
   mixNudge(way) {
     this.stopRoll();
@@ -102,7 +102,7 @@ class Mix extends Food {
     const all = Store.data.app.meals || [], seen = new Map(), put = (i) => { const k = gist(i.n).join(' '); if (k && !seen.has(k)) seen.set(k, i); };
     all.forEach((m) => (m.mix || []).forEach((i) => put(i)));
     all.forEach((m) => {
-      const { mix, said, code, sv, la, un, ...i } = m, how = this.mixSaid((sv || '') + ' x'), by = la && (la[0] === 'g' || la[0] === 'oz') && m.g ? la[0] : '', spoon = !un && m.g && CUPS[how.w] && how.n;   // "2 tbsp" is what a serving of peanut butter is
+      const { mix, said, code, sv, la, un, dish, ...i } = m, how = this.mixSaid((sv || '') + ' x'), by = la && (la[0] === 'g' || la[0] === 'oz') && m.g ? la[0] : '', spoon = !un && m.g && CUPS[how.w] && how.n;   // "2 tbsp" is what a serving of peanut butter is
       put({ ...i, ...(spoon ? { cup: cent(m.g / how.n * CUPS[how.w]), by: by || how.w } : { un: un || ['serving', 'servings'], ct: 1, by: by || 'x' }), q: this.usual(m) });
     });
     return [...seen.values()];
@@ -147,17 +147,17 @@ class Mix extends Food {
   scanAdd() {
     const s = this.pot(); if (!s.item.mix) { super.scanAdd(); return; }
     if ((s.add || '').trim()) { this.mixAdd(); return; }   // something is still in the box: it goes in first
-    const n = s.item.n.trim(), item = { ...s.item, n, mix: inIt(s.item.mix).map(({ was, as, ...i }) => ({ ...i, ...(as ? { as } : {}) })) }, all = Store.data.app.meals || [], q = this.servings(s), la = ['s', s.val];
+    const n = s.item.n.trim(), item = { ...s.item, n, mix: inIt(s.item.mix).map(({ was, as, dim, ...i }) => ({ ...i, ...(as ? { as } : {}) })) }, all = Store.data.app.meals || [], q = this.servings(s), la = ['s', s.val];
     if (!n) { this.setState({ scan: { ...s, bare: true } }); return; }
     if (s.from === 'edit') { this.mixKeep(item, s.was); return; }
-    const typed = s.src && !s.src.pic && s.src.text, extra = { la, ...(typed ? { said: [typed, ...la] } : {}) }; let name = n;
+    const typed = s.src && !s.src.pic && s.src.text, extra = { la, ...(typed ? { said: [typed, ...la] } : {}), ...dishIn(s) }; let name = n;
     if (s.from !== 'saved') {
       const tw = this.twin(item), same = tw && sameMix(tw.m.mix, item.mix), old = tw && !tw.m.mix && Math.abs(tw.k - 1) < 0.05 && !this.eaten(tw.m.n);   // one saved before the app kept what's in it gets that now
       name = same || old ? tw.m.n : this.freeName(n);
       Store.setApp({ meals: same ? all.map((x) => (x.n === name ? { ...x, ...extra } : x)) : [{ ...bite({ ...item, n: name }), ...keepExtra(item), ...extra }].concat(all.filter((x) => x.n !== name)) });
-    } else {   // The saved food stays as it is. Only how things are measured is kept, and the amount
-      const as = new Map(item.mix.map((i) => [i.n, i.as]));
-      Store.setApp({ meals: all.map((x) => (x.n === n ? { ...x, ...(s.had ? {} : extra), ...(x.mix ? { mix: x.mix.map((i) => (as.get(i.n) ? { ...i, as: as.get(i.n) } : i)) } : {}) } : x)) });
+    } else {   // The saved food stays as it is. Only how things are measured is kept, and the amount. One with no list yet gets this one
+      const as = new Map(item.mix.map((i) => [i.n, i.as])), list = (x) => s.grown && !x.mix && (s.had || !this.eaten(n));
+      Store.setApp({ meals: all.map((x) => (x.n !== n ? x : list(x) ? { ...bite(item), ...keepExtra({ ...item, code: x.code }), ...extra } : { ...x, ...(s.had ? dishIn(s) : extra), ...(x.mix ? { mix: x.mix.map((i) => (as.get(i.n) ? { ...i, as: as.get(i.n) } : i)) } : {}) })) });
     }
     this.changed(); this.setState({ food: '' });
     this.closeSheet(() => {
@@ -185,7 +185,7 @@ class Mix extends Food {
     const snug = (a, b, big, small) => { const w = this.wideAs(a, big) + this.wideAs(' ' + b, small), k = Math.min(1, room / w); return [Math.floor(big * k) + 'px', Math.floor(small * k) + 'px']; };
     const rows = it.mix.map((i, k) => {
       const id = String(k), open = sn.open === k && i.q > 0, w = wayOf(i), much = muchOf(i, w), word = wordFor(i, w, much), named = w === 'x' && gist(i.n).join(' ').includes(gist(word).join(' '));
-      if (!open) return { id, n: i.n, shut: i.q > 0, gone: !i.q, a: inParts(much, w) + (named ? '' : ' ' + word), go: () => this.mixOpen(k), back: () => this.mixBack(k), backSay: 'Put back ' + i.n };
+      if (!open) return { id, n: i.n, shut: i.q > 0, gone: !i.q, ink: i.dim ? '#767676' : '#000', a: inParts(much, w) + (named ? '' : ' ' + word), go: () => this.mixOpen(k), back: () => this.mixBack(k), backSay: 'Put back ' + i.n };
       const { by } = pace(i, w), big = inParts(much, w), said = wordFor(i, w, much, true), [fs, ws] = snug(big, said, 56, 34), all = waysOf(i), roll = key === 'bit';
       return { id, n: i.n, open: true, go: () => this.mixOpen(k), cutOn: left > 1, cut: () => this.mixCut(k), cutSay: 'Remove ' + i.n, v: big, fs, ws, said, vOp: roll || typing ? 0 : 1, wOp: typing ? 0 : 1, roll, t: typing ? sn.mixT : String(much), ink: typing ? '#fff' : 'transparent', say: 'How much ' + i.n + ', in ' + wordFor(i, w, 2, true),
         lessT: '\u2212' + inParts(by, w), moreT: '+' + inParts(by, w), less: () => this.mixNudge(-1), more: () => this.mixNudge(1), grab: (e) => this.grabNum('bit', e), type: (e) => this.mixType(e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 6)), blur: () => set({ mixT: null }),

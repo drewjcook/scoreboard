@@ -56,7 +56,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app. The names given to the page in `renderVals()` are shared the same way: a `plain` in Food once hid Warm-up on the workout screen.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Dishes`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app. The names given to the page in `renderVals()` are shared the same way: a `plain` in Food once hid Warm-up on the workout screen.)
 
 | File | What's in it |
 | --- | --- |
@@ -72,6 +72,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `M
 | `food.js` | The Food page: what was eaten, how much, Claude's estimates, and the sheet that shows one (`scanVals`) |
 | `mix.js` | What's in a food made of several things: how much of each, what it's measured in, taking one out, adding one, and saving it for a day or for good |
 | `camera.js` | The camera screen, the words that go with a photo (`desc`), and barcodes |
+| `dishes.js` | How much there is, from a photo of a food logged before (`measure()`), and the bowls and plates someone has measured |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, the note on an exercise, and which ones go by 2.5 lb |
 | `days.js` | The days in someone's split, the ones they've made themselves (`ownDays`), how rested each is, and which list a day opens with (`listFor`) |
 | `settings.js` | The backup file, spreadsheets and the weight goal |
@@ -104,13 +105,15 @@ Things that aren't obvious:
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A photo goes to Claude only when Estimate is tapped, so nobody pays for a blurry one. `note` in `src/claude.js` is how the app used to send a correction: keep it for phones that haven't updated.
 - A sleep link can only add sleep, nothing else.
-- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`, `fine`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
+- Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`, `fine`, `dishes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
 - What someone follows is in `app.macros`, only once they've changed it. **Without it, Food must look as it always did.** Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
 - A food's fiber, sugar and sodium (`fi`, `su`, `na` in milligrams) can be missing, like carbs and fat before them. Missing is "--" on screen, never 0.
 - What's in a food is in `mix`, on the saved food. A day keeps its own `mix` only if it was different, so a phone doesn't fill up. A food's own numbers are always the whole thing added up, so nothing else needs to know about `mix`. Change a line's `q`, never its numbers, and use `remade()`.
+- The camera button on a saved food asks `/api/amounts` how much of each thing there is, never what's in it. Null means Claude couldn't tell: that line keeps its usual amount and is gray (`dim`, never saved). 0 means it isn't there. A food with no list goes to `/api/photo` with `known` instead (`portioned()`).
+- A bowl, plate or lunch box is a `dish` in the code, in `app.dishes`, known by its name. It has `w` (inches across), `v` (cups it holds), or both. A food remembers the one it was in (`dish`). No dish is ever assumed for a food that hasn't had one, and with none the question about a photo is word for word what it was before there were any.
 - Phones ask for ingredients with `parts: true`. One that hasn't updated doesn't, and gets the question it always did.
 - The Add button for a food with a list stays at the bottom of the sheet while the list scrolls under it (`mixEnd`). A line that opens slides everything from where it was (`mixSlide()`).
 - Friends on the owner's key always get `FRIENDS` in `src/claude.js`, the cheapest model. The owner asked for this, to save credit.
