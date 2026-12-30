@@ -26,7 +26,7 @@ class A:
         for i in range(1,n+1): s.T('Move',x0+(x1-x0)*i/n,y0+(y1-y0)*i/n); s.w(wait)
         s.T('End')
     def eatback(s,ms=900):   # Food, the day before: a slide on the white block
-        b=s.p.locator('[data-a=foodTop]').bounding_box(); s.drag(200,b['y']+30,165,b['y']+31); s.w(ms)
+        s.js("document.querySelector('[data-a=p2]').scrollTop=0"); s.w(150); b=s.p.locator('[data-a=foodTop]').bounding_box(); s.drag(200,b['y']+30,165,b['y']+31); s.w(ms)
     def tap(s,sel,ms=500): s.p.locator(sel).first.tap(timeout=5000); s.w(ms)
     def btn(s,name,ms=500): s.p.get_by_role('button',name=name,exact=True).first.tap(timeout=5000); s.w(ms)
     def dlg(s,name,ms=500): s.p.locator('[data-a=sheet]').get_by_role('button',name=name,exact=True).first.tap(timeout=5000); s.w(ms)
