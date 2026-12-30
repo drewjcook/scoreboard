@@ -15,9 +15,9 @@ for i in range(1,N,2):
     ex=[LIFTS[(i//2*3+j)%len(LIFTS)] for j in range(3)]; works[K(i)+'-a']={'id':K(i)+'-a','date':K(i),'name':'Mix','start':1,'done':True,'ex':[{'n':n,'t':n,'m':m,'kind':'load','sets':[{'w':round((100+(N-i)*.1+slept(i)+R.uniform(-4,4))/2.5)*2.5,'r':8,'l':1,'d':[]}]} for n,m in ex]}
 pts={}
 for w in sorted(works.values(),key=lambda w:w['date']):
-    for x in w['ex']: pts.setdefault(x['n'],[]).append(((T-datetime.date.fromisoformat(w['date'])).days,x['sets'][0]['w']*(1+9/30)))
+    for x in w['ex']: pts.setdefault(x['n'],[]).append(((T-datetime.date.fromisoformat(w['date'])).days,x['sets'][0]['w']))
 rnd=lambda v:int(v+.5)
-def gain(n,back): a=[p for p in pts[n] if p[0]<=back]; a=a if len(a)>1 else pts[n][-2:]; return rnd(a[-1][1])-rnd(a[0][1])
+def gain(n,back): a=[p for p in pts[n] if p[0]<=back]; a=a if len(a)>1 else pts[n][-2:]; b=max(p[1] for p in a); return ('%g'%b)+'×8'   # the best set in that time: every one here is 8 reps
 BACK={'7 days':7,'8 weeks':56,'6 months':182,'1 year':365,'all time':9999,'All time':9999}
 PUT="([d,w])=>{Object.keys(d).forEach(k=>Store.setDay(k,d[k]));Object.values(w).forEach(x=>Store.setWork(x))}"
 def saved(a):
@@ -36,18 +36,18 @@ with sync_playwright() as pw:
     saved(a); a.btn('Trends',2000); a.shot()
     ok('Good sleep' in a.text(),'the link in the made-up log is found'); ok(a.js("[...document.querySelectorAll('[data-dot]')].length")>90,'lots of dots'); ok(a.js("[...document.querySelectorAll('[data-dot]')].every(e=>!e.getAnimations().length)"),'and every one is in place within two seconds')
     P=lambda q: a.p.locator('[data-a=p3] '+q); txt=lambda q: P(q).first.inner_text().replace('\n',' '); see=lambda q: a.p.evaluate("q=>{const e=document.querySelector('[data-a=p3] '+q),p=document.querySelector('[data-a=p3]');p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-10}",q)
-    head=lambda: (lambda s:(-1 if s[0]=='\u2212' else 1)*int(s[1]))(a.js("""(()=>{const h=document.querySelector('[data-a=tNum]'),s=h.children[0].innerText.trim(),v=[...h.children].slice(1).filter(e=>parseFloat(getComputedStyle(e).width)>1).map(e=>{const m=new DOMMatrix(getComputedStyle(e.firstElementChild).transform);return Math.round(-m.m42/e.offsetHeight)}).join('');return [s,v]})()"""))
+    head=lambda: a.js("""[...document.querySelector('[data-a=tNum]').children].map(e=>{if(!e.firstElementChild)return e.textContent;if(parseFloat(getComputedStyle(e).width)<2)return '';const m=new DOMMatrix(getComputedStyle(e.firstElementChild).transform);return Math.round(-m.m42/e.offsetHeight)}).join('')""")   # what the rolling digits show
     # ---- the lift, at every length
     name=a.p.locator('[data-a=tCap]').get_attribute('aria-label').split('.')[0]; seen=[]
     for i in range(4):
-        t=a.p.locator('[data-a=tHead] [data-drag] button').inner_text(); seen.append(t); a.w(500); ok(head()==gain(name,BACK[t]),'%s in %s: %d'%(name,t,head()))
+        t=a.p.locator('[data-a=tHead] [data-drag] button').inner_text(); seen.append(t); a.w(500); ok(head()==gain(name,BACK[t]),'%s in %s: %s'%(name,t,head()))
         a.p.get_by_role('button',name='Time range').first.tap(); a.w(700)
     ok(seen==['8 weeks','6 months','1 year','all time'],'the lengths are '+', '.join(seen))
     b=a.p.locator('[data-a=tHead] [data-drag]').bounding_box(); a.drag(b['x']+30,b['y']+20,b['x']+30,b['y']-45,n=16); a.w(1300); t=a.p.locator('[data-a=tHead] [data-drag] button').inner_text(); ok(t!='8 weeks' and head()==gain(name,BACK[t]),'and it still rolls under a finger, to '+t)
     # ---- picking one from the list
     pips=lambda: a.js("(()=>{const e=[...document.querySelectorAll('[data-a=pips]>span')].map(x=>x.getBoundingClientRect());return [e.length,e[e.length-1].right,e.findIndex(r=>r.width>30)]})()")
     n,right,at=pips(); ok(n==len(LIFTS) and right<=w-19,'a mark for all %d lifts, and they fit'%n); a.p.locator('[data-a=tCap]').tap(); a.w(900); a.shot(); L=a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].map(e=>e.innerText.split('\\n'))"); ok(sorted(x[0] for x in L)==sorted(n for n,_ in LIFTS),'the list has every lift')
-    sh=lambda v:int(v.replace('\u2212','-').replace('+','').split(' ')[0]); ok(all(sh(v)==gain(n,BACK[t]) for n,v in L),'each with how far it went'); ok(a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].every(e=>e.offsetHeight>=44)"),'big enough to hit')
+    ok(all(v==gain(n,BACK[t]) for n,v in L),'each with its best set'); ok(a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].every(e=>e.offsetHeight>=44)"),'big enough to hit')
     ok(a.js("[...document.querySelectorAll('[data-a=sheet] [aria-pressed]')].map(e=>getComputedStyle(e).backgroundColor).filter((c,i,A)=>i&&c!==A[i-1]).length")<=8,'the same muscle together'); a.p.locator('[data-a=sheet] [aria-pressed]').last.tap(); a.w(1200); a.shot()
     ok(a.p.locator('[data-a=tCap]').get_attribute('aria-label').startswith(L[-1][0]) and head()==gain(L[-1][0],BACK[t]),'tapping one shows it: '+L[-1][0]); ok(pips()[2]>=0,'its mark is lit'); c=a.js("(()=>{const e=document.querySelector('[data-a=tCap]');return e.getBoundingClientRect().left+e.scrollWidth})()"); ok(c<=w,'its name fits: %d'%c)
     was=pips()[2]; a.drag(w-60,100,w-250,100); a.w(900); ok(pips()[2]!=was,'a swipe still goes to the next')

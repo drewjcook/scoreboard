@@ -8,9 +8,9 @@ class Work extends Say {
   // ----------------- open, save, finish
   lastOf(n, date, id) { const w = this.finished().find((q) => q.id !== id && q.date <= date && q.ex.some((x) => x.n === n && x.sets.some((s) => !s.warm))); return w ? w.ex.find((x) => x.n === n).sets.filter((s) => !s.warm).map((s) => [s.w, s.r]) : []; }
   exOf(x, date, id) { const k = this.known(x.n) || x; return { n: x.n, t: k.t || x.n.slice(0, 10), m: k.m, kind: k.kind, w: k.w || 0, r: k.r || 10, last: this.lastOf(x.n, date, id) }; }
-  bests() {
-    const L = this.lifts(), bw = this.heavy(), top = (x) => Math.max(0, ...this.finished().flatMap((w) => w.ex.filter((y) => y.n === x.n).map((y) => Stats.best(y, bw) || 0)));
-    this.best = this.EX.map((x) => (!L[x.n] ? 0 : Math.round(x.kind === 'body' ? top(x) : Math.max(...L[x.n].pts.map((p) => p.v)))));   // pull-ups and dips all count at today's weight, so only getting stronger is a new best
+  bests() {   // pull-ups and dips all count at today's weight, so only getting stronger is a new best
+    const bw = this.heavy(), F = this.finished();
+    this.best = this.EX.map((x) => Stats.top(x.kind, F.flatMap((w) => w.ex.filter((y) => y.n === x.n).flatMap((y) => y.sets)), bw));
   }
   heavy() { return Stats.weightOn(Store.data.days, this.now); }
   resume() {

@@ -56,6 +56,8 @@ class Trends extends Week {
   line(bend) { const a = this.part(); if (!a.length) return; const to = this.even(a); if (bend) { this.tf = this.nowLine(); this.tt = to; const s = this.sp('mix'); s.x = 0; s.v = 0; this.to('mix', 1, { k: 130, c: 17 }); } else { this.tf = this.tt = to; } }
   spot(was = this.tf, now = this.tt, m = this.sp('mix').x) { const r = (a) => [Math.min(...a), Math.max(...a)], f = r(was), t = r(now), lo = f[0] + (t[0] - f[0]) * m, hi = Math.max(lo + 1, f[1] + (t[1] - f[1]) * m); return (v) => 134 - (v - lo) / (hi - lo) * 92; }
   trace(a, y) { return 'M' + a.map((v, i) => (6 + i / (POINTS - 1) * (this.W - 52)).toFixed(1) + ' ' + y(v).toFixed(1)).join('L'); }
+  liftName(n) { return (this.known(n) || { t: n }).t.replace(/\S+/g, (q) => (/^[A-Z]([A-Z]|-)/.test(q) ? q : q.toLowerCase())); }
+  lineBelow(t) { return Math.min(POINTS, Math.max(7, Math.ceil(this.wideAs(t, 32) / (this.W - 52) * POINTS) + 1)); }   // how much of the line is below a number that wide
   above(a, y) { return 'translateY(' + (Math.min(...a.map(y)) - 44).toFixed(1) + 'px)'; }   // each end's number sits just above the line
   // Lifts sit side by side, like the days on Lift. Every one has a place in the row (slot), and "line" is how far along the row the page is.
   // One picked from the list comes in from the right, wherever it belongs: this.placed has what's really in each place until it stops moving
@@ -69,13 +71,13 @@ class Trends extends Week {
     if (to) { this.placed = { ...this.placed, [slot]: o.n, [at]: to.n }; if (pick) this.placed.odd = true; this.after = () => { this.line(); this.draw(); }; this.setState({ lift: to.n, slot: at, scrub: null }); }
     this.to('line', at, { k: 260, c: 29, e: 0.001 });
   }
-  // every lift with how far it's come, in blocks of its muscle's colour. The one on the page is the other way round
+  // every lift with its best set, in blocks of its muscle's colour. The one on the page is the other way round
   liftList() {
     if (this.state.sheet !== 'lifts') return [];
     const now = this.cur(), M = Object.keys(MUSCLE);
     return this.shown().map((o, i) => ({ o, i })).sort((a, b) => M.indexOf(a.o.m) - M.indexOf(b.o.m) || a.i - b.i).map(({ o }) => {
-      const a = this.part(o), by = Math.round(a[a.length - 1].v) - Math.round(a[0].v), on = o === now, c = COLOR[o.m];
-      return { id: o.n, n: o.n, v: (by < 0 ? '\u2212' : by ? '+' : '') + Math.abs(by) + (o.kind === 'time' ? ' sec' : ' lb'), on, bg: on ? '#000' : c, fg: on ? c : '#000', go: () => this.pickLift(o.n) };
+      const on = o === now, c = COLOR[o.m];
+      return { id: o.n, n: o.n, v: this.setWords(o.kind, Stats.finest(this.part(o)).s), on, bg: on ? '#000' : c, fg: on ? c : '#000', go: () => this.pickLift(o.n) };
     });
   }
   pickLift(n) { const same = this.cur().n === n; this.closeSheet(); if (!same) this.turnLift(1, this.shown().find((o) => o.n === n)); }
@@ -105,7 +107,7 @@ class Trends extends Week {
     const x0 = a[0].x, w = Math.max(1, a[a.length - 1].x - x0), at = Math.min(1, Math.max(0, (g.x - 26) / (this.W - 52)));
     let i = 0; a.forEach((p, k) => { if (Math.abs((p.x - x0) / w - at) < Math.abs((a[i].x - x0) / w - at)) i = k; });
     if (pop) this.after = () => { this.draw(); this.move(this.$('tBall'), [{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 220 }); };
-    if (pop || !this.state.scrub || this.state.scrub.i !== i) this.setState({ scrub: { i, at: (a[i].x - x0) / w, v: a[i].v, date: a[i].date } });
+    if (pop || !this.state.scrub || this.state.scrub.i !== i) this.setState({ scrub: { i, at: (a[i].x - x0) / w, v: a[i].v, s: a[i].s, date: a[i].date } });
   }
   peek(off) { clearTimeout(this.peekT); if (off) this.peekT = setTimeout(off, 2000); }   // what a tap showed goes away by itself
   // a graph with nothing on either side: slide along it, rest on it or tap it. Scrolling past leaves it alone
@@ -118,18 +120,20 @@ class Trends extends Week {
     if (!P.length) return;
     const x = this.sp('line', this.state.slot).x, a = this.nowLine(), y = this.spot(), s = this.state.scrub;
     P.forEach((e) => { e.style.transform = 'translateX(' + ((e.dataset.lift - x) * (this.W + 3)).toFixed(2) + 'px)'; });
-    this.$('tPath').setAttribute('d', this.trace(a, y)); this.$('tA').style.transform = this.above(a.slice(0, 7), y); this.$('tB').style.transform = this.above(a.slice(-7), y);
+    this.$('tPath').setAttribute('d', this.trace(a, y)); const [n, m] = this.ends || [7, 7]; this.$('tA').style.transform = this.above(a.slice(0, n), y); this.$('tB').style.transform = this.above(a.slice(-m), y);
     if (s) { this.$('tDot').style.transform = 'translateX(' + (26 + s.at * (this.W - 52)).toFixed(2) + 'px)'; this.$('tBall').style.top = (y(s.v) - 15).toFixed(1) + 'px'; }
   }
-  // one lift's block, k places along from the one on the page
+  // One lift's block, k places along from the one on the page. Its number is the best set in that time, or the best of the day a finger is on.
+  // The line is how strong each day's sets add up to, reps left and all, but that's a guess, so it's never said as a number
   panel(k) {
-    const s = this.state, W = this.W, px = (n) => n + 'px', rolling = !k && !!s.roll && s.roll.key === 'rng', DW = [66, 57.5, 60, 62, 68, 63, 66, 61.5, 66, 66];
-    const o = k ? this.beside(k) : this.cur(), a = this.part(o), p = this.even(a), y = this.spot(p, p, 1), sc = k ? null : s.scrub, secs = o.kind === 'time', A = Math.round(a[0].v), B = Math.round(a[a.length - 1].v), big = sc ? Math.round(sc.v) : Math.abs(B - A);
-    const capX = Math.round(26 + (sc ? 0 : 67) + String(big).split('').reduce((q, n) => q + (DW[+n] - 3) * 160 / 150, 0)), cap1 = sc ? (secs ? 'seconds on' : 'lb max on') : secs ? 'seconds, ' : 'lb on ', capN = sc ? '' : (this.known(o.n) || { t: o.n }).t.replace(/\S+/g, (q) => (/^[A-Z]([A-Z]|-)/.test(q) ? q : q.toLowerCase()));
+    const s = this.state, W = this.W, px = (n) => n + 'px', rolling = !k && !!s.roll && s.roll.key === 'rng', o = k ? this.beside(k) : this.cur(), a = this.part(o), p = this.even(a), y = this.spot(p, p, 1), sc = k ? null : s.scrub, best = Stats.finest(a).s, set = sc ? sc.s : best;
+    const say = (q) => this.setWords(o.kind, q), A = say(a[0].s), B = say(a[a.length - 1].s), nA = this.lineBelow(A), nB = this.lineBelow(B), name = this.liftName(o.n), all = this.span('lift') > 365, tail = all ? ' of' : ' in', day = (d) => words(d, { month: 'short', day: 'numeric' });
+    const room = Math.min(W * 0.4, Math.max(96, this.wideAs(name + tail, 24))), fs = Math.floor(Math.min(136, (W - 14 - 12 - 12 - room) / Math.max(...a.map((q) => this.setWide(o.kind, q.s))))), x = 14 + this.setWide(o.kind, set) * fs + 12;   // one size for every set it can show
+    if (!k) this.ends = [nA, nB];
     return {
-      id: s.slot + k, off: k ? 'true' : undefined, tab: k ? -1 : undefined, el: k ? {} : LIVE, c: COLOR[o.m], plus: B < A ? '\u2212' : '+', plusW: sc ? '0em' : '.42em', reel: this.reel(big, 3), x: px(capX), fs: px(this.snug(cap1 + capN, W - capX - 12)), aside: rolling ? 0 : 1, cap1, capN,
-      cap2: sc ? words(sc.date, { month: 'short', day: 'numeric' }) : this.span('lift') > 365 ? 'over' : 'in the last', say: o.n + '. Pick an exercise', rng: rolling, rngOp: sc || rolling ? 0 : 1, d: this.trace(p, y), upA: this.above(p.slice(0, 7), y), upB: this.above(p.slice(-7), y), vA: A, vB: B, endOp: sc ? 0 : 1, dotOp: sc ? 1 : 0,
-      dA: words(a[0].date, this.span('lift') > 200 ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }), dB: words(a[a.length - 1].date, { month: 'short', day: 'numeric' }), dM: secs ? 'Longest hold' : o.kind === 'body' ? 'Estimated max with body weight' : 'Estimated one-rep max', chartSay: 'Estimated max on ' + o.n + ', from ' + A + ' to ' + B
+      id: s.slot + k, off: k ? 'true' : undefined, tab: k ? -1 : undefined, el: k ? {} : LIVE, c: COLOR[o.m], set: this.setReel(o.kind, set), big: px(fs), x: px(Math.round(x)), room: px(Math.floor(W - x - 8)), fs: px(this.snug(name + tail, room)), aside: rolling ? 0 : 1, cap1: 'best on', capN: sc ? '' : name,
+      cap2: sc ? day(sc.date) : tail, say: o.n + '. Best set ' + say(set) + '. Pick an exercise', rng: rolling, rngOp: sc || rolling ? 0 : 1, d: this.trace(p, y), upA: this.above(p.slice(0, nA), y), upB: this.above(p.slice(-nB), y), vA: A, vB: B, endOp: sc ? 0 : 1, dotOp: sc ? 1 : 0,
+      dA: words(a[0].date, this.span('lift') > 200 ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }), dB: day(a[a.length - 1].date), dM: o.kind === 'time' ? 'Longest hold each day' : 'Best set each day', chartSay: 'Best set each day on ' + o.n + ', from ' + A + ' to ' + B
     };
   }
   // the lift on the page, one on each side ready to be pulled in, and any still on its way out

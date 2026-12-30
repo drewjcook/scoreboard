@@ -1,9 +1,12 @@
-/* Looking back at food. The bars on Food are the last days of whichever number is the big one: slide along them to change the day.
-   A tap on the bar of the day you're on opens the week: each day is a stack of what was eaten, as tall as its calories, and the day you're on is wide enough to read.
-   Both follow the one day Food is on (cback), so closing the week leaves you there. Each has its own spring for how many days back its right edge is. */
+/* Looking back at food. The bars on Food are the last days of whichever number is the big one: slide anywhere on the white block to change the day.
+   A tap on the bars opens the week: each day is a stack of what was eaten, as tall as its calories, and the day you're on is wide enough to read.
+   A tap on a food there opens it.
+   Both follow the one day Food is on (cback), so closing the week leaves you there. Each has its own spring for how many days back its right edge is.
+   The bars are far too thin to aim at, so nothing asks for that: it's how far a finger goes that counts, never where it is. */
 const LEAD = { p: '#FFE500', k: '#4C93FF', s: '#FF8A5C', '': '#9A9A9A' };   // protein, carbs, fat, and gray for one that can't be told
 const BAR = 128;   // the tallest a bar on Food can be
 const SLIM = 22, STEP = 25, DAYS_WIDE = 7;   // a day that isn't open, how far apart they are, and how many show at once
+const PACE = 30;   // how far a finger goes for each day
 // The colour of a food: protein if at least a quarter of its calories are, or else whichever of carbs and fat has more
 const leadOf = (e) => {
   const p = (e.p || 0) * 4, k = (e.k || 0) * 4, f = ((e.s || 0) + (e.u || 0)) * 9, all = e.c || p + k + f;
@@ -13,24 +16,26 @@ const leadOf = (e) => {
 class Week extends Macros {
   // ----------------- what both share
   lastOff(n) { return Math.max(0, this.oldest() + 1 - n); }
-  // Keeps the day you're on in sight, however it was changed. Not while a finger is moving it
+  // Keeps the day you're on in sight, however it was changed
   keepIn() {
     const c = this.state.cback, go = (n, at, seen) => { if (this.sp(n, 0).t !== at) { if (seen) this.to(n, at, { k: 420, c: 38 }); else this.place(n, at); } };
-    if (!this.creeping) [['ebOff', this.eatRoom().n, this.state.page === TAB.food && !this.state.wk], ['wkOff', DAYS_WIDE, !!this.state.wk]].forEach(([k, n, seen]) => { const t = Math.round(this.sp(k, 0).t); go(k, Math.min(this.lastOff(n), Math.max(0, c > t + n - 1 ? c - n + 1 : c < t ? c : t)), seen); });
+    [['ebOff', this.eatRoom().n, this.state.page === TAB.food && !this.state.wk], ['wkOff', DAYS_WIDE, !!this.state.wk]].forEach(([k, n, seen]) => { const t = Math.round(this.sp(k, 0).t); go(k, Math.min(this.lastOff(n), Math.max(0, c > t + n - 1 ? c - n + 1 : c < t ? c : t)), seen); });
     go('wkAt', c, !!this.state.wk);
   }
-  // A finger held past either end keeps going. push() says how many days a second, and then() finds the day under the finger again
-  creep(k, n, push, then) {
-    let was = 0; this.creeping = true; this.place(k, this.sp(k).x); cancelAnimationFrame(this.creepR);
+  // A finger sliding between days: every PACE points is one more, wherever it started. Held at the edge of the screen it keeps going
+  slideOn(g) {
+    let was = 0; this.leafing = true; g.was = g.from = this.state.cback; this.slideTo(g); cancelAnimationFrame(this.slideR);
     const run = (t) => {
-      if (!this.creeping) return;
-      const dt = was ? Math.min(0.034, (t - was) / 1000) : 0, v = push(), s = this.sp(k), x = Math.max(0, Math.min(this.lastOff(n), s.x + v * dt)); was = t;
-      if (v && x !== s.x) { this.place(k, x); then(); }
-      this.creepR = requestAnimationFrame(run);
+      if (!this.leafing) return;
+      const dt = was ? Math.min(0.034, (t - was) / 1000) : 0, back = g.dx < 0 ? Math.max(0, 28 - g.x) : 0, on = g.dx > 0 ? Math.max(0, g.x - this.W + 28) : 0; was = t;
+      if (back || on) { g.from += (back ? 4 + back * 0.2 : -4 - on * 0.2) * dt; this.slideTo(g); }
+      this.slideR = requestAnimationFrame(run);
     };
-    this.creepR = requestAnimationFrame(run);
+    this.slideR = requestAnimationFrame(run);
   }
-  landOn(k) { this.creeping = false; cancelAnimationFrame(this.creepR); this.to(k, Math.round(this.sp(k).x), { k: 260, c: 30 }); this.setState({}); }
+  slideTo(g) { const at = g.from - g.dx / PACE, day = Math.max(0, Math.min(this.oldest(), at)); g.from += day - at; this.pickEat(Math.round(day)); }   // past the first or last day nothing builds up, so turning back works at once
+  slideOff(g, v) { this.letSlide(); if (v.cancel) this.pickEat(g.was); this.setState({}); }
+  letSlide() { this.leafing = false; cancelAnimationFrame(this.slideR); }
   pickEat(i) { i = Math.max(0, Math.min(this.oldest(), i)); if (i !== this.state.cback) this.setCk(i); }
   // which days are drawn. It only changes once a whole day has gone past, and never while something is being drawn
   drawnDays(k, key, now, put) { const win = Math.round(this.sp(k, 0).x); if (win === now) return; clearTimeout(this[key]); this[key] = setTimeout(() => { const w = Math.round(this.sp(k).x); put(w); }, 0); }
@@ -41,20 +46,10 @@ class Week extends Macros {
     const { top } = this.macros(), long = top === 'c' || top === 'na', num = long ? 190 : 167, wide = this.W - 40 - 14 - num, n = Math.max(7, Math.min(10, Math.floor(wide / 13.5)));
     return { long, num, wide, n, pitch: wide / n };
   }
-  eatBarsG() {
-    // the finger's place comes from the left of what it touched, which starts 14 before the first bar and ends at the edge of the screen
-    const from = (g) => { const R = this.eatRoom(); return (14 + R.wide - g.x) / R.pitch; }, go = (g) => { const { n } = this.eatRoom(); this.pickEat(Math.floor(this.sp('ebOff').x + Math.max(0.01, Math.min(n - 0.01, from(g))))); };
-    const start = (g) => {
-      g.was = this.state.cback; go(g);
-      this.creep('ebOff', this.eatRoom().n, () => { const { wide } = this.eatRoom(), back = Math.max(0, 16 - g.x), on = Math.max(0, g.x - wide - 20); return back ? 4 + back * 0.24 : on ? -4 - on * 0.5 : 0; }, () => go(g));
-    };
+  eatBarsG() {   // the whole white block
     return {
-      wait: () => HOLD, hold: (g) => { start(g); return true; }, start: (axis, g) => { if (axis !== 'x') return null; start(g); }, move: go,
-      end: (g, v) => { this.landOn('ebOff'); if (v.cancel) this.pickEat(g.was); },
-      tap: (g) => {
-        const at = this.sp('ebOff').x + from(g), c = this.state.cback; this.noClick = true; setTimeout(() => { this.noClick = false; }, 80);
-        if (Math.abs(at - c - 0.5) < 0.9 || (at < c && !c)) this.openWeek(); else this.pickEat(Math.floor(at));   // a bar is thin, so a near miss on the one you're on counts
-      }
+      start: (axis, g) => { if (axis !== 'x') return null; if (!this.sideways(axis)) return false; this.slideOn(g); }, move: (g) => this.slideTo(g), end: (g, v) => this.slideOff(g, v),
+      tap: (g) => { if (!g.tgt.closest('[data-a="eatBars"]')) return; this.noClick = true; setTimeout(() => { this.noClick = false; }, 80); this.openWeek(); }
     };
   }
   drawBars() {
@@ -92,7 +87,7 @@ class Week extends Macros {
     };
     this.setState({ wk: { win: Math.round(this.sp('ebOff').t) } });
   }
-  shutWeek() { this.creeping = false; cancelAnimationFrame(this.creepR); this.setState({ wk: null }); }
+  shutWeek() { this.letSlide(); this.setState({ wk: null }); }
   closeWeek(o = { k: 340, c: 36 }) { if (!this.state.wk) return; this.sp('wkDrop').done = () => this.shutWeek(); this.to('wkDrop', 1, { ...o, e: 0.004 }); }
   dropped(g, v) { if (!v.cancel && (g.dy > 130 || (g.dy > 24 && v.vy > 500))) this.closeWeek({ k: 300, c: 34 }); else this.to('wkDrop', 0, { k: 420, c: 32, e: 0.001 }); }
   // the top: sideways for the next day, down to close, as on the page of nights
@@ -103,21 +98,28 @@ class Week extends Macros {
       end: (g, v) => { if (g.way === 'y') { this.dropped(g, v); return; } this.to('wkSide', 0, { k: 420, c: 30, e: 0.3 }); if (!v.cancel && Math.abs(g.dx + v.vx * 0.09) > 46) this.pickEat(this.state.cback + (g.dx > 0 ? 1 : -1)); }
     };
   }
-  // The days: a tap opens one. A finger that slides starts from the one it's on, and the days to each side are spread over the room there is on that side,
-  // so nothing jumps as it starts and both ends can be reached
+  // The days slide the same way, and down closes the page. A tap on either side of the open day goes one day that way, and on the open day it's for a food
   weekDaysG() {
-    const hit = (x) => { const R = this.weekRoom(), a = Math.round(this.sp('wkOff').x); for (let i = a; i < a + DAYS_WIDE; i++) if (x >= this.spotOf(i, R).x - 1.5) return i; return a + DAYS_WIDE - 1; };
-    const go = (g) => { const { all } = this.weekRoom(), x = Math.max(0, Math.min(all, g.x - 20)), p = x <= g.at ? x / g.at * (g.from + 0.5) : g.from + 0.5 + (x - g.at) / (all - g.at) * (DAYS_WIDE - 0.5 - g.from), j = Math.max(0, Math.min(DAYS_WIDE - 1, Math.floor(p))); this.pickEat(Math.round(this.sp('wkOff').x + DAYS_WIDE - 1 - j)); };
     return {
-      start: (axis, g) => {
-        g.way = axis; if (axis === 'y') return;
-        const { all } = this.weekRoom(), i = Math.min(this.oldest(), hit(g.px - 20)); g.was = this.state.cback; g.at = Math.max(1, Math.min(all - 1, g.px - 20)); g.from = DAYS_WIDE - 1 - (i - Math.round(this.sp('wkOff').x));
-        this.creep('wkOff', DAYS_WIDE, () => { const back = g.dx < 0 ? Math.max(0, 24 - g.x) : 0, on = g.dx > 0 ? Math.max(0, g.x - all - 16) : 0; return back ? 3 + back * 0.3 : on ? -3 - on * 0.3 : 0; }, () => go(g)); go(g);
-      },
-      move: (g) => { if (g.way === 'y') this.place('wkDrop', Math.max(0, g.dy) / this.H); else go(g); },
-      end: (g, v) => { if (g.way === 'y') { this.dropped(g, v); return; } this.landOn('wkOff'); if (v.cancel) this.pickEat(g.was); },
-      tap: (g) => this.pickEat(hit(g.x - 20))
+      start: (axis, g) => { g.way = axis; if (axis === 'x') this.slideOn(g); },
+      move: (g) => { if (g.way === 'y') this.place('wkDrop', Math.max(0, g.dy) / this.H); else this.slideTo(g); },
+      end: (g, v) => { if (g.way === 'y') this.dropped(g, v); else this.slideOff(g, v); },
+      tap: (g) => { const c = this.state.cback, { x, w } = this.spotOf(c), at = g.x - 20; this.foodAt = null; if (at < x - 2) this.pickEat(c + 1); else if (at > x + w + 2) this.pickEat(c - 1); else this.foodAt = g.y; }   // the food opens with the click that follows, or that click would close its sheet
     };
+  }
+  // a tap on a food in the open day: the same sheet as on Food, with what it was that day
+  tapFood() {
+    const y = this.foodAt; this.foodAt = null; if (y === null || y === undefined) return;
+    const far = (x) => Math.max(x.y - y, y - x.y - x.h, 0), x = (this.stack || []).reduce((a, b) => (a && far(a) <= far(b) ? a : b), null);
+    if (!x || far(x) > 22 || this.state.sheet) return;
+    const e = [...this.el.querySelectorAll('[data-wday="' + this.state.cback + '"] [data-block-of]')].find((q) => q.dataset.blockOf === x.e.n);
+    if (e) this.move(e, [{ opacity: 0.55 }, { opacity: 1 }], { duration: 260 });
+    this.howMuch(this.asThen(x.e));
+  }
+  // A saved food can have been changed since. What's in it only goes with the numbers it adds up to, so then it's left out
+  asThen(e) {
+    const m = this.meals().find((x) => x.n === e.n); if (e.mix || FIELDS.every((f) => m[f] === e[f])) return m;
+    const { mix, g, ml, ...more } = keepExtra(m); return { ...more, ...bite(e) };
   }
   drawWeek() {
     const page = this.$('week'), s = this.state; if (!page || !s.wk) return;
@@ -146,11 +148,11 @@ class Week extends Macros {
     const tot = [['c', 'calories', '#fff'], ['p', 'protein', LEAD.p], ['k', 'carbs', LEAD.k], ['f', 'fat', LEAD.s]].map(([k, t, ink]) => { const none = eat.length > 0 && !knows(eat, k); return { id: k, t, ink, none, some: !none, g: k !== 'c', ...this.rolled(Math.round(sumOf(eat, k))) }; });
     const way = (on) => ({ bg: on ? '#fff' : '#262626', fg: on ? '#000' : '#C4C4C4', on });
     return {
-      week: true, weekOff: () => { if (!this.noClick) this.closeWeek(); }, wkDate: this.dated(key, 'long'), wkTot: tot, wkCols: [this.wideAs('0,000', R.fs) + 2].concat([0, 0, 0].map(() => this.wideAs('000 g', R.fs) + 2)).map(px).join(' '), wkM: { fs: px(R.fs), h: px(R.fs * 0.9), by: px(R.by), top: px(R.top), tall: px(R.tall), box: px(R.tall + 44), day: px(R.tall + 9), wide: px(R.wide), upper: px(R.by) },
+      week: true, weekOff: () => { if (!this.noClick) this.closeWeek(); }, wkDate: this.dated(key, 'long'), wkTot: tot, wkTap: () => this.tapFood(), wkCols: [this.wideAs('0,000', R.fs) + 2].concat([0, 0, 0].map(() => this.wideAs('000 g', R.fs) + 2)).map(px).join(' '), wkM: { fs: px(R.fs), h: px(R.fs * 0.9), by: px(R.by), top: px(R.top), tall: px(R.tall), box: px(R.tall + 44), day: px(R.tall + 9), wide: px(R.wide), upper: px(R.by) },
       wkOrder: { ...way(!macro), go: () => this.sortWeek('order') }, wkMacro: { ...way(macro), go: () => this.sortWeek('macro') },
       wkLast: old, wkFrom: old - c, wkKey: (e) => this.pickEat(old - +e.target.value), wkSay: this.dated(key, 'long') + ': ' + (eat.map((e) => e.n + say(e) + ', ' + comma(e.c * e.q)).join('; ') || 'nothing logged'),
       wkDays: Array.from({ length: Math.max(0, to - from + 1) }, (_, j) => {
-        const i = from + j, k = this.ago(i), open = i === c, L = this.stackOf(Store.day(k).eat || [], scale, open, R);
+        const i = from + j, k = this.ago(i), open = i === c, L = this.stackOf(Store.day(k).eat || [], scale, open, R); if (open) this.stack = L;
         return {
           id: k, i, d: 'SMTWTFS'[new Date(k + 'T12:00').getDay()], day: words(k, { weekday: 'long' }),
           foods: L.map(({ e, c: cal, m, h, y }) => {

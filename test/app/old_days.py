@@ -21,6 +21,6 @@ with sync_playwright() as pw:
     if w==402:
         a.p.reload(); a.w(1500); a.btn('Other',900); a.btn('Build a workout instead',500); a.p.locator('[data-a=sheet]').get_by_role('button',name='Back',exact=True).last.tap(); a.w(400); a.dlg('Pull-ups',400); a.dlg('Start with 1 exercise',2200)
         a.p.get_by_role('button',name='Log set').first.tap(); a.w(1900); ok(a.p.locator('[data-a=pr]').count()==0,'the same pull-ups again: no fuss'); a.p.get_by_role('button',name='5 pounds more').tap(); a.w(300); a.p.get_by_role('button',name='5 pounds more').tap(); a.w(300); a.p.get_by_role('button',name='Log set').first.tap(); a.w(1500); a.shot()
-        ok(a.p.locator('[data-a=pr]').count()==1 and 'with body weight, from +20' in a.p.locator('[data-a=pr]').inner_text(),'ten more on pull-ups is a new best'); a.w(2500); a.btn('Finish',1500)
+        ok(a.p.locator('[data-a=pr]').count()==1 and 'best set yet on pull-ups' in a.p.locator('[data-a=pr]').inner_text() and 'New best, +20×' in a.p.locator('[data-a=pr]').get_attribute('aria-label'),'ten more on pull-ups is a new best'); a.w(2500); a.btn('2 reps left in the tank',500); a.p.get_by_role('button',name='Log set').first.tap(); a.w(1500); t=a.p.locator('[data-a=pr]'); ok(t.count()==1 and 'best yet on pull-ups, with 2 left in the tank' in t.inner_text(),'the same again with two left says why it counts'); a.shot(); a.w(2500); a.btn('Finish',1500)
     a.sheet(OUT+'g42_%d.png'%w); errs(a); a.b.close()
   print('bad',ok.bad)
