@@ -67,7 +67,7 @@ Once per computer: `npm install`, `pip install playwright pillow`, and `playwrig
 
 ## Finding your way around `public/`
 
-Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Dishes`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app. The names given to the page in `renderVals()` are shared the same way: a `plain` in Food once hid Warm-up on the workout screen.)
+Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `Mix`, `Camera`, `Dishes`, `Exercises`, `Days`, `Settings`, `You`, `Macros`, `Week`, `Trends`, `Checkin`, `Say`, `Work`, `App`, in that order. They share one `this`, so **check that a new method or property name isn't already used in any of them**. (`speed` once clashed with the rolling numbers and broke the whole app. The names given to the page in `renderVals()` are shared the same way: a `plain` in Food once hid Warm-up on the workout screen.)
 
 | File | What's in it |
 | --- | --- |
@@ -89,6 +89,7 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `M
 | `settings.js` | The backup file, spreadsheets and the weight goal |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
 | `macros.js` | Which food numbers someone follows, the big one, their targets (`fuel`), and the numbers at the top of Food (`MACRO` has every one) |
+| `week.js` | The bars on Food that change the day (`eatBarsG`, `barVals`), and the week of foods behind them (`openWeek`, `stackOf`) |
 | `trends.js` | Every graph on Trends, how far back each one goes (`FRAMES`), swiping between lifts (`liftG`, `row()`), and the list of them |
 | `motion.js` | Springs (`sp`, `to`, `place`), gestures (`gest`), rolling numbers (`reel`, `cfg`) |
 | `stats.js` | Every sum on Trends. Plain functions, no page code |
@@ -122,6 +123,8 @@ Things that aren't obvious:
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
 - What someone follows is in `app.macros`, only once they've changed it. **Without it, Food must look as it always did.** Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
 - A food's fiber, sugar and sodium (`fi`, `su`, `na` in milligrams) can be missing, like carbs and fat before them. Missing is "--" on screen, never 0.
+- Food's day is `cback`, shared with Check-in. The bars on Food and the week behind them only ever change that, through `pickEat()`, and `keepIn()` brings the day into sight however it was changed.
+- In the week, only the open day's blocks are made tall enough to read. The closed ones are always true to their calories. The owner picked that page from drawings, in December 2026, over one like the page of nights.
 - What's in a food is in `mix`, on the saved food. A day keeps its own `mix` only if it was different, so a phone doesn't fill up. A food's own numbers are always the whole thing added up, so nothing else needs to know about `mix`. Change a line's `q`, never its numbers, and use `remade()`.
 - The camera button on a saved food asks `/api/amounts` how much of each thing there is, never what's in it. Null means Claude couldn't tell: that line keeps its usual amount and is gray (`dim`, never saved). 0 means it isn't there. A food with no list goes to `/api/photo` with `known` instead (`portioned()`).
 - A bowl, plate or lunch box is a `dish` in the code, in `app.dishes`, known by its name. It has `w` (inches across), `v` (cups it holds), or both. A food remembers the one it was in (`dish`). No dish is ever assumed for a food that hasn't had one, and with none the question about a photo is word for word what it was before there were any.
@@ -159,4 +162,4 @@ Things that aren't obvious:
 - **Workouts from Apple Watch and Strava.** The plan is Strava to Apple Health to a shortcut like the sleep one. Guides disagree on whether Shortcuts can read workouts, so first search "workout" in the Shortcuts app on a real iPhone. Connecting to Strava directly was ruled out in December 2026: it needs a paid subscription, and its rules say data must be deleted within seven days.
 - **A record button for the microphone,** so it doesn't take a second tap on the keyboard's own. A web app on the Home Screen can't count on Safari's speech recognition, and Claude doesn't take sound, so it would need something like Whisper on Cloudflare. Only if the keyboard's turns out to be a bother.
 - **A "Get the shortcut" button** under Automatic sleep, so nobody has to build it by hand. It needs an iCloud link to a copy of the shortcut with the private link taken out.
-- **Never tried by Claude on a real iPhone:** the microphone (the keyboard opening, dictation, and the last words landing after Done), the camera, the keyboard over a photo's words, the keyboard over the box that adds an ingredient, dragging cardio numbers, and a real night of sleep arriving. Ask the owner how these went.
+- **Never tried by Claude on a real iPhone:** the microphone (the keyboard opening, dictation, and the last words landing after Done), the camera, the keyboard over a photo's words, the keyboard over the box that adds an ingredient, dragging cardio numbers, sliding along the bars on Food and the week behind them, and a real night of sleep arriving. Ask the owner how these went.
