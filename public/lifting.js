@@ -177,7 +177,7 @@ class Lifting extends Motion {
       this.move(this.$('numR'), [0, -9, 8, -6, 4, 0].map((x) => ({ transform: 'translateX(' + x + 'px)' })), { duration: 280 });
       return;
     }
-    const kind = this.EX[s.ex].kind, est = edit || s.drop || s.warm ? 0 : Math.round(Stats.score(kind, { w, r, l: s.l }, kind === 'body' ? this.heavy() : 0) || 0), was = this.best[s.ex];
+    const kind = this.EX[s.ex].kind, one = edit || s.drop || s.warm ? null : Stats.top(kind, [{ w, r, l: s.l }], kind === 'body' ? this.heavy() : 0), ex = s.ex, was = this.best[ex];
     const before = v.rows.length;
     if (!edit) this.t0 = Date.now();
     this.after = () => {
@@ -185,7 +185,10 @@ class Lifting extends Motion {
       this.fly(true, i);
       this.rise('numW', 60); this.rise('numR', 90); this.rise('title', 70); this.rise('logText', 70);
       if (this.rowEls().length > before) this.move(this.rowEls()[this.rowEls().length - 1], [{ transform: 'perspective(500px) rotateX(-92deg)' }, { transform: 'perspective(500px) rotateX(0deg)' }], { duration: 220, delay: 230, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-      if (was && est > was) { this.best[s.ex] = est; this.later(() => this.cheer(was, est, v.rows[i].today), 640); }
+      if (was && one) {
+        this.best[ex] = { ...Stats.finest([was, one]), v: Math.max(was.v, one.v) };
+        if (Math.round(one.v) > Math.round(was.v)) this.later(() => this.cheer(was.s, one.s, ex, one.d > was.d ? 0 : s.l), 640);
+      }
     };
     this.setState((q) => {
       const sets = this.copy(this.sets(q));
@@ -226,14 +229,20 @@ class Lifting extends Motion {
     this.after = () => { this.fly(false, i); this.rise('title', 0); this.rise('logText', 0); };
     x.pick();
   }
-  cheer(from, to, lift) {
+  // left: when the set itself isn't better than one before, it's the reps left that make it a best, so that's said
+  cheer(from, to, ex, left) {
     this.after = () => {
       const o = this.box(this.$('log')), x = o.x + o.w / 2, y = o.y + o.h / 2;
       this.move(this.$('pr'), [{ clipPath: 'circle(0px at ' + x + 'px ' + y + 'px)' }, { clipPath: 'circle(960px at ' + x + 'px ' + y + 'px)' }], { duration: 380, easing: 'cubic-bezier(.45,.05,.45,1)' });
-      this.later(() => this.setState((s) => (s.pr ? { pr: { ...s.pr, n: to } } : {})), 330);
+      this.later(() => this.setState((s) => (s.pr ? { pr: { ...s.pr, s: to } } : {})), 330);
       this.later(() => this.closePr(), 2000);
     };
-    this.setState({ pr: { n: from, to, lift, kind: this.EX[this.state.ex].kind } });
+    this.setState({ pr: { s: from, to, left, kind: this.EX[ex].kind, n: this.EX[ex].n } });
+  }
+  prVals() {
+    const p = this.state.pr; if (!p) return { prOn: false };
+    const say = (p.kind === 'time' ? 'best hold yet on ' : p.left ? 'best yet on ' : 'best set yet on ') + this.liftName(p.n) + (p.left ? ', with ' + p.left + ' left in the tank' : ''), wide = Math.max(this.setWide(p.kind, p.s), this.setWide(p.kind, p.to));
+    return { prOn: true, bestSet: this.setReel(p.kind, p.s), bestFs: Math.floor(Math.min(200, (this.W - 32) / wide)) + 'px', bestSay: say, bestSayFs: Math.max(18, Math.min(32, Math.floor((this.W - 40) / this.wideAs(say, 1)))) + 'px', prSay: 'New best, ' + this.setWords(p.kind, p.to) + ', ' + say + '. Close' };
   }
   closePr() {
     const el = this.$('pr');
@@ -374,7 +383,7 @@ class Lifting extends Motion {
       tune: s.tune, plain: !s.tune, toggleTune: () => this.flipTune(!s.tune), less: () => this.tuneBy(-30), more: () => this.tuneBy(30),
       skipLabel: s.run ? 'Skip' : 'Done', skip: () => { this.flipTune(false); this.setState({ run: false, over: false, el: 0 }); },
       commit: () => this.commit(), second: () => this.second(),
-      prOn: !!s.pr, prReel: reel(s.pr ? s.pr.n : 0, 3), prLift: s.pr ? s.pr.lift : '', prUnit: s.pr && s.pr.kind === 'time' ? 'seconds held' : (s.pr && s.pr.kind === 'body' ? 'with body weight, from ' : 'estimated max, from ') + (s.pr ? s.pr.lift : ''), prSay: s.pr ? 'New best, ' + s.pr.to + '. Close' : '', closePr: () => this.closePr(),
+      ...this.prVals(), closePr: () => this.closePr(),
       touchStart: (e) => { const t = e.touches[0]; this.sw = e.target.closest('[data-key], [data-drag], [data-swipe="1"], [data-seg]') ? null : { x: t.clientX, y: t.clientY, dx: 0, lock: null }; },
       touchMove: (e) => {
         const t = e.touches[0], q = this.sw;

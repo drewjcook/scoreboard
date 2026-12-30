@@ -12,6 +12,14 @@ class Motion extends DCLogic {
       return { w: on ? (W[d] / 150 - 0.02).toFixed(3) + 'em' : '0em', p: on ? '.03em' : '0em', m: on ? '-.03em' : '0em', y: 'translateY(-' + d * 10 + '%)' };
     });
   }
+  // A set as it's written everywhere: 165×8, +20×8, BW×8, or 1:05 for one that's held. The rolling one is a word, digits, a small part, a mark and more digits
+  setWords(kind, s) { return kind === 'time' ? Math.floor(s.r / 60) + ':' + String(s.r % 60).padStart(2, '0') : (kind === 'body' ? (s.w ? '+' + s.w : 'BW') : s.w) + '\u00d7' + s.r; }
+  setReel(kind, s) {
+    if (kind === 'time') return { pre: '', A: this.reel(Math.floor(s.r / 60), 2), low: '', mid: ':', midFs: '1em', B: this.reel(s.r % 60, 2, true) };
+    const n = Math.floor(s.w), bare = kind === 'body' && !s.w;
+    return { pre: bare ? 'BW' : kind === 'body' ? '+' : '', A: this.reel(n, 4).map((q) => (bare ? { ...q, w: '0em', p: '0em', m: '0em' } : q)), low: s.w > n ? String(Math.round((s.w - n) * 100) / 100).slice(1) : '', mid: '\u00d7', midFs: '.72em', B: this.reel(s.r, 3) };
+  }
+  setWide(kind, s) { const q = this.setReel(kind, s), t = (x, k) => (x ? this.wideAs(x, 1) * k : 0), d = (L) => L.reduce((a, x) => a + parseFloat(x.w), 0); return t(q.pre, 1) + d(q.A) + t(q.low, PART) + t(q.mid, parseFloat(q.midFs)) + d(q.B); }   // how wide that is, in ems
   $(n) { return this.el && this.el.querySelector('[data-a="' + n + '"]'); }
   move(el, frames, opts) {
     if (!el || !el.animate || (this.q && this.q.matches)) return null;

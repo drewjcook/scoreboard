@@ -15,8 +15,13 @@ const Stats = (() => {
     if (kind === 'body') return bw ? e1rm(bw + s.w, s.r, s.l) : null;
     return s.w ? e1rm(s.w, s.r, s.l) : null;
   };
-  // Best set of an exercise in one workout; warm-ups and drops don't count
-  const best = (x, bw) => { const a = x.sets.filter((s) => !s.warm && s.r).map((s) => score(x.kind, s, bw)).filter((v) => v !== null); return a.length ? Math.max(...a) : null; };
+  // Of some sets, the best one as anyone would see it on a page (s: only its weight and reps, d: how good that is), and the best score with the reps left counted (v).
+  // at: the body weight to compare by, the same for every day. Warm-ups and drops don't count
+  const finest = (a) => a.reduce((p, q) => (q.d >= p.d ? q : p));   // the latest, if there are two
+  const top = (kind, sets, bw, at = bw) => {
+    const a = sets.filter((s) => !s.warm && s.r).map((s) => ({ s: { w: s.w, r: s.r }, v: score(kind, s, bw), d: score(kind, { w: s.w, r: s.r }, at) })).filter((x) => x.v !== null);
+    return a.length ? { ...finest(a), v: Math.max(...a.map((x) => x.v)) } : null;
+  };
   const weightOn = (days, date) => { let hit = null; for (const k of Object.keys(days).sort()) { if (k > date) break; if (days[k].bw) hit = days[k].bw; } return hit; };
 
   const line = (pts) => {   // least squares: [slope, value at x = 0]
@@ -31,14 +36,14 @@ const Stats = (() => {
     return xx && yy ? xy / Math.sqrt(xx * yy) : 0;
   };
 
-  // { 'Bench press': { m, kind, pts: [{ date, x, v }] } }
+  // { 'Bench press': { m, kind, pts: [{ date, x, v, s, d }] } }
   const lifts = (works, days) => {
-    const out = {};
+    const out = {}, lately = weightOn(days, '9999');
     works.filter((w) => w.done).sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((w) => w.ex.forEach((x) => {
-      const v = best(x, x.kind === 'body' ? weightOn(days, w.date) : 0);
-      if (v === null) return;
+      const b = top(x.kind, x.sets, x.kind === 'body' ? weightOn(days, w.date) : 0, lately);
+      if (!b) return;
       const o = out[x.n] = out[x.n] || { n: x.n, m: x.m, kind: x.kind, pts: [] }, last = o.pts[o.pts.length - 1];
-      if (last && last.date === w.date) last.v = Math.max(last.v, v); else o.pts.push({ date: w.date, x: num(w.date), v });
+      if (last && last.date === w.date) Object.assign(last, finest([last, b]), { date: w.date, v: Math.max(last.v, b.v) }); else o.pts.push({ date: w.date, x: num(w.date), ...b });
     }));
     return out;
   };
@@ -109,6 +114,6 @@ const Stats = (() => {
     const top = ready[0], real = top && Math.abs(top.r) >= bar / Math.sqrt(top.n);
     return { all: out, ready, top: real ? top : null, most: Math.max(0, ...out.map((o) => o.n)), need: NEED, line };
   };
-  return { FIT, num, key, mean, e1rm, score, best, weightOn, line, corr, lifts, sets, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
+  return { FIT, num, key, mean, e1rm, score, top, finest, weightOn, line, corr, lifts, sets, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

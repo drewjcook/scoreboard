@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     ok(line()==['About 1,950 calories and 120 g of protein to go.'],'the gray line uses them: %s'%line())
     # ---- past all of them: full bars and nothing else
     a.js("Store.setDay('%s',{eat:[{n:'Rice bowl',c:740,p:62,k:72,s:5,u:15,q:6}]})"%D); a.p.reload(); a.w(1500); a.btn('Food',1200); a.shot(); t=P.inner_text(); ok(bars()==[1,1,1] and line()==['All set for today.'] and not any(x in t.lower() for x in ('over','too much','past')),'past all of them: full, and not a word'); ok(a.js("[...document.querySelectorAll('[data-a=fuel] *')].every(e=>!/255, 74, 74|255, 0, 0/.test(getComputedStyle(e).color+getComputedStyle(e).backgroundColor))"),'and no red')
-    P.locator('[data-eb="1"]').locator('xpath=..').tap(); a.w(900); ok(line()==[] and 'of 2,700 cal' in P.inner_text(),'nothing said about yesterday'); a.btn('Food',900); a.js("Store.setDay('%s',{eat:%s})"%(D,EAT))
+    a.eatback(0); a.w(900); ok(line()==[] and 'of 2,700 cal' in P.inner_text(),'nothing said about yesterday'); a.btn('Food',900); a.js("Store.setDay('%s',{eat:%s})"%(D,EAT))
     # ---- the protein number: a tap opens the same place, a slide still changes it
     a.p.reload(); a.w(1500); a.btn('Food',1200); g=P.get_by_text('of 180 g',exact=True); q=g.bounding_box(); g.tap(); a.w(900); ok('Your macros' in S.inner_text(),'tapping "of 180 g" opens it'); a.dlg('Close',900); x,y=q['x']+q['width']/2,q['y']+q['height']/2; a.drag(x,y,x,y-60,wait=24); a.w(1800); n=own()[0]; ok(n>180 and a.p.locator('[data-a=sheet]').count()==0,'sliding it still works: %d'%n)
     # ---- limits, and going back to the app's own

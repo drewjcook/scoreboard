@@ -18,7 +18,7 @@ const kept = () => { try { return JSON.parse(localStorage.getItem(Net.name('scor
 class App extends Work {
   constructor(p) {
     super(p);
-    this.EX = [BLANK]; this.best = [0]; this.jobs = []; this.ver = 0; this.hv = null; this.order = [0, 1, 2, 3];
+    this.EX = [BLANK]; this.best = [null]; this.jobs = []; this.ver = 0; this.hv = null; this.order = [0, 1, 2, 3];
     const app = Store.data.app;
     this.state = {
       ex: 0, log: {}, w: 0, r: 0, raw: null, l: null, warm: false, drop: false, edit: null, dur: app.dur || 180, run: false, el: 0, over: false, tune: false, lag: 0, ghost: '', pr: null, hot: null, flag: false, roll: null, rd: null,
@@ -246,8 +246,8 @@ class App extends Work {
       const a = x.sets.filter((s) => !s.warm);
       if (!a.length) return;
       sets += a.length; if (x.kind !== 'time') a.forEach((s) => [s, ...s.d].forEach((z) => { lb += z.w * z.r; }));
-      const top = a.reduce((p, s) => ((Stats.score(x.kind, s, 100) || 0) > (Stats.score(x.kind, p, 100) || 0) ? s : p));
-      lines.push({ a: x.n, b: x.kind === 'time' ? Math.floor(top.r / 60) + ':' + String(top.r % 60).padStart(2, '0') : (x.kind === 'body' ? (top.w ? '+' + top.w : 'BW') : top.w) + '×' + top.r });
+      const top = (Stats.top(x.kind, a, 100) || { s: a[0] }).s;
+      lines.push({ a: x.n, b: this.setWords(x.kind, top) });
     }));
     // cardio sits under the lifts, or fills the day when there weren't any
     const C = this.moves(key), one = !w && C.length === 1 ? C[0] : null, mins = C.reduce((q, m) => q + m.min, 0);

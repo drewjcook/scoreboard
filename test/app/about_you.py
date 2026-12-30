@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     a.js("Store.setDay('%s',{bw:180})"%D); a.p.reload(); a.w(1500); a.btn('Food',900); t=P2(a); a.shot(); ok('of 145 g' in t and 'About 2,650 calories and 145 g of protein today.' in t,'with a weight: %s'%[x for x in t.split('\n') if x.startswith('About')])
     def eat(c,p): a.js("Store.setDay('%s',{eat:[{n:'Meals',c:%d,p:%d,q:1}]})"%(D,c,p)); a.p.reload(); a.w(1500); a.btn('Food',900); return [x for x in P2(a).split('\n') if x.startswith('About') or x.startswith('All set')]
     r=eat(1000,75); ok(r==['About 1,650 calories and 70 g of protein to go.'],'after eating: %s'%r); a.shot(); r=eat(3500,75); ok(r==['About 70 g of protein to go.'],'over on calories: not a word about it'); r=eat(3500,150); ok(r==['All set for today.'],'both there: %s'%r)
-    a.p.locator('[data-eb="1"]').locator('xpath=..').tap(); a.w(900); t=P2(a); ok('About' not in t and 'All set' not in t,'nothing said about yesterday'); a.shot(); a.sheet(OUT+'g33.png')
+    a.eatback(0); a.w(900); t=P2(a); ok('About' not in t and 'All set' not in t,'nothing said about yesterday'); a.shot(); a.sheet(OUT+'g33.png')
     a.p.reload(); a.w(1500)
     # changing them in Settings, one at a time
     S=a.p.locator('[data-a=sheet]'); a.btn('Trends',900); a.btn('Settings',900); a.shot(); ok('Build muscle' in S.inner_text(),'Settings has it'); S.get_by_text('About you',exact=True).tap(); a.w(800); a.shot(); ok(all(x in S.inner_text() for x in ('Build muscle','Mostly sitting')) and 'Up at' not in S.inner_text(),'all three answers')

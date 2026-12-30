@@ -1,6 +1,6 @@
 # swiping between lifts on Trends with a real finger: anywhere on the block, any thumb's way of doing it, and reading the graph only when it's meant
 from app import *
-import math
+import math,re
 T=TODAY(); K=lambda i:(T-datetime.timedelta(days=i)).isoformat(); LIFTS=[('Bench press','chest'),('Squat','legs'),('Barbell row','back'),('Overhead press','shoulders'),('Barbell curl','arms')]   # the most logged comes first
 works={}; days={}
 for i in range(1,50,2): works[K(i)+'-a']={'id':K(i)+'-a','date':K(i),'name':'Mix','start':1,'done':True,'ex':[{'n':n,'t':n,'m':m,'kind':'load','sets':[{'w':100+20*j+(50-i)//4*2.5+(i*7+j*3)%4*5,'r':8,'l':1,'d':[]}]} for j,(n,m) in enumerate(LIFTS) if i<50-6*j]}
@@ -41,8 +41,8 @@ with sync_playwright() as pw:
     # ---- picked from the list
     P('[data-a=tCap]').tap(); a.w(900); was=lift(); to='Barbell row' if was!='Barbell row' else 'Squat'; a.p.locator('[data-a=sheet]').get_by_text(to,exact=True).tap(); a.w(160); a.shot(); a.w(1200); ok(lift()==to,'picking one from the list goes to it'); n=at(); go(300,240,steps(-150)); ok(at()==(n+1)%5,'and the next one is the next in the row'); go(100,240,steps(150)); ok(at()==n,'and back'); ok(a.js('hole')<=0.5,'still never a gap')
     # ---- the graph: resting reads it, a tap shows one point, scrolling leaves it alone
-    t=words(); a.T('Start',90,Y+240); a.w(420); one=words(); a.shot(); a.T('Move',240,Y+246); a.w(150); two=words(); a.T('Move',300,Y+150); a.w(150); ok('max on' in one and 'max on' in two and one!=two,'resting on it reads it: %s, then %s'%(one,two)); ok(top()==0 and 'max on' in words(),'and the page stays still while it does'); a.T('End'); a.w(400); ok(words()==t and at()==n,'letting go puts it back, on the same lift')
-    a.p.touchscreen.tap(200,Y+240); a.w(350); ok('max on' in words(),'a tap shows a point'); a.w(2100); ok(words()==t,'and it goes away'); a.p.touchscreen.tap(200,Y+240); a.w(300); go(300,240,steps(-150)); ok(at()==(n+1)%5 and 'max on' not in words(),'swiping straight after a tap turns it')
+    day=lambda s: bool(re.search(r'^best on [A-Z][a-z][a-z] \d+$',s)); t=words(); a.T('Start',90,Y+240); a.w(420); one=words(); a.shot(); a.T('Move',240,Y+246); a.w(150); two=words(); a.T('Move',300,Y+150); a.w(150); ok(day(one) and day(two) and one!=two,'resting on it reads it: %s, then %s'%(one,two)); ok(top()==0 and day(words()),'and the page stays still while it does'); a.T('End'); a.w(400); ok(words()==t and at()==n,'letting go puts it back, on the same lift')
+    a.p.touchscreen.tap(200,Y+240); a.w(350); ok(day(words()),'a tap shows a point'); a.w(2100); ok(words()==t,'and it goes away'); a.p.touchscreen.tap(200,Y+240); a.w(300); go(300,240,steps(-150)); ok(at()==(n+1)%5 and not day(words()),'swiping straight after a tap turns it')
     a.js('dot=0'); go(200,300,steps(6,12,0,-190),190,900); y=top(); ok(y>80 and a.js('dot')==0,'scrolling from the graph scrolls (%d), and no point flashes up'%y)
     # ---- the other two graphs
     for sel,big in () if w<402 else (('[data-a=cardio] [role=img]','[data-a=cardio] h2'),('svg[aria-label^="7-day"]','[data-of=wt]')):

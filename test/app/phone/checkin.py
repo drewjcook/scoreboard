@@ -20,5 +20,5 @@ with sync_playwright() as pw:
     a.p.locator('[data-meal="protein bar"] button').first.tap(); a.w(700); dlg(a,'Edit this food'); a.p.locator('#meal-calories').fill('250'); dlg(a,'Save',1200); ok([e['c'] for e in d()['eat'] if e['n']=='protein bar']==[250],'edit a meal')
     b=box(a,'[data-meal="protein bar"]'); y=b['y']+25; a.drag(300,y,120,y); a.w(1000); ok(not any(e['n']=='protein bar' for e in d()['eat']),'swipe left removes'); y=box(a,'[data-meal="protein bar"]')['y']+25; a.drag(300,y,120,y); a.w(1000); ok(not any(m['n']=='protein bar' for m in app()['meals']),'again forgets it')
     a.js("document.querySelector('[data-a=p2]').scrollTop=0"); a.w(200); a.shot()
-    a.p.locator('[data-a=p2]').locator('[data-eb="1"]').locator('xpath=..').tap(); a.w(900); a.shot(); ok('Dec 20' in a.p.locator('[data-a=p2]').inner_text(),'previous day opens')
+    b=a.p.locator('[data-a=foodTop]').bounding_box(); a.drag(200,b['y']+30,165,b['y']+31); a.w(900); a.shot(); ok('Dec 20' in a.p.locator('[data-a=p2]').inner_text(),'previous day opens')
     a.sheet(OUT+f'check{W}.png'); print(a.e[:5],'bad',ok.bad)
