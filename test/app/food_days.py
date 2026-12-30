@@ -37,6 +37,15 @@ with sync_playwright() as pw:
     dim=lambda i: float(a.js("document.querySelector('[data-wday=\"%d\"]').children[0].style.opacity"%i)); ok(dim(1)==1 and dim(2)<.5,'the day that\'s open is the bright one')
     # sorted
     a.btn('By macro',900); a.shot(); B=blocks(1); ok([b[3] for b in B]==[YE]*2+[BL]*2+[OR]+[GR]*2,'by macro: protein, carbs, fat, then what can\'t be told'); ok(B[0][0]==NAME['Chicken'] and B[2][0]=='Bagel' and B[5][0]=='Leftovers','the biggest lowest in each'); ok([b[3] for b in blocks(2)]==[YE,BL,BL],'the other days too')
+    # a tap on a food in the open day shows it, as it was that day
+    SH=a.p.locator('[data-a=sheet]'); put=lambda n: a.js("(()=>{const r=document.querySelector('[data-a=weekDays]').getBoundingClientRect(),x=APP.stack.find(x=>x.e.n===%s),s=APP.spotOf(APP.state.cback);return [20+s.x+s.w/2,r.top+x.y+x.h/2]})()"%json.dumps(n))
+    def food(n): a.p.touchscreen.tap(*put(n)); a.w(800)
+    for n,want in (('Eggs',('216','18 g')),(NAME['Chicken'],('640','52 g')),('Rice',('103','2 g'))): food(n); t=SH.inner_text() if SH.count() else ''; ok(n in t and all(x in t for x in want) and a.js('!!APP.state.wk'),'a tap on %s shows it: %s'%(n,t.replace('\n',' ')[:90])); a.shot(); a.js('APP.closeSheet()'); a.w(700); ok(SH.count()==0 or a.js('!APP.state.sheet'),'and it closes'); ok(on()==1 and W.count()==1,'back on the same day')
+    ok(a.js("JSON.stringify(Store.data.days)")==before,'looking changes nothing')
+    # changed since, it still shows that day's numbers, and a new amount keeps them
+    a.js("Store.setApp({meals:[{n:'Bagel',c:300,p:10,k:50,s:1,u:1,mix:[{n:'Dough',c:300,p:10,k:50,s:1,u:1,q:1}]}]});APP.changed();APP.setState({})"); a.w(300); food('Bagel'); t=SH.inner_text(); ok('390' in t and '300' not in t and 'Dough' not in t,'as it was that day, not as it is now')
+    SH.get_by_role('button',name='0.5 servings more').tap(); a.w(200); SH.get_by_role('button',name='Save',exact=True).tap(); a.w(1200); e=a.js("Store.day('%s').eat.find(e=>e.n==='Bagel')"%ago(1)); ok(e['q']==1.5 and e['c']==390 and on()==1 and W.count()==1,'a new amount is saved on that day, with its own numbers: %s'%e)
+    a.p.evaluate("([k,e])=>{Store.setDay(k,{eat:e});Store.setApp({meals:undefined});APP.changed();APP.setState({})}",[ago(1),DAYS[1]]); a.w(700); ok(a.js("JSON.stringify(Store.data.days)")==before,'and back')
     # sliding along the days
     G=a.js("(()=>{const r=document.querySelector('[data-a=weekDays]').getBoundingClientRect();return [r.top,r.height]})()"); yw=G[0]+G[1]*.6
     wide=lambda: [i for i in range(0,12) if a.js("(()=>{const e=document.querySelector('[data-wday=\"%d\"] [data-wgrow]');return !!e&&e.getBoundingClientRect().width>100})()"%i)]

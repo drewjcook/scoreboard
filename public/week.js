@@ -1,5 +1,6 @@
 /* Looking back at food. The bars on Food are the last days of whichever number is the big one: slide along them to change the day.
    A tap on the bar of the day you're on opens the week: each day is a stack of what was eaten, as tall as its calories, and the day you're on is wide enough to read.
+   A tap on a food there opens it.
    Both follow the one day Food is on (cback), so closing the week leaves you there. Each has its own spring for how many days back its right edge is. */
 const LEAD = { p: '#FFE500', k: '#4C93FF', s: '#FF8A5C', '': '#9A9A9A' };   // protein, carbs, fat, and gray for one that can't be told
 const BAR = 128;   // the tallest a bar on Food can be
@@ -116,8 +117,22 @@ class Week extends Macros {
       },
       move: (g) => { if (g.way === 'y') this.place('wkDrop', Math.max(0, g.dy) / this.H); else go(g); },
       end: (g, v) => { if (g.way === 'y') { this.dropped(g, v); return; } this.landOn('wkOff'); if (v.cancel) this.pickEat(g.was); },
-      tap: (g) => this.pickEat(hit(g.x - 20))
+      tap: (g) => { const i = hit(g.x - 20); this.foodAt = null; if (i !== this.state.cback) this.pickEat(i); else this.foodAt = g.y; }   // the food opens with the click that follows, or that click would close its sheet
     };
+  }
+  // a tap on a food in the open day: the same sheet as on Food, with what it was that day
+  tapFood() {
+    const y = this.foodAt; this.foodAt = null; if (y === null || y === undefined) return;
+    const far = (x) => Math.max(x.y - y, y - x.y - x.h, 0), x = (this.stack || []).reduce((a, b) => (a && far(a) <= far(b) ? a : b), null);
+    if (!x || far(x) > 22 || this.state.sheet) return;
+    const e = [...this.el.querySelectorAll('[data-wday="' + this.state.cback + '"] [data-block-of]')].find((q) => q.dataset.blockOf === x.e.n);
+    if (e) this.move(e, [{ opacity: 0.55 }, { opacity: 1 }], { duration: 260 });
+    this.howMuch(this.asThen(x.e));
+  }
+  // A saved food can have been changed since. What's in it only goes with the numbers it adds up to, so then it's left out
+  asThen(e) {
+    const m = this.meals().find((x) => x.n === e.n); if (e.mix || FIELDS.every((f) => m[f] === e[f])) return m;
+    const { mix, g, ml, ...more } = keepExtra(m); return { ...more, ...bite(e) };
   }
   drawWeek() {
     const page = this.$('week'), s = this.state; if (!page || !s.wk) return;
@@ -146,11 +161,11 @@ class Week extends Macros {
     const tot = [['c', 'calories', '#fff'], ['p', 'protein', LEAD.p], ['k', 'carbs', LEAD.k], ['f', 'fat', LEAD.s]].map(([k, t, ink]) => { const none = eat.length > 0 && !knows(eat, k); return { id: k, t, ink, none, some: !none, g: k !== 'c', ...this.rolled(Math.round(sumOf(eat, k))) }; });
     const way = (on) => ({ bg: on ? '#fff' : '#262626', fg: on ? '#000' : '#C4C4C4', on });
     return {
-      week: true, weekOff: () => { if (!this.noClick) this.closeWeek(); }, wkDate: this.dated(key, 'long'), wkTot: tot, wkCols: [this.wideAs('0,000', R.fs) + 2].concat([0, 0, 0].map(() => this.wideAs('000 g', R.fs) + 2)).map(px).join(' '), wkM: { fs: px(R.fs), h: px(R.fs * 0.9), by: px(R.by), top: px(R.top), tall: px(R.tall), box: px(R.tall + 44), day: px(R.tall + 9), wide: px(R.wide), upper: px(R.by) },
+      week: true, weekOff: () => { if (!this.noClick) this.closeWeek(); }, wkDate: this.dated(key, 'long'), wkTot: tot, wkTap: () => this.tapFood(), wkCols: [this.wideAs('0,000', R.fs) + 2].concat([0, 0, 0].map(() => this.wideAs('000 g', R.fs) + 2)).map(px).join(' '), wkM: { fs: px(R.fs), h: px(R.fs * 0.9), by: px(R.by), top: px(R.top), tall: px(R.tall), box: px(R.tall + 44), day: px(R.tall + 9), wide: px(R.wide), upper: px(R.by) },
       wkOrder: { ...way(!macro), go: () => this.sortWeek('order') }, wkMacro: { ...way(macro), go: () => this.sortWeek('macro') },
       wkLast: old, wkFrom: old - c, wkKey: (e) => this.pickEat(old - +e.target.value), wkSay: this.dated(key, 'long') + ': ' + (eat.map((e) => e.n + say(e) + ', ' + comma(e.c * e.q)).join('; ') || 'nothing logged'),
       wkDays: Array.from({ length: Math.max(0, to - from + 1) }, (_, j) => {
-        const i = from + j, k = this.ago(i), open = i === c, L = this.stackOf(Store.day(k).eat || [], scale, open, R);
+        const i = from + j, k = this.ago(i), open = i === c, L = this.stackOf(Store.day(k).eat || [], scale, open, R); if (open) this.stack = L;
         return {
           id: k, i, d: 'SMTWTFS'[new Date(k + 'T12:00').getDay()], day: words(k, { weekday: 'long' }),
           foods: L.map(({ e, c: cal, m, h, y }) => {
