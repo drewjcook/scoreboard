@@ -162,7 +162,7 @@ class Say extends Checkin {
     const all = Store.data.app.meals || [], was = all.find((m) => m.n === r.m.n), tw = r.saved ? null : this.twin(r.m), n = r.saved ? r.m.n : tw ? tw.m.n : this.freeName(r.m.n), q = tidyQ(r.saved || !tw ? r.q : r.q * tw.k), m = r.saved || tw ? this.meals().find((x) => x.n === n) || r.m : { ...bite({ ...r.m, n }), ...keepExtra(r.m) }, la = ['s', q];
     Store.setApp({ meals: r.saved || tw ? all.map((x) => (x.n === n ? { ...x, la } : x)) : [{ ...m, la }].concat(all) });
     const eat = Store.day(day).eat || [], had = eat.find((e) => e.n === n), now = had ? tidyQ(Math.min(99, had.q + q)) : q;
-    Store.setDay(day, { eat: had ? eat.map((e) => (e.n === n ? { ...e, q: now } : e)) : eat.concat({ ...bite(m), q }) }); this.changed();
+    Store.setDay(day, { eat: had ? eat.map((e) => (e.n === n ? { ...e, q: now } : e)) : eat.concat({ ...bite(m), ...this.stamp(day), q }) }); this.changed();
     back.push(() => {
       const L = (Store.day(day).eat || []).map((e) => (e.n === n ? { ...e, q: tidyQ(e.q - (now - (had ? had.q : 0))) } : e)).filter((e) => e.q > 0.001); Store.setDay(day, { eat: L.length ? L : undefined });
       Store.setApp({ meals: (Store.data.app.meals || []).filter((x) => r.saved || tw || x.n !== n).map((x) => (was && x.n === was.n && x.n === n ? { ...x, la: was.la } : x)) });

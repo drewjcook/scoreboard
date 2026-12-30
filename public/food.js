@@ -2,6 +2,7 @@
      days/<date>.eat   [{ n: 'Eggs', c, p, k, s, u, fi, su, na, q: 3 }], one line per food: calories, protein, carbs, saturated and unsaturated fat, fiber, sugar
                        and milligrams of sodium for one serving, and how many. Only c and p are always there
                        `mix` is what was in it, only on a day it wasn't quite the saved food: see mix.js
+                       `at` is when it was first logged that day, in minutes since midnight. Only if it was logged on the day itself, and only since December 2026
      app/main.meals    every food logged before, the same way, with what one serving is, so adding it again is one tap. `said` is what was typed to get it, and
                        the amount that turned out to be: ['3 fried eggs in butter', 's', 3] */
 const FIELDS = ['c', 'p', 'k', 's', 'u', 'fi', 'su', 'na'];
@@ -16,6 +17,7 @@ const UNITS = {
   g: { step: 5, by: 10, min: 1, max: 3000, dec: 0, round: 1, of: (x) => x.g, t: 'Grams', w: 'grams' }, ml: { step: 5, by: 10, min: 1, max: 3000, dec: 0, round: 1, of: (x) => x.g, t: 'ml', w: 'ml' },
   oz: { step: 0.5, by: 1, min: 0.5, max: 99, dec: 1, round: 10, of: (x) => x.g / 28.3495, t: 'Ounces', w: 'ounces' }, fl: { step: 0.5, by: 1, min: 0.5, max: 99, dec: 1, round: 10, of: (x) => x.g / 29.5735, t: 'Fl oz', w: 'fl oz' }
 };
+const AROUND = 150;   // minutes either side of now that still count as this time of day
 const tidyQ = (q) => Math.round(q * 1000) / 1000;
 // names boiled down so "2 Eggs" finds "Egg": small letters, no accents, no filler, one form for one and many
 const SMALL = /^(a|an|and|of|the|with|x|some)$/;
@@ -33,13 +35,31 @@ class Food extends Cardio {
     const saved = Store.data.app.meals || [], eaten = Store.day(this.ck()).eat || [];
     return saved.concat(eaten.filter((e) => !saved.some((m) => m.n === e.n)));
   }
-  // what you ate that day on top, then whatever you had most recently. Worked out when the page opens, so nothing moves under a finger
+  clockNow() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  stamp(day, had) { const at = had ? had.at : day === this.dayKey() ? this.clockNow() : undefined; return at === undefined ? {} : { at }; }   // goes on every line of food. had: the line it takes the place of
+  // How much each food is one for this time of day: 1 for each time it was logged right around now, less the further off it was and the longer ago (half after three weeks).
+  // Days from before the time was kept only have an order, first to last. Those are spread from 8 to 8 and count half
+  aroundNow() {
+    const now = this.clockNow(), o = {};
+    for (let i = 1; i <= 90; i++) {
+      const eat = Store.day(this.ago(i)).eat || [], kept = eat.some((e) => e.at !== undefined);
+      eat.forEach((e, j) => {
+        const at = kept ? e.at : eat.length > 1 ? 480 + 720 * j / (eat.length - 1) : undefined; if (at === undefined) return;
+        const off = Math.abs(at - now), near = 1 - Math.min(off, 1440 - off) / AROUND;
+        if (near > 0) o[e.n] = (o[e.n] || 0) + near * (kept ? 1 : 0.5) * 0.5 ** (i / 21);
+      });
+    }
+    return o;
+  }
+  // What you ate that day on top. Today, what you usually have around this time comes next. Then whatever you had most recently.
+  // Worked out when the page opens, so nothing moves under a finger
   menu() {
     const day = this.ck(), all = this.meals();
     if (!this.menuAt || this.menuAt.day !== day) {
       const last = this.memo('ateOn', () => { const o = {}, D = Store.data.days; Object.keys(D).sort().forEach((k) => (D[k].eat || []).forEach((e) => { o[e.n] = k; })); return o; }), here = (Store.day(day).eat || []).map((e) => e.n);
-      const rank = (n) => (here.includes(n) ? '9' : last[n] || '0');   // '9' sorts after any date, '0' before
-      this.menuAt = { day, n: all.map((m) => m.n).sort((a, b) => (rank(a) < rank(b) ? 1 : rank(a) > rank(b) ? -1 : here.indexOf(b) - here.indexOf(a))) };
+      const now = day === this.now ? this.aroundNow() : {}, usual = (n) => (now[n] > 0.3 ? now[n] : 0);   // less than that is once, a good while ago
+      const rank = (n) => (here.includes(n) ? '9' : usual(n) ? '8' + usual(n).toFixed(4).padStart(9, '0') : last[n] || '0');   // '9' and '8' sort after any date, '0' before
+      this.menuAt = { day, t: Date.now(), n: all.map((m) => m.n).sort((a, b) => (rank(a) < rank(b) ? 1 : rank(a) > rank(b) ? -1 : here.indexOf(b) - here.indexOf(a))) };
     }
     const at = new Map(this.menuAt.n.map((n, i) => [n, i])), of = (m) => (at.has(m.n) ? at.get(m.n) : -1);   // anything new since then goes first
     return all.slice().sort((a, b) => of(a) - of(b));
@@ -76,7 +96,7 @@ class Food extends Cardio {
   portion(n) { const t = this.state.tmp; if (t && t.key === 'm' + n) return t.v; const e = (Store.day(this.ck()).eat || []).find((x) => x.n === n); return e ? e.q : 0; }
   setPortion(n, q, as) {
     const m = as || this.meals().find((x) => x.n === n), eat = (Store.day(this.ck()).eat || []).filter((e) => e.n !== n || q > 0).map((e) => (e.n === n ? { ...e, q } : e));
-    if (q > 0 && !eat.some((e) => e.n === n)) eat.push({ ...(as ? whole(as) : bite(m)), q });
+    if (q > 0 && !eat.some((e) => e.n === n)) eat.push({ ...(as ? whole(as) : bite(m)), ...this.stamp(this.ck()), q });
     Store.setDay(this.ck(), { eat: eat.length ? eat : undefined }); this.changed();
     this.to('pb', this.bigFill(), { k: 120, c: 16 }); this.setState({});
   }
@@ -240,7 +260,7 @@ class Food extends Cardio {
     if (i >= 0) meals[i] = { ...m, ...kept }; else meals.unshift({ ...m, ...(f.code ? { code: f.code } : {}) });
     Store.setApp({ meals });
     const eat = Store.day(this.ck()).eat;
-    if (f.was && eat && eat.some((e) => e.n === f.was)) Store.setDay(this.ck(), { eat: eat.map((e) => (e.n === f.was ? { ...m, ...(e.g ? { g: e.g } : {}), ...(e.ml ? { ml: 1 } : {}), q: e.q } : e)) });
+    if (f.was && eat && eat.some((e) => e.n === f.was)) Store.setDay(this.ck(), { eat: eat.map((e) => (e.n === f.was ? { ...m, ...(e.g ? { g: e.g } : {}), ...(e.ml ? { ml: 1 } : {}), ...this.stamp(this.ck(), e), q: e.q } : e)) });
     this.changed();
     if (!f.was) this.howMuch(meals[0], true); else { this.closeSheet(); this.level(); }
   }

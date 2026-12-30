@@ -41,7 +41,7 @@ class App extends Work {
     this.el.addEventListener('touchmove', (e) => { if (this.G && this.G.on && e.cancelable) e.preventDefault(); }, { passive: false });   // once a finger is moving something, the page stays still under it
     this.resume(); this.line(); if (!this.work) this.comeIn();
     Store.start(() => { this.takeSleep(); this.changed(); if (!this.greeted && Store.ready()) this.later(() => this.greet(), 300); if (this.state.page !== TAB.food) this.menuAt = null; if (!this.lifting() && !this.state.grow && !this.settled) { this.settled = Store.ready(); this.sort(); this.resume(); } else if (this.hv === null) this.DAY().forEach((_, i) => this.to('b' + i, this.heft(i), { k: 90, c: 15 })); this.line(); this.setState({}); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') { this.tick(); this.checkPals(); } else this.cutOff(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && this.state.cam && !this.state.cam.still) { this.dropCam(); this.closeCam(); } if (document.visibilityState === 'visible') { this.tick(); this.checkPals(); if (this.menuAt && Date.now() - this.menuAt.t > 18e5) { this.menuAt = null; this.setState({}); } } else this.cutOff(); });
     this.later(() => this.checkPals(), 1500);
     this.draw();
   }
@@ -275,7 +275,7 @@ class App extends Work {
     if (key === 'w') return { ...base, v: +s.w || 0, ...(this.stepOf(this.EX[s.ex].n) < 5 ? { step: 2.5, dec: 1, px: 42 } : { step: 5 }), min: 0, max: 995, low: true, box: 'roll', put: (w) => ({ w }) };
     if (key === 'r') { const t = this.EX[s.ex].kind === 'time'; return { ...base, v: +s.r || 0, step: t ? 5 : 1, min: t ? 5 : 1, max: t ? 600 : 99, box: 'roll', put: (r) => ({ r }) }; }
     if (key === 'bw') return { v: this.bw().v, step: 0.1, min: 80, max: 400, px: 22, u: 74, sh: 0.7, box: 'rollB', dec: 1, keep: 1, put: tmp, save: (bw) => this.check({ bw }) };
-    if (key === 'goal') { const { top } = this.macros(), M = MACRO[top]; return { v: this.bigAim() || M.at, step: M.by, min: M.lo, max: M.hi, px: 36, u: 20, sh: 0.1, box: 'rollP', pre: 'of ', post: M.u ? ' ' + M.u : '', put: tmp, save: (v) => this.setFuel(top, v) }; }
+    if (key === 'goal') { const { top } = this.macros(), M = MACRO[top]; return { v: this.bigAim(), step: M.by, min: M.lo, max: M.hi, px: 36, u: 20, sh: 0.1, box: 'rollP', pre: 'of ', post: M.u ? ' ' + M.u : '', put: tmp, save: (v) => this.setFuel(top, v) }; }
     if (key === 'min') return { v: s.act.min, step: 1, min: Math.min(1, s.act.min), max: 600, px: 15, u: 66, sh: 0.68, box: 'rollM', put: (min) => ({ act: { ...this.state.act, min } }) };
     if (key === 'dist') { const u = this.unit(s.act.k); return { v: s.act.d || 0, step: u.step, min: 0, max: u.max, px: u.px, u: 66, sh: 0.68, box: 'rollD', dec: u.dec, keep: u.dec, put: (d) => ({ act: { ...this.state.act, d } }) }; }
     if (key === 'srv') { const u = UNITS[s.scan.unit]; return { v: s.scan.val, step: u.step, min: Math.min(u.min, s.scan.val), max: Math.max(u.max, s.scan.val), px: 34, ...(s.scan.item.mix ? { u: 36, sh: 0.72 } : { u: 62, sh: 0.68 }), box: 'rollS', dec: u.dec, put: (val) => ({ scan: { ...this.state.scan, val } }) }; }
