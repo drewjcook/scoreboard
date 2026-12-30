@@ -122,7 +122,8 @@ Things that aren't obvious:
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
 - Protein someone sets is in `app.goal`, as it always was. The rest are in `app.target`, each only if set. Fat means both kinds together, and net carbs is carbs without the fiber: both are worked out, never saved on a food.
-- What someone follows is in `app.macros`, only once they've changed it. **Without it, Food must look as it always did.** Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
+- What someone follows is in `app.macros`, only once they've changed it. Without it, everyone gets the same ones. Ask `macros()`, `aimAt()` or `bigFill()`, never `app.goal` straight.
+- **Every number on Food has a bar, whether or not a target was set.** Only set ones did at first, and the owner asked why a friend's screen looked different. `ownAim()` works out the ones nobody set. They're never saved, and the gray line (`foodLine()`) stays empty until someone answers the questions or sets a target.
 - A food's fiber, sugar and sodium (`fi`, `su`, `na` in milligrams) can be missing, like carbs and fat before them. Missing is "--" on screen, never 0.
 - Food's day is `cback`, shared with Check-in. The bars on Food and the week behind them only ever change that, through `pickEat()`, and `keepIn()` brings the day into sight however it was changed.
 - **Nobody has to aim at a bar.** The first version went to the day under the finger, and the owner found the bars too thin to hit. Now it's how far a finger goes (`PACE`), from anywhere on the white block, and a tap means the whole block of bars, or a side of the open day.
@@ -137,6 +138,7 @@ Things that aren't obvious:
 - What's said to the microphone never becomes a number nobody said. Claude answers null, the app shows a gray box (`talkHole`), and that line isn't logged. Only food is estimated.
 - An activity is kept by its name (`k`), and doesn't have to be in `MOVES`. Pickleball comes from the microphone and has minutes but no distance. `moveNames()` has all of them.
 - The microphone's workouts are always finished ones: no rest timer. They're called `MIXED` unless the day was named out loud, because a day opens with what was done on it last time, and "bench, 3 sets" would become all of Chest and tri.
+- The list on Food goes by the time of day (`aroundNow()`), from `at` on each line of food. **Anything that writes a line of food must put `stamp()` on it,** or the time is lost. A day filled in later gets no time.
 - What was typed to get a food is kept on it (`said`: the words, and the amount they turned out to be), because Claude's name for it is shorter. `hits()` searches both, and the same words again open that food without asking Claude (`saidBefore()`).
 - The box on Food grows so every word shows (`fitFood()`), up to 40% of the screen. The owner couldn't see the start of a long one.
 - **No bedtime line.** Check-in had one, from a question about when you get up. The owner found it clutter that didn't help, so both are gone. Old answers may still have `up` in them; nothing reads it.

@@ -162,7 +162,7 @@ class Mix extends Food {
     this.changed(); this.setState({ food: '' });
     this.closeSheet(() => {
       const m = (Store.data.app.meals || []).find((x) => x.n === name), line = this.eaten(name), own = m && sameMix(m.mix, item.mix) ? null : { ...item, n: name };
-      if (s.had && line) { Store.setDay(this.ck(), { eat: Store.day(this.ck()).eat.map((e) => (e.n === name ? { ...(own ? whole(own) : bite(m)), q } : e)) }); this.changed(); this.level(); this.setState({}); return; }
+      if (s.had && line) { Store.setDay(this.ck(), { eat: Store.day(this.ck()).eat.map((e) => (e.n === name ? { ...(own ? whole(own) : bite(m)), ...this.stamp(this.ck(), e), q } : e)) }); this.changed(); this.level(); this.setState({}); return; }
       if (line && !(line.mix ? sameMix(line.mix, item.mix) : !own)) { const o = { ...item, n: this.freeName(name) }; this.eat(o.n, q, o); }   // had one way already today, and now another
       else this.eat(name, q, own || undefined);
       this.menuAt = null;
@@ -173,7 +173,7 @@ class Mix extends Food {
     const all = (Store.data.app.meals || []).slice(), at = all.findIndex((m) => m.n === was), n = item.n === was ? was : this.freeName(item.n), m = { ...bite({ ...item, n }), ...keepExtra(item) };
     if (at >= 0) all[at] = m; else all.unshift(m);
     Store.setApp({ meals: all });
-    if (this.eaten(was)) Store.setDay(this.ck(), { eat: Store.day(this.ck()).eat.map((e) => (e.n === was ? { ...bite(m), q: e.q } : e)) });
+    if (this.eaten(was)) Store.setDay(this.ck(), { eat: Store.day(this.ck()).eat.map((e) => (e.n === was ? { ...bite(m), ...this.stamp(this.ck(), e), q: e.q } : e)) });
     this.changed(); this.closeSheet(); this.level();
   }
 

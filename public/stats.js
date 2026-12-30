@@ -92,9 +92,10 @@ const Stats = (() => {
   // How far above or below its own trend each workout was, so getting stronger over time doesn't fake a link.
   // The trend is the six weeks either side: one straight line through a whole year calls every workout of a long diet a bad day
   const NEAR = 42;
-  const sessions = (works, days) => {
+  const AGAIN = 4;   // a lift needs this many days before it has a trend to be above or below
+  const sessions = (works, days, least = AGAIN) => {
     const L = lifts(works, days), by = {};
-    Object.values(L).filter((o) => o.pts.length >= 4).forEach((o) => {
+    Object.values(L).filter((o) => o.pts.length >= least).forEach((o) => {
       o.pts.forEach((p) => { const near = o.pts.filter((q) => Math.abs(q.x - p.x) <= NEAR), [b, a] = line((near.length >= 4 ? near : o.pts).map((q) => [q.x, q.v])); (by[p.date] = by[p.date] || []).push((p.v / (a + b * p.x) - 1) * 100); });
     });
     return Object.keys(by).sort().map((date) => {
@@ -112,7 +113,9 @@ const Stats = (() => {
     // the more things are checked at once, the more often one looks strong by luck, so the bar rises with the number
     const bar = [0, 1.96, 2.24, 2.39, 2.5, 2.58, 2.64][ready.length];
     const top = ready[0], real = top && Math.abs(top.r) >= bar / Math.sqrt(top.n);
-    return { all: out, ready, top: real ? top : null, most: Math.max(0, ...out.map((o) => o.n)), need: NEED, line };
+    // How far along it is: workouts with something to compare, whether or not their lifts have a trend yet. They all count once those do, so a new log doesn't sit at 0
+    const S1 = sessions(works, days, 1), far = ['sleep', 'calories'].map((k) => ({ k, n: S1.filter((s) => s[k] !== null).length })).reduce((a, b) => (b.n > a.n ? b : a));
+    return { all: out, ready, top: real ? top : null, count: far.n, by: far.k, need: NEED, again: AGAIN, line };
   };
   return { FIT, num, key, mean, e1rm, score, top, finest, weightOn, line, corr, lifts, sets, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
 })();

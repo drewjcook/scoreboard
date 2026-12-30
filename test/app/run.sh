@@ -76,6 +76,8 @@ now opening
 now food_days
 now food_targets
 now your_macros
+now time_of_day
+now good_days
 2026-12-22 about_you
 now no_zoom
 2026-12-21 phone/lifting phone/checkin phone/exercises phone/trends phone/many_lifts
