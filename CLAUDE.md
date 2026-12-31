@@ -5,7 +5,7 @@ A lifting, cardio, sleep, weight and food log that runs full screen on an iPhone
 ## Before anything else
 
 - **`main` is live.** Cloudflare puts every push to `main` on everyone's phones about two minutes later. Work on a branch, open a pull request, and let the owner merge it.
-- **This repo is public.** Never commit a Claude key, a passcode, a sleep link (`/s/...`), a friend's address (`/f/...`), the live address, anyone's name, or anything from a real log. Test data is made up by `test/app/make.py`.
+- **This repo is public.** Never commit a Claude key, a passcode, a sleep link (`/s/...`), a widget link (`/w/...`), a friend's address (`/f/...`), the live address, anyone's name, or anything from a real log. Test data is made up by `test/app/make.py`.
 - **Never ask for a key or passcode in chat.** Those are typed into the app itself.
 - **Nothing anyone has logged may be lost.** When the shape of saved data changes, keep reading the old shape. `moves()` in `public/cardio.js` still reads activities the old way (`mark`) for this reason.
 
@@ -86,7 +86,8 @@ Classes build on each other: `Motion`, `Lifting`, `Nights`, `Cardio`, `Food`, `M
 | `dishes.js` | How much there is, from a photo of a food logged before (`measure()`), and the bowls and plates someone has measured |
 | `exercises.js` | The exercise list, adding, renaming or removing your own, the note on an exercise, and which ones go by 2.5 lb |
 | `days.js` | The days in someone's split, the ones they've made themselves (`ownDays`), how rested each is, and which list a day opens with (`listFor`) |
-| `settings.js` | The backup file, spreadsheets and the weight goal |
+| `settings.js` | The backup file, spreadsheets, the weight goal, and setting up the Lock Screen widgets (`lockVals`) |
+| `widget.js` | The Lock Screen widgets. Not part of the page: it's copied, with a link put in it, and pasted into Scriptable |
 | `you.js` | The three questions about someone, and the gray line about food on Food |
 | `macros.js` | Which food numbers someone follows, the big one, their targets (`fuel`), and the numbers at the top of Food (`MACRO` has every one) |
 | `week.js` | The bars on Food that change the day (`eatBarsG`, `barVals`), and the week of foods behind them (`openWeek`, `stackOf`) |
@@ -118,6 +119,9 @@ Things that aren't obvious:
 - What friends see of each other's Trends is decided on the server, in `trends()` in `src/index.js`. Both people agreed to lifts, weight, sleep and food totals. Cardio isn't in it. **Don't add anything to it without asking both sides again.**
 - A photo goes to Claude only when Estimate is tapped, so nobody pays for a blurry one. `note` in `src/claude.js` is how the app used to send a correction: keep it for phones that haven't updated.
 - A sleep link can only add sleep, nothing else.
+- A widget link can only read today's food totals (`today()` in `src/index.js`): no names, no other day, no weight. **Keep it that way.** It's in a file on someone's phone, and their Lock Screen shows it to anyone.
+- **A change to `widget.js` reaches nobody until they copy it again,** so what the link answers (`on`, `top`, `all`) can only be added to. The server adds up the food (`TOTAL`, the same sums as `macros.js`), and the app sends what someone follows and aims for when that changes (`keepLock()`).
+- Widgets use iPhone's own condensed Helvetica. A ring is one picture with its number in it, because that's what other people's Lock Screen rings do. `test/app/scriptable.js` stands in for Scriptable and lays things out about the way iPhone does.
 - Lists (`eat`, `cardio`, `meals`, `custom`, `notes`, `ownDays`, `fine`, `dishes`) are merged line by line between two phones. `join` is in both `public/store.js` and `src/index.js`: change them together. A new list needs adding to `LISTS`, and each line needs an `id` or its own `n`.
 - A removed friend's log is kept for 30 days (`leave()`, `back()` and `alarm()` in `src/index.js`).
 - **Suggestions must never pressure anyone.** The owner asked for guidelines, not goals to fail: no streaks, no red, no reminders, nothing about a day that's over or a number gone past, and never under 1,500 calories.
@@ -163,8 +167,7 @@ Things that aren't obvious:
 
 ## Not done yet
 
-- **Lock Screen widgets for today's calories, protein and the rest.** Drawn in December 2026 and put off by the owner, who asked not to let it be forgotten: bring it up. A web app can't put widgets on an iPhone, and a widget made by Claude isn't allowed to read a food log or hold a private link. The plan is the free Scriptable app: a private link that can only read today's food totals, made like the sleep link, and a "Copy the widget" button in Settings that copies a script with the link in it. Five designs: two bars (calories and protein), a ring for any one number, one big number, everything someone follows, and a line above the time. A number with no target gets no ring or bar. iPhone decides when widgets update, so they can run behind.
 - **Workouts from Apple Watch and Strava.** The plan is Strava to Apple Health to a shortcut like the sleep one. Guides disagree on whether Shortcuts can read workouts, so first search "workout" in the Shortcuts app on a real iPhone. Connecting to Strava directly was ruled out in December 2026: it needs a paid subscription, and its rules say data must be deleted within seven days.
 - **A record button for the microphone,** so it doesn't take a second tap on the keyboard's own. A web app on the Home Screen can't count on Safari's speech recognition, and Claude doesn't take sound, so it would need something like Whisper on Cloudflare. Only if the keyboard's turns out to be a bother.
 - **A "Get the shortcut" button** under Automatic sleep, so nobody has to build it by hand. It needs an iCloud link to a copy of the shortcut with the private link taken out.
-- **Never tried by Claude on a real iPhone:** the microphone (the keyboard opening, dictation, and the last words landing after Done), the camera, the keyboard over a photo's words, the keyboard over the box that adds an ingredient, dragging cardio numbers, sliding between days on Food and in the week behind it, tapping a food in the week, and a real night of sleep arriving. Ask the owner how these went.
+- **Never tried by Claude on a real iPhone:** the Lock Screen widgets (how they look, how often they update, and the steps for adding one), the microphone (the keyboard opening, dictation, and the last words landing after Done), the camera, the keyboard over a photo's words, the keyboard over the box that adds an ingredient, dragging cardio numbers, sliding between days on Food and in the week behind it, tapping a food in the week, and a real night of sleep arriving. Ask the owner how these went.

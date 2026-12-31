@@ -11,7 +11,8 @@ There is nothing personal in this repository. What you log lives in your own Clo
 | `public/` | The app: plain HTML, CSS and JavaScript with no build step |
 | `public/food/` | 418,290 US packaged foods by barcode, from USDA FoodData Central (October 2026, public domain) |
 | `public/scan/` | The barcode reader, [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.8 (MIT) |
-| `src/index.js` | The server: passcode, saving, the sleep link |
+| `public/widget.js` | The Lock Screen widgets. The app doesn't run this one: people paste it into Scriptable |
+| `src/index.js` | The server: passcode, saving, the sleep link, the widget link |
 | `src/claude.js` | Every question asked of Claude, and the model prices |
 | `src/sleep.js` | Reads sleep sent from Apple Health by an iPhone Shortcut |
 | `src/food.js` | Looks up a barcode that isn't in the list on [Open Food Facts](https://world.openfoodfacts.org) (data under the Open Database License). Only the barcode is sent |
@@ -79,6 +80,12 @@ The camera reads a barcode by itself. A photo of food waits until you tap Estima
 A food logged before has a camera button next to Add. It asks Claude only how much of each thing is in the photo, because what's in it is already known. What Claude can't see keeps its usual amount, in gray, and what plainly isn't there is taken out. It's the same food afterward, with today's amounts, and the saved one stays as it was. A food with no list gets one this way, or only more or less of it if it's one thing, like eggs.
 
 A photo can't show how big a bowl is, so one can be measured once: how far across it is, how many cups it holds, or both. Plates, mugs and lunch boxes count too, and one size is enough. It's picked above the shutter, and after any other photo of food, and Claude measures everything else by it. The bowl a food was in is picked by itself the next time. Up to 12 are kept. The code is in `public/dishes.js`.
+
+## Lock Screen widgets
+
+A web app can't put anything on an iPhone's Lock Screen, so Settings, Lock Screen widgets copies a short script for [Scriptable](https://apps.apple.com/us/app/scriptable/id1405459188), a free app that can. What's typed under Parameter picks one: nothing for two bars, `big` for one number, `all` for up to six, or any number's name, like `carbs`, for a ring. The line above the time works too. They show the same numbers and targets as Food.
+
+The script holds a private link that can read today's food totals and nothing else: no food names, no other day, and no way to change anything. Turn off, on the same screen, ends it for good, and turning it on again makes a new one. iPhone decides when a widget updates, so one can run behind. With no signal it keeps today's last numbers, and once a new day starts it shows "--" until it hears from the server.
 
 ## Cardio
 
