@@ -8,14 +8,14 @@
    The server numbers every change. This phone remembers the last number it saw and asks only for what came after. */
 const Store = (() => {
   const KEY = Net.name('scoreboard-v2'), data = { days: {}, works: {}, app: {} };
-  let dirty = {}, seen = 0, sleep = null, tick = 0, listen = () => {}, on = false, heard = false, busy = false, again = false, timer = 0, wait = 0, asked = 0;
+  let dirty = {}, seen = 0, sleep = null, lock = null, tick = 0, listen = () => {}, on = false, heard = false, busy = false, again = false, timer = 0, wait = 0, asked = 0;
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const split = (path) => { const i = path.indexOf('/'); return [path.slice(0, i), path.slice(i + 1)]; };
   try {
     const old = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (old) { Object.assign(data, old.data); dirty = old.dirty || {}; seen = old.seen || 0; sleep = old.sleep || null; }
+    if (old) { Object.assign(data, old.data); dirty = old.dirty || {}; seen = old.seen || 0; sleep = old.sleep || null; lock = old.lock || null; }
   } catch (e) { /* private mode or a damaged copy: the server still has everything */ }
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ data, dirty, seen, sleep })); } catch (e) { /* full or blocked: the server copy still goes out */ } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ data, dirty, seen, sleep, lock })); } catch (e) { /* full or blocked: the server copy still goes out */ } };
   const value = (path) => { const [kind, id] = split(path); return kind === 'app' ? data.app : data[kind][id]; };
 
   // the server has the same three lines, in src/index.js. A list with two lines of the same name can't be matched up, so it counts whole
@@ -54,7 +54,7 @@ const Store = (() => {
       if (!heard || !paths.length || Date.now() - asked > 6e4) {
         const got = await Net.get('pull?since=' + seen);
         if (got.v < seen) { seen = 0; again = true; Object.keys(data.days).forEach((k) => touch('days/' + k, Object.keys(data.days[k]))); Object.keys(data.works).forEach((k) => touch('works/' + k)); touch('app/main', Object.keys(data.app)); }   // a new, empty server: give it everything
-        else { got.docs.forEach(([p, b]) => take(p, b)); seen = got.v; sleep = got.sleep; }
+        else { got.docs.forEach(([p, b]) => take(p, b)); seen = got.v; sleep = got.sleep; lock = got.lock || null; }
         heard = true; asked = Date.now(); keep();
       }
       wait = 0; ok = true;
@@ -88,6 +88,7 @@ const Store = (() => {
     day: (id) => data.days[id] || {},
     dropWork: (id) => { delete data.works[id]; touch('works/' + id); },
     sleep: () => sleep,
+    lock: (next) => { if (next !== undefined) { lock = next; keep(); } return lock; },   // what the Lock Screen widgets were told, and when they last looked. null: none
     // '' when all is well; otherwise a short line for the screen
     note: () => (Object.values(dirty).some((d) => Date.now() - d.at > 6000) ? 'Saved on this phone. Waiting to sync' : ''),
     pending: () => Object.keys(dirty).length,

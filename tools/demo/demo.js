@@ -133,6 +133,7 @@
     if (path === 'model') { model = b.model; return ok(hello()); }
     if (path === 'leave') return ok({ ok: true });
     if (path === 'sleep-link') return ok({ url: 'https://example.com/this-is-a-demo' });
+    if (path === 'lock') return no(503, 'This demo can\u2019t make a widget. The real app can.');
     if (path === 'friends') {
       if (post) { const f = pals.find((x) => x.slug === b.slug); if (!f && b.name) pals = pals.concat({ slug: 'demo' + pals.length, name: String(b.name).slice(0, 24), share: false, mine: false, theirs: false }); else if (f && b.gone) pals = pals.filter((x) => x !== f); else if (f) { if (typeof b.share === 'boolean') f.share = b.share; if (typeof b.swap === 'boolean') { f.mine = b.swap; if (!b.swap) f.theirs = false; } } }
       return ok(list());
