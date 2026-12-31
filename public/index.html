@@ -249,7 +249,7 @@
 </sc-if>
 <sc-if value="{{ setsOn }}"><div data-of="sets" style="position: relative; padding: 18px 20px 22px; border-top: 3px solid #000; line-height: 1"><h2 style="margin: 0 0 14px; font-size: 28px; line-height: 1; font-weight: 900">Sets a week</h2>
 <button type="button" data-a="fr-sets" data-onclick="{{ fr.sets.next }}" aria-label="{{ fr.sets.say }}" style="position: absolute; right: 20px; top: 10px; min-width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #fff; text-align: right; font-size: 26px; line-height: 44px; font-weight: 800; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px">{{ fr.sets.t }}</button>
-<sc-for list="{{ sets }}" as="b"><div style="display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; height: 40px; font-size: 28px; font-weight: 800"><span>{{ b.n }}</span><span data-bar="1" style="width: {{ b.w }}; height: 32px; background: {{ b.c }}; transform-origin: 0 50%"></span><span style="text-align: right; font-size: 32px; font-weight: 900">{{ b.v }}</span></div></sc-for>
+<sc-for list="{{ sets }}" as="b"><button type="button" key="{{ b.id }}" data-onclick="{{ b.go }}" aria-label="{{ b.say }}" style="display: block; width: 100%; padding: 0; border: 0; background: transparent; color: #fff; text-align: left"><span style="display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; height: 44px; font-size: 28px; line-height: 1; font-weight: 800"><span>{{ b.n }}</span><span data-bar="1" data-a="{{ b.a }}" style="width: {{ b.w }}; height: 34px; background: {{ b.c }}; transform-origin: 0 50%"></span><span style="text-align: right; font-size: 32px; font-weight: 900">{{ b.v }}</span></span></button></sc-for>
 <sc-if value="{{ setsNo }}"><p style="margin: 0; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.3; color: #C4C4C4">{{ setsN }}</p></sc-if></div></sc-if>
 <sc-if value="{{ hasCardio }}"><div data-a="cardio" style="position: relative; padding-bottom: 12px; border-top: 3px solid #000; overflow: hidden; background: #FF4A4A; color: #000">
 <div style="position: relative; height: 146px"><div aria-hidden="true" style="position: absolute; left: 14px; top: 8px; height: 136px; display: flex; font-size: 160px; line-height: 136px; font-weight: 900"><sc-for list="{{ cR }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: 136px; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
@@ -644,6 +644,41 @@
 </div>
 </sc-if>
 
+<!-- What a muscle's sets were, and when -->
+<sc-if value="{{ muOn }}">
+<div data-a="muscle" role="dialog" aria-label="{{ mu.n }}" style="position: absolute; inset: 0; overflow: hidden; color: #000; will-change: transform">
+<div data-a="muBack" style="position: absolute; inset: 0; background: {{ mu.c }}; transform-origin: 0 0"></div>
+<div data-a="muIn" style="position: absolute; inset: 0">
+<div data-a="muTop" data-onpointerdown="{{ g.muTop.down }}" data-onpointermove="{{ g.muTop.move }}" data-onpointerup="{{ g.muTop.up }}" data-onpointercancel="{{ g.muTop.cancel }}" style="position: absolute; left: 0; right: 0; top: 0; height: {{ mu.top }}; touch-action: none">
+<h1 style="position: absolute; left: 20px; top: 14px; margin: 0; font-size: 36px; line-height: 46px; font-weight: 900; white-space: nowrap">{{ mu.n }}</h1>
+<div data-a="muBig" aria-hidden="true" style="position: absolute; left: 16px; top: 70px; height: {{ mu.nh }}; display: flex; font-size: {{ mu.fs }}; line-height: {{ mu.nh }}; font-weight: 900"><span>{{ mu.low }}</span><sc-for list="{{ muN }}" as="g"><span style="display: block; flex: none; width: {{ g.w }}; margin: 0 {{ g.m }}; padding: 0 {{ g.p }}; height: {{ mu.nh }}; overflow: hidden; transition: width .28s cubic-bezier(.3,.9,.3,1)"><span style="display: block; white-space: pre; text-align: center; transform: {{ g.y }}; transition: transform .34s cubic-bezier(.25,1.12,.4,1)">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span></sc-for></div>
+<div data-a="muCap" style="position: absolute; left: 0; top: {{ mu.capY }}; transform: {{ mu.x }}; transition: transform .24s cubic-bezier(.3,.9,.3,1); font-size: {{ mu.capFs }}; line-height: 32px; font-weight: 900; white-space: nowrap"><div>{{ mu.cap1 }}</div><sc-if value="{{ mu.one }}"><div>{{ mu.when }}</div></sc-if><sc-if value="{{ mu.avg }}"><div>over <button type="button" data-a="muFr" data-onclick="{{ muNext }}" aria-label="{{ muFrSay }}" style="position: relative; height: 44px; margin: -6px 0; padding: 0; border: 0; background: transparent; color: #000; line-height: 44px; font-weight: 900; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px">{{ mu.span }}</button></div></sc-if></div>
+</div>
+<sc-if value="{{ mu.none }}"><p style="position: absolute; left: 20px; right: 20px; top: {{ mu.top }}; margin: 0; padding-top: 14px; border-top: 3px solid #000; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1.3; font-weight: 500">{{ mu.noneT }}</p></sc-if>
+<sc-if value="{{ mu.some }}">
+<div data-a="muDays" class="strip dark" data-tap="1" data-onpointerdown="{{ g.muDays.down }}" data-onpointermove="{{ g.muDays.move }}" data-onpointerup="{{ g.muDays.up }}" data-onpointercancel="{{ g.muDays.cancel }}" style="position: absolute; left: 0; right: 0; top: {{ mu.top }}; height: {{ mu.tall }}; overflow-x: hidden; overflow-y: {{ mu.scroll }}; overscroll-behavior: contain; touch-action: {{ mu.touch }}; cursor: ew-resize">
+<input id="muscle-day" type="range" min="0" max="{{ muKeys }}" value="{{ muKeyAt }}" data-onchange="{{ muKey }}" aria-label="Day" aria-valuetext="{{ muSay }}" style="position: absolute; left: 20px; top: 0; width: 10px; height: 10px; opacity: 0; pointer-events: none">
+<sc-for list="{{ muEx }}" as="x"><div key="{{ x.id }}" data-ex="{{ x.id }}" style="position: relative; height: {{ mu.rowH }}; box-sizing: border-box; margin: 0 20px; border-top: 3px solid #000; opacity: {{ x.o }}; transition: opacity .12s; line-height: 1; font-weight: 900">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: {{ mu.gap }}"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: {{ x.fs }}; line-height: 1.1">{{ x.n }}</span><span style="flex: none; white-space: nowrap; font-size: {{ mu.bestFs }}"><span style="margin-right: 12px; font-size: {{ mu.setsFs }}">{{ x.k }}</span>{{ x.v }}</span></div>
+<svg width="{{ mu.w }}" height="{{ mu.h }}" viewBox="{{ mu.box }}" aria-hidden="true" style="position: absolute; left: 0; bottom: {{ mu.pad }}; transform-origin: 50% 100%"><path d="{{ x.d }}" opacity="{{ mu.dim }}" style="transition: opacity .12s"></path><path d="{{ x.lit }}"></path></svg></div></sc-for>
+</div>
+<sc-if value="{{ mu.over }}"><div aria-hidden="true" style="position: absolute; left: 20px; right: 20px; top: {{ mu.top }}; height: 3px; background: #000; pointer-events: none"></div></sc-if>
+<div aria-hidden="true" style="position: absolute; left: 20px; right: 20px; top: {{ mu.foot }}; border-top: 3px solid #000; padding-top: 7px; display: flex; justify-content: space-between; pointer-events: none; font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif; font-size: 16px; line-height: 1; font-weight: 700"><span>{{ mu.from }}</span><span>Today</span></div>
+</sc-if>
+<button type="button" data-onclick="{{ muOff }}" aria-label="Close" style="position: absolute; right: 8px; top: 14px; width: 46px; height: 46px; padding: 0; border: 0; background: transparent"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2 2 18" stroke="#000" stroke-width="3.6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
 <!-- The camera -->
 <sc-if value="{{ camOn }}">
 <div data-a="cam" role="dialog" aria-label="Camera" style="position: absolute; inset: 0; overflow: hidden; background: #000; color: #fff; transform: translateY(100%); will-change: transform">
@@ -956,6 +991,7 @@
 <script src="you.js"></script>
 <script src="macros.js"></script>
 <script src="week.js"></script>
+<script src="muscle.js"></script>
 <script src="trends.js"></script>
 <script src="checkin.js"></script>
 <script src="say.js"></script>
