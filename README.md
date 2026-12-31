@@ -53,6 +53,8 @@ Every graph has its own length, from a week or eight weeks up to a year, and thi
 
 Sets a week counts working sets for each muscle, not warm-ups, and averages them over the length you pick. A newer log is only divided by its own weeks.
 
+Tap a muscle there to see which exercises those sets were, and when. Its bar grows into a page in its colour. Every exercise has its own line through time, and a block is one set, stacked on the day it was done. Slide a finger along the lines to read a day: how many sets, and the best one on each exercise. A tap keeps that day until the next tap. Past eight weeks, a column is a week, because single days get too thin to see. It works on a friend's Trends too, from the same lifts the graphs there are drawn from. The code is in `public/muscle.js`.
+
 "Good days follow" compares each workout with that lift's own trend over the six weeks either side, so a long diet or a plateau doesn't count as bad days. It needs 20 workouts that have sleep from the night before or food from the day before, and lifts done on at least 4 days. Until then it says how many of the 20 there are.
 
 ## Food

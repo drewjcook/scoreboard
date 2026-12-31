@@ -66,6 +66,7 @@ now bowls_sizes
 now old_days
 now four_tabs
 now sets_a_week
+now muscle_page
 now exercise_note
 now slide_night
 now rest_timer

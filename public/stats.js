@@ -49,11 +49,27 @@ const Stats = (() => {
   };
 
   // working sets a week for each muscle, most first. A log younger than the time asked for is only divided by its own weeks
+  const lifted = (works) => works.filter((w) => w.ex.some((x) => x.sets.length));
+  const age = (W, n) => n - Math.min(...W.map((w) => num(w.date))) + 1;   // days since the first of them
+  const weeksOf = (W, n, span) => Math.max(7, Math.min(span, age(W, n))) / 7;
+  const working = (x) => x.sets.filter((s) => !s.warm).length;
   const sets = (works, today, span) => {
-    const n = num(today), by = {}, W = works.filter((w) => w.ex.some((x) => x.sets.length)), first = Math.min(...W.map((w) => num(w.date)));
-    W.forEach((w) => { if (n - num(w.date) < span) w.ex.forEach((x) => { const k = x.sets.filter((s) => !s.warm).length; if (k) by[x.m] = (by[x.m] || 0) + k; }); });
-    const weeks = Math.max(7, Math.min(span, n - first + 1)) / 7;
+    const n = num(today), by = {}, W = lifted(works), weeks = weeksOf(W, n, span);
+    W.forEach((w) => { if (n - num(w.date) < span) w.ex.forEach((x) => { const k = working(x); if (k) by[x.m] = (by[x.m] || 0) + k; }); });
     return Object.keys(by).map((m) => ({ m, v: by[m] / weeks })).sort((a, b) => b.v - a.v);
+  };
+  // the same sets for one muscle, by exercise, most first: how many a week (v), and for each day it was done (by how many days ago) how many and the best of them (s, see top)
+  const muscle = (works, days, today, span, m) => {
+    const n = num(today), by = {}, W = lifted(works), weeks = weeksOf(W, n, span), at = weightOn(days, '9999') || 170;   // any weight will do: it only puts sets of the same exercise in order
+    W.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((w) => {
+      const ago = n - num(w.date); if (ago >= span) return;
+      w.ex.forEach((x) => {
+        const k = working(x); if (x.m !== m || !k) return;
+        const o = by[x.n] = by[x.n] || { n: x.n, kind: x.kind, k: 0, at: {} }, d = o.at[ago] = o.at[ago] || { k: 0, s: null }, b = top(x.kind, x.sets, at);
+        o.k += k; d.k += k; if (b) d.s = d.s ? finest([d.s, b]) : b;
+      });
+    });
+    return { age: age(W, n), v: Object.values(by).reduce((a, o) => a + o.k, 0) / weeks, ex: Object.values(by).map((o) => ({ ...o, v: o.k / weeks })).sort((a, b) => b.k - a.k || (a.n < b.n ? -1 : 1)) };
   };
 
   const cals = (d) => (d && d.eat && d.eat.length ? d.eat.reduce((a, e) => a + e.c * e.q, 0) : null);
@@ -117,6 +133,6 @@ const Stats = (() => {
     const S1 = sessions(works, days, 1), far = ['sleep', 'calories'].map((k) => ({ k, n: S1.filter((s) => s[k] !== null).length })).reduce((a, b) => (b.n > a.n ? b : a));
     return { all: out, ready, top: real ? top : null, count: far.n, by: far.k, need: NEED, again: AGAIN, line };
   };
-  return { FIT, num, key, mean, e1rm, score, top, finest, weightOn, line, corr, lifts, sets, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
+  return { FIT, num, key, mean, e1rm, score, top, finest, weightOn, line, corr, lifts, sets, muscle, cals, prot, total, whole, staged, sleep, avg7, weight, burn, sessions, links };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;
